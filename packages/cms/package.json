@@ -1,35 +1,95 @@
 {
   "name": "@majornutcracker/cms",
-  "author": {
-    "name": "MajorNutcracker",
-    "email": "admin@majornutcracker.com",
-    "url": "https://majornutcracker.com"
-  },
   "version": "0.1.0",
   "private": true,
-  "license": "UNLICENSED",
-  "description": "Content panel core, platform-agnostic: schema building blocks (zod) for sections and documents, the panel and public read APIs as Request → Response handlers over ports, and what a React site uses to be editable.",
+  "description": "Visual content editor for React sites: typed sections with zod, an in-place editing panel, publishing with history, and platform-agnostic API handlers.",
+  "keywords": [
+    "cms",
+    "headless-cms",
+    "content",
+    "content-management",
+    "visual-editor",
+    "inline-editing",
+    "page-builder",
+    "react",
+    "react-cms",
+    "zod",
+    "schema",
+    "editor",
+    "panel",
+    "publishing",
+    "prerender",
+    "static-site",
+    "cloudflare",
+    "jamstack",
+    "git-free",
+    "majornutcracker"
+  ],
+  "author": "Majornutcracker <admin@majornutcracker.com> (https://github.com/majornutcracker)",
+  "license": "FSL-1.1-MIT",
+  "bugs": {
+    "url": "https://github.com/majornutcracker/cms/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/majornutcracker/cms",
+    "directory": "packages/cms"
+  },
+  "homepage": "https://github.com/majornutcracker/cms/tree/main/packages/cms#readme",
   "type": "module",
   "sideEffects": [
     "**/*.css"
   ],
   "exports": {
-    "./editor": "./src/editor/index.ts",
-    "./editor/canvas": "./src/editor/canvas/index.ts",
-    "./editor/panel": "./src/editor/panel/index.ts",
-    "./editor/tutorial": "./src/editor/tutorial/guide.ts",
-    "./schema": "./src/schema/index.ts",
-    "./server": "./src/server/index.ts",
-    "./site": "./src/site/index.ts",
-    "./styles.css": {
-      "style": "./src/editor/styles.css",
-      "default": "./src/editor/styles.css"
-    }
+    "./schema": {
+      "types": "./dist/schema/index.d.ts",
+      "default": "./dist/schema/index.js"
+    },
+    "./server": {
+      "types": "./dist/server/index.d.ts",
+      "default": "./dist/server/index.js"
+    },
+    "./site": {
+      "types": "./dist/site/index.d.ts",
+      "default": "./dist/site/index.js"
+    },
+    "./editor": {
+      "types": "./dist/editor/index.d.ts",
+      "default": "./dist/editor/index.js"
+    },
+    "./editor/canvas": {
+      "types": "./dist/editor/canvas/index.d.ts",
+      "default": "./dist/editor/canvas/index.js"
+    },
+    "./editor/panel": {
+      "types": "./dist/editor/panel/index.d.ts",
+      "default": "./dist/editor/panel/index.js"
+    },
+    "./editor/tutorial": {
+      "types": "./dist/editor/tutorial/guide.d.ts",
+      "default": "./dist/editor/tutorial/guide.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./theme.css": "./dist/theme.css",
+    "./package.json": "./package.json"
   },
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
+    "!src/**/fixtures"
+  ],
   "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/build-css.mjs",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "clean": "rm -rf dist .turbo"
+  },
+  "dependencies": {
+    "lucide-react": "^0.525.0"
   },
   "peerDependencies": {
     "react": "^19.1.0",
@@ -38,6 +98,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.25.0",
+    "@tailwindcss/cli": "^4.1.11",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "eslint": "^9.25.0",
@@ -45,12 +106,16 @@
     "globals": "^16.0.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "tailwindcss": "^4.1.11",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.30.1",
     "vitest": "3.2.4",
     "zod": "^4.1.0"
   },
-  "dependencies": {
-    "lucide-react": "^0.525.0"
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

@@ -1,0 +1,8 @@
+/*
+ * Entry of the precompiled stylesheet (dist/styles.css): Tailwind, the panel's tokens and base, and the
+ * utilities the editor's components use. A client imports `@majornutcracker/cms/styles.css` and needs no
+ * Tailwind of its own.
+ */
+@import "tailwindcss";
+@import "../src/editor/styles.css";
+@source "../src/editor";
