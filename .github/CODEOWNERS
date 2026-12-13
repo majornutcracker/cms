@@ -1,0 +1,5 @@
+# Default owner for everything in this repository.
+* @majornutcracker @JoshuaPariona
+
+# Release, CI, and versioning surface.
+/.github/workflows/ @majornutcracker @JoshuaPariona

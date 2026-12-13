@@ -1,0 +1,621 @@
+/* The canvas is for editing: everything visible and still, without entrance animations that distract. */
+*,
+*::before,
+*::after {
+  animation: none !important;
+  transition: none !important;
+}
+.reveal,
+.pop-in {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* ── Editor: sections, bar, insertion and gallery (the panel's colors, not the page's) ── */
+.ed-seccion {
+  position: relative;
+}
+.ed-seccion:hover {
+  outline: 1px dashed #1c2430;
+  outline-offset: -1px;
+}
+.ed-seccion.ed-activa {
+  outline: 3px solid #f5d547;
+  outline-offset: -3px;
+}
+/* The bar goes outside the section, stuck above its edge: it does not cover the content. Above the
+      site's header (sticky, z-index 100), which may sit right above */
+.ed-barra {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  margin-bottom: 4px;
+  z-index: 150;
+  display: none;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 6px;
+  background: #1c2430;
+  color: #fff;
+  font:
+    500 13px/1.2 "Plus Jakarta Sans",
+    system-ui,
+    sans-serif;
+  box-shadow: 0 4px 14px rgb(28 36 48 / 0.25);
+}
+.ed-seccion:hover > .ed-barra,
+.ed-activa > .ed-barra,
+.ed-seccion:focus-within > .ed-barra {
+  display: flex;
+}
+/* With the keyboard, the focused section is marked like the selected one */
+.ed-seccion:focus-visible {
+  outline: 3px solid #f5d547;
+  outline-offset: -3px;
+}
+.ed-barra button,
+.ed-asa {
+  border: 0;
+  border-radius: 4px;
+  padding: 4px 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ed-barra button:hover,
+.ed-asa:hover {
+  background: rgb(255 255 255 / 0.15);
+}
+.ed-barra button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.ed-asa {
+  cursor: grab;
+  font-size: 16px;
+}
+.ed-nombre {
+  padding: 0 8px 0 2px;
+  color: #f5d547;
+}
+.ed-barra :focus-visible,
+.ed-insertar button:focus-visible,
+.ed-galeria :focus-visible {
+  outline: 3px solid #f5d547;
+  outline-offset: 1px;
+}
+.ed-velo {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 12px;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    45deg,
+    rgb(238 240 242 / 0.75) 0 12px,
+    rgb(225 229 234 / 0.75) 12px 24px
+  );
+}
+.ed-velo span {
+  border-radius: 4px;
+  padding: 4px 8px;
+  background: #1c2430;
+  color: #fff;
+  font:
+    500 12px/1.2 "Plus Jakarta Sans",
+    system-ui,
+    sans-serif;
+}
+.ed-destino-antes {
+  box-shadow: 0 -6px 0 #f5d547;
+}
+.ed-destino-despues {
+  box-shadow: 0 6px 0 #f5d547;
+}
+/* Zone between sections: the button shows when the mouse gets close */
+.ed-insertar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -20px;
+  z-index: 75;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ed-insertar-arriba {
+  top: -20px;
+  bottom: auto;
+}
+.ed-insertar button {
+  opacity: 0;
+  border: 1px solid #1c2430;
+  border-radius: 999px;
+  padding: 4px 12px;
+  background: #fff;
+  color: #1c2430;
+  font:
+    500 13px/1.2 "Plus Jakarta Sans",
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.ed-insertar:hover button,
+.ed-insertar button:focus-visible {
+  opacity: 1;
+}
+/* Touch screens have no «hover»: «Agregar sección» always shows */
+@media (hover: none) {
+  .ed-insertar button {
+    opacity: 1;
+  }
+}
+.ed-insertar:hover {
+  background: linear-gradient(#f5d547, #f5d547) center / 100% 2px no-repeat;
+}
+.ed-galeria {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(28 36 48 / 0.45);
+}
+/* With the gallery open the page does not scroll; the scrollbar keeps its place (no jumps) */
+html.ed-sin-scroll {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+.ed-galeria {
+  overscroll-behavior: contain;
+}
+.ed-galeria-caja {
+  width: min(960px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 10px;
+  background: #fff;
+  padding: 20px;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  color: #1c2430;
+}
+.ed-galeria-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.ed-galeria-cabecera h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.ed-galeria-cabecera button {
+  text-decoration: underline;
+  font-size: 14px;
+}
+.ed-galeria-grupos {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.ed-galeria-grupos > section > h3 {
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #5b6675;
+}
+.ed-galeria-grupos > section > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+.ed-galeria-grupos > section > ul > li > button {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  border: 1px solid #d9dee5;
+  border-radius: 8px;
+  padding: 10px;
+  background: #fff;
+  cursor: pointer;
+}
+.ed-galeria-grupos > section > ul > li > button:hover {
+  border-color: #1c2430;
+}
+.ed-miniatura {
+  position: relative;
+  display: block;
+  height: 150px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #fff;
+  border: 1px solid #eef0f2;
+  pointer-events: none;
+}
+.ed-miniatura-escala {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  transform-origin: 0 0;
+}
+.ed-galeria-nombre {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ed-galeria-texto {
+  font-size: 13px;
+  color: #5b6675;
+}
+
+/* ── Editable texts ── */
+.ed-texto {
+  position: relative;
+  cursor: text;
+  border-radius: 2px;
+}
+.ed-texto:hover {
+  outline: 1px dashed #1c2430;
+  outline-offset: 2px;
+}
+.ed-texto:focus-visible {
+  outline: 2px solid #f5d547;
+  outline-offset: 2px;
+}
+/* Texts with paragraphs keep the container's spacing between blocks */
+.ed-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+.ed-editando,
+.ed-editando:hover {
+  outline: 2px solid #f5d547;
+  outline-offset: 2px;
+  background: rgb(245 213 71 / 0.12);
+  white-space: pre-wrap;
+  cursor: text;
+}
+
+/* ── Elements of the lists ── */
+.ed-item-marco {
+  position: fixed;
+  z-index: 85;
+  outline: 1px dashed #5b6675;
+  outline-offset: 2px;
+  border-radius: 6px;
+  pointer-events: none;
+}
+/* Like the sections' one: outside the element, above its edge */
+.ed-item-barra {
+  position: fixed;
+  z-index: 155;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 6px;
+  background: #fff;
+  color: #1c2430;
+  border: 1px solid #d9dee5;
+  box-shadow: 0 4px 14px rgb(28 36 48 / 0.18);
+  font:
+    500 12px/1.2 "Plus Jakarta Sans",
+    system-ui,
+    sans-serif;
+}
+.ed-item-barra button {
+  border: 0;
+  border-radius: 4px;
+  padding: 4px 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ed-item-barra button:hover {
+  background: #eef0f2;
+}
+.ed-item-barra button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.ed-item-barra :focus-visible {
+  outline: 3px solid #f5d547;
+  outline-offset: 1px;
+}
+/* The original text below a floating field */
+.ed-tapado {
+  visibility: hidden;
+}
+
+/* ── Errors and counter ── */
+.ed-texto[data-error] {
+  text-decoration: underline wavy #c2362b;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+.ed-texto[data-error]::before {
+  content: attr(data-error);
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 91;
+  max-width: 22rem;
+  border-radius: 4px;
+  padding: 2px 6px;
+  background: #c2362b;
+  color: #fff;
+  font:
+    500 11px/1.4 "Plus Jakarta Sans",
+    system-ui,
+    sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* An empty section (without text, for example) is marked whole */
+.ed-con-error {
+  box-shadow: inset 0 0 0 2px #c2362b;
+}
+.ed-errores {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 80;
+  border-radius: 4px;
+  padding: 4px 8px;
+  background: #c2362b;
+  color: #fff;
+  font:
+    500 12px/1.2 "Plus Jakarta Sans",
+    system-ui,
+    sans-serif;
+  pointer-events: none;
+}
+.ed-contador {
+  position: fixed;
+  z-index: 260;
+  border-radius: 4px;
+  padding: 1px 6px;
+  background: #1c2430;
+  color: #fff;
+  font:
+    500 11px/1.4 "Plus Jakarta Sans",
+    system-ui,
+    sans-serif;
+  pointer-events: none;
+}
+.ed-contador[data-cerca] {
+  background: #f5d547;
+  color: #1c2430;
+}
+.ed-contador[data-pasado] {
+  background: #c2362b;
+  color: #fff;
+}
+
+/* ── Header and footer (regions): selected whole ── */
+.ed-region {
+  display: contents;
+}
+.ed-region:hover > * {
+  outline: 1px dashed #1c2430;
+  outline-offset: -1px;
+}
+.ed-region-activa > *,
+.ed-region-activa:hover > * {
+  outline: 3px solid #f5d547;
+  outline-offset: -3px;
+}
+
+/* ── Optional parts of the selected section («＋ Agregar botón») ── */
+.ed-partes {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  z-index: 80;
+  display: flex;
+  gap: 6px;
+}
+.ed-partes button {
+  border: 1px dashed #1c2430;
+  border-radius: 999px;
+  padding: 4px 12px;
+  background: #fff;
+  color: #1c2430;
+  font:
+    500 13px/1.2 "Plus Jakarta Sans",
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.ed-partes button:hover {
+  background: #f5d547;
+  border-style: solid;
+}
+.ed-partes button:focus-visible {
+  outline: 3px solid #f5d547;
+  outline-offset: 1px;
+}
+
+/* ── Widgets of the header and the footer (above the site's sticky header, z-index 100) ── */
+.ed-widget-marco {
+  position: fixed;
+  z-index: 186;
+  outline: 1px dashed #1c2430;
+  outline-offset: 2px;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.ed-widget-elegido {
+  outline: 3px solid #f5d547;
+  outline-offset: 2px;
+}
+/* The bar of a button of a list (menu, legal links): like the one of the sections' elements, white
+      and above the button */
+.ed-widget-barra {
+  position: fixed;
+  z-index: 196;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 6px;
+  background: #fff;
+  color: #1c2430;
+  border: 1px solid #d9dee5;
+  box-shadow: 0 4px 14px rgb(28 36 48 / 0.18);
+  font:
+    500 12px/1.2 "Plus Jakarta Sans",
+    system-ui,
+    sans-serif;
+}
+.ed-widget-barra button {
+  border: 0;
+  border-radius: 4px;
+  padding: 4px 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ed-widget-barra button:hover {
+  background: #eef0f2;
+}
+.ed-widget-barra button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.ed-widget-barra :focus-visible {
+  outline: 3px solid #f5d547;
+  outline-offset: 1px;
+}
+
+/* A widget hidden on the site (the ribbon): shown with the same veil as a hidden section */
+[data-ed-oculta] {
+  position: relative;
+}
+[data-ed-oculta]::after {
+  content: "Oculta en el sitio";
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 48px;
+  background: repeating-linear-gradient(
+    45deg,
+    rgb(238 240 242 / 0.8) 0 12px,
+    rgb(225 229 234 / 0.8) 12px 24px
+  );
+  color: #1c2430;
+  font:
+    600 12px/1 "Plus Jakarta Sans",
+    system-ui,
+    sans-serif;
+  pointer-events: none;
+}
+
+/* A hidden part of a section (the eyebrow, the button…): still edited, dimmed */
+[data-ed-parte-oculta] {
+  opacity: 0.45;
+  outline: 1px dashed #5b6573;
+  outline-offset: 2px;
+}
+
+/* A section fixed on its page (`sections.fixed`): it is not duplicated or deleted */
+.ed-fija {
+  padding: 0 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* An element of a list hidden on the site: the notice goes in the middle of the card */
+[data-ed-lista][data-ed-oculta]::after {
+  content: "Oculto en el sitio";
+  justify-content: center;
+  padding: 0 8px;
+  text-align: center;
+}
+
+/* The element chosen in the aside (a card, a step) */
+[data-ed-elegido] {
+  outline: 3px solid #f5d547;
+  outline-offset: 4px;
+  border-radius: 1.5rem;
+}
+
+/* Empty text: a notice with its own width so it can be clicked and typed in */
+.ed-vacio {
+  display: inline-block;
+  min-width: 7ch;
+  border-radius: 4px;
+  padding: 0 4px;
+  outline: 1px dashed #5b6573;
+  color: #5b6573;
+  font-style: italic;
+  opacity: 0.8;
+}
+/* While typing, the field never ends up without width */
+.ed-editando:not(.ed-bloque) {
+  display: inline-block;
+  min-width: 4ch;
+  min-height: 1lh;
+}
+/* Inside the chosen element, the text being typed already has its frame */
+[data-ed-elegido]:has(.ed-editando) {
+  outline: none;
+}
+
+/* A section that could not be painted */
+.ed-sin-pintar {
+  margin: 24px;
+  border: 2px dashed #c2362b;
+  border-radius: 8px;
+  padding: 24px;
+  color: #c2362b;
+  font:
+    500 14px/1.5 "Plus Jakarta Sans",
+    system-ui,
+    sans-serif;
+}
+
+/* «Encabezado y pie de página»: the filler in place of the content, with the bars of what is hidden */
+.ed-relleno {
+  display: grid;
+  min-height: 60vh;
+  place-content: center;
+  gap: 8px;
+  padding: 32px;
+  border: 1px dashed #b8c0cb;
+  border-radius: 16px;
+  text-align: center;
+  background: repeating-linear-gradient(
+    45deg,
+    rgb(238 240 242 / 0.75) 0 12px,
+    rgb(225 229 234 / 0.75) 12px 24px
+  );
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  color: #1c2430;
+}
+.ed-relleno-titulo {
+  font-size: 18px;
+  font-weight: 600;
+}
+.ed-relleno-texto {
+  max-width: 34rem;
+  font-size: 14px;
+  color: #5b6675;
+}

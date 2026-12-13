@@ -1,0 +1,5 @@
+# 1. Format only the staged files with Prettier (fixes them and re-adds them)
+yarn lint-staged
+
+# 2. Lint and typecheck every workspace; Turbo's cache skips what did not change
+yarn turbo run lint typecheck --ui=stream --output-logs=errors-only

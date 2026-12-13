@@ -1,0 +1,31 @@
+# OS / editors
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea
+
+# Private notes (handoffs, pending, research) — never committed
+local/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+build/
+dist/
+out/
+coverage/
+.turbo/
+*.tsbuildinfo
+*.tgz
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.wrangler
+.dev.vars

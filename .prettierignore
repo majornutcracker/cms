@@ -1,0 +1,12 @@
+node_modules
+build
+dist
+out
+coverage
+.turbo
+.next
+.expo
+yarn.lock
+package-lock.json
+local
+.wrangler

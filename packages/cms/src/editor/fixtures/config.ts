@@ -1,0 +1,87 @@
+/** A minimal site for the editor's tests: two pages, a layout and the shared information. */
+import { z } from "zod";
+import { configureEditor, type EditorConfig } from "../config.ts";
+
+export const FIXTURE: EditorConfig = {
+  brand: { name: "Demo", Logo: () => null },
+  storagePrefix: "demo-cms:",
+  locale: "en-US",
+  timeZone: "UTC",
+  documents: [
+    { id: "general", name: "Shared information", kind: "general", route: "/" },
+    { id: "layout", name: "Header and footer", kind: "layout", route: "/" },
+    { id: "home", name: "Home", kind: "pagina", route: "/" },
+    { id: "about", name: "About", kind: "pagina", route: "/about" },
+    { id: "not-found", name: "Not found", kind: "pagina", route: "/missing" },
+  ],
+  schemaOf: () => z.object({}).loose(),
+  migrate: (_, doc) => doc,
+  homeDocument: "home",
+  frames: [
+    {
+      id: "layout",
+      name: "Header and footer",
+      route: "/_marco/demo",
+      brand: "demo",
+    },
+  ],
+  notDestinations: ["not-found"],
+  sharedInfo: { docId: "general", variables: [], values: () => ({}) },
+  whatsappMessages: { keys: ["general"], names: { general: "General" } },
+  contacts: { "contacto:correo": "Write an email" },
+  anchorReferences: [],
+  sections: {
+    names: { texto: "Text", faq: "Questions" },
+    jsonSchema: () => ({ type: "object", properties: {} }),
+    basic: ["texto", "faq"],
+    fixedOnPage: [],
+    defaultVariant: {},
+    variants: {},
+    gallery: [],
+    examples: {},
+    partValues: {},
+    whatsappButton: { texto: "WhatsApp", mensaje: "general" },
+    notParts: ["id", "tipo", "visible", "ocultos", "variante"],
+    notWithVariant: {},
+    fixedParts: {},
+    completeOnVariant: {},
+    models: {},
+    hiddenKeys: ["id", "tipo", "visible", "ocultos"],
+    withAlignment: [],
+    columns: {},
+    photoSide: {},
+    itemWidth: [],
+    ownSettingsOnly: [],
+  },
+  widgets: {
+    names: {},
+    lists: {},
+    newInList: () => ({ texto: "New link", ruta: "/" }),
+    footerTypes: [],
+    hosts: {},
+  },
+  labels: {
+    fields: {},
+    items: {},
+    settings: {},
+    parents: {},
+    options: {},
+    changes: {},
+  },
+  icons: { files: {}, catalog: [], fromSite: (key) => key },
+  photos: { keys: [], src: (key) => `/${key}.webp`, fits: () => true },
+  modules: {},
+  settings: {
+    Region: () => null,
+    Widget: () => null,
+    sections: {},
+  },
+  copy: {
+    customMessageExample: "Hi! I would like to know more.",
+    externalLinkExample: "example.com",
+    searchExamples: "«…»",
+    timeZoneName: "UTC",
+  },
+};
+
+configureEditor(FIXTURE);
