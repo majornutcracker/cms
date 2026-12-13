@@ -14,9 +14,9 @@ import { useEditor } from "../store.ts";
 
 /** Colors of Google and of WhatsApp's cards: only so the preview looks alike. */
 const G = {
-  titulo: "text-[#1a0dab]",
-  texto: "text-[#4d5156]",
-  sitio: "text-[#202124]",
+  title: "text-[#1a0dab]",
+  text: "text-[#4d5156]",
+  site: "text-[#202124]",
 };
 
 /** The SEO document: the site's address, the 404's title and each route's (data contract). */
@@ -35,34 +35,34 @@ type DocSeo = {
 /** The SEO module of the configuration (the tab only shows if the site uses it). */
 const SEO = () => config().modules.seo!;
 
-const nombrePagina = (ruta: string) =>
+const pageName = (route: string) =>
   config().documents.find(
-    (d) => d.route === ruta && (d.kind === "pagina" || d.kind === "legal"),
-  )?.name ?? ruta;
+    (d) => d.route === route && (d.kind === "pagina" || d.kind === "legal"),
+  )?.name ?? route;
 
 /** Text typed on the card: no borders until hovered or typed in. */
 function Editable({
-  ruta,
-  valor,
+  path,
+  value,
   max,
   className,
-  multilinea,
-  etiqueta,
-  marcador,
+  multiline,
+  label,
+  placeholder,
 }: {
-  ruta: string;
-  valor: string;
+  path: string;
+  value: string;
   max: number;
   className: string;
-  multilinea?: boolean;
-  etiqueta: string;
-  marcador?: string;
+  multiline?: boolean;
+  label: string;
+  placeholder?: string;
 }) {
   const e = useEditor();
   const id = useId();
   const ref = useRef<HTMLTextAreaElement>(null);
-  const error = e.errores.seo
-    ?.filter((x) => x.ruta === ruta)
+  const error = e.errors.seo
+    ?.filter((x) => x.ruta === path)
     .map((x) => x.mensaje)
     .join(" · ");
   // The text area grows with what is typed, like Google's text
@@ -71,25 +71,25 @@ function Editable({
     if (!t) return;
     t.style.height = "auto";
     t.style.height = `${t.scrollHeight}px`;
-  }, [valor]);
-  const n = valor.length;
+  }, [value]);
+  const n = value.length;
   return (
     <div className="group relative">
       <label htmlFor={id} className="sr-only">
-        {etiqueta}
+        {label}
       </label>
       <textarea
         ref={ref}
         id={id}
         rows={1}
-        value={valor}
-        placeholder={marcador}
+        value={value}
+        placeholder={placeholder}
         aria-invalid={error ? true : undefined}
         onChange={(ev) =>
-          window.editor!.fijar(
+          window.editor!.setValue(
             SEO().docId,
-            ruta,
-            multilinea ? ev.target.value : ev.target.value.replace(/\n/g, " "),
+            path,
+            multiline ? ev.target.value : ev.target.value.replace(/\n/g, " "),
           )
         }
         className={cn(
@@ -126,14 +126,14 @@ function Editable({
  * Copies a text. If the browser does not allow the modern clipboard (permissions, an embedded
  * window), it copies it the classic way: a hidden text area and «copy».
  */
-async function copiar(texto: string) {
+async function copy(text: string) {
   try {
-    await navigator.clipboard.writeText(texto);
+    await navigator.clipboard.writeText(text);
   } catch {
     // The focus goes back to the button after copying
-    const antes = document.activeElement as HTMLElement | null;
+    const before = document.activeElement as HTMLElement | null;
     const area = document.createElement("textarea");
-    area.value = texto;
+    area.value = text;
     area.setAttribute("readonly", "");
     area.style.position = "fixed";
     area.style.opacity = "0";
@@ -141,59 +141,53 @@ async function copiar(texto: string) {
     area.select();
     const ok = document.execCommand("copy");
     area.remove();
-    antes?.focus();
+    before?.focus();
     if (!ok) throw new Error("No se pudo copiar");
   }
 }
 
 /** The page's address, with a button to copy it (to paste it in a message, in Google…). */
-function CopiarUrl({
-  direccion,
-  pagina,
-}: {
-  direccion: string;
-  pagina: string;
-}) {
-  const [copiada, setCopiada] = useState(false);
-  const [fallo, setFallo] = useState(false);
+function CopyUrl({ address, page }: { address: string; page: string }) {
+  const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (!copiada && !fallo) return;
+    if (!copied && !failed) return;
     const t = setTimeout(() => {
-      setCopiada(false);
-      setFallo(false);
+      setCopied(false);
+      setFailed(false);
     }, 2000);
     return () => clearTimeout(t);
-  }, [copiada, fallo]);
+  }, [copied, failed]);
   return (
     <div className="flex min-w-0 items-center gap-2">
       <span
         className="min-w-0 truncate text-xs text-panel-gray"
-        title={direccion}
+        title={address}
       >
-        {direccion}
+        {address}
       </span>
       <button
         type="button"
-        aria-label={`Copiar la dirección de ${pagina}`}
+        aria-label={`Copiar la dirección de ${page}`}
         onClick={() =>
-          copiar(direccion)
-            .then(() => setCopiada(true))
-            .catch(() => setFallo(true))
+          copy(address)
+            .then(() => setCopied(true))
+            .catch(() => setFailed(true))
         }
         className="flex shrink-0 items-center gap-1 rounded-sm px-2 py-1 text-xs font-medium ring-1 ring-panel-line hover:bg-panel-sheet"
       >
-        {copiada ? (
+        {copied ? (
           <Check aria-hidden className="size-3.5" />
         ) : (
           <Copy aria-hidden className="size-3.5" />
         )}
-        {copiada ? "Copiada" : "Copiar"}
+        {copied ? "Copiada" : "Copiar"}
       </button>
       {/* The screen reader announces it */}
       <span role="status" className="sr-only">
-        {copiada ? "Dirección copiada" : fallo ? "No se pudo copiar" : ""}
+        {copied ? "Dirección copiada" : failed ? "No se pudo copiar" : ""}
       </span>
-      {fallo && (
+      {failed && (
         <span className="text-xs text-panel-error">No se pudo copiar</span>
       )}
     </div>
@@ -201,7 +195,7 @@ function CopiarUrl({
 }
 
 /** What impact changing these texts has and when it does pay off, for people who edit without knowing SEO. */
-function Consejos() {
+function Tips() {
   return (
     <section
       aria-labelledby="seo-consejos"
@@ -266,15 +260,15 @@ function Consejos() {
 
 export function Seo() {
   const e = useEditor();
-  const { docId, siteName, favicon, shareImage: imagenCompartir } = SEO();
+  const { docId, siteName, favicon, shareImage } = SEO();
   const doc = e.docs[docId] as DocSeo;
   const url = doc.sitio.url;
-  const dominio = url.replace(/^https:\/\//, "");
+  const domain = url.replace(/^https:\/\//, "");
   // The published one: to warn on the pages whose title changed
-  const publicado = (e.detalles[docId]?.publicado?.contenido ??
-    e.detalles[docId]?.base) as DocSeo | undefined;
-  const tituloPublicado = (ruta: string) =>
-    publicado?.paginas.find((x) => x.ruta === ruta)?.titulo;
+  const published = (e.details[docId]?.publicado?.contenido ??
+    e.details[docId]?.base) as DocSeo | undefined;
+  const publishedTitle = (route: string) =>
+    published?.paginas.find((x) => x.ruta === route)?.titulo;
 
   return (
     // relative: the screen-reader-only texts (sr-only, absolute position) stay inside this box;
@@ -290,7 +284,7 @@ export function Seo() {
           </p>
         </header>
 
-        <Consejos />
+        <Tips />
 
         {doc.paginas.map((p, i) => {
           const base = `paginas.${i}`;
@@ -302,12 +296,9 @@ export function Seo() {
             >
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                 <h2 id={`seo-${i}`} className="text-sm font-semibold">
-                  {nombrePagina(p.ruta)}
+                  {pageName(p.ruta)}
                 </h2>
-                <CopiarUrl
-                  direccion={`${url}${p.ruta}`}
-                  pagina={nombrePagina(p.ruta)}
-                />
+                <CopyUrl address={`${url}${p.ruta}`} page={pageName(p.ruta)} />
               </div>
               <div className="mt-3 grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
                 {/* Google result */}
@@ -317,12 +308,10 @@ export function Seo() {
                       <img src={favicon} alt="" className="size-4" />
                     </span>
                     <span className="min-w-0 leading-tight">
-                      <span className={cn("block text-sm", G.sitio)}>
+                      <span className={cn("block text-sm", G.site)}>
                         {siteName}
                       </span>
-                      <span
-                        className={cn("flex items-center text-xs", G.texto)}
-                      >
+                      <span className={cn("flex items-center text-xs", G.text)}>
                         <span className="shrink-0">{url}</span>
                         {p.ruta !== "/" && (
                           <>
@@ -330,11 +319,11 @@ export function Seo() {
                             {p.nombre !== undefined ? (
                               <span className="min-w-0 flex-1">
                                 <Editable
-                                  ruta={`${base}.nombre`}
-                                  valor={p.nombre}
+                                  path={`${base}.nombre`}
+                                  value={p.nombre}
                                   max={40}
-                                  etiqueta={`Nombre de ${nombrePagina(p.ruta)} en las migas de pan`}
-                                  className={cn("text-xs", G.texto)}
+                                  label={`Nombre de ${pageName(p.ruta)} en las migas de pan`}
+                                  className={cn("text-xs", G.text)}
                                 />
                               </span>
                             ) : (
@@ -349,24 +338,24 @@ export function Seo() {
                   </div>
                   <div className="mt-2">
                     <Editable
-                      ruta={`${base}.titulo`}
-                      valor={p.titulo}
+                      path={`${base}.titulo`}
+                      value={p.titulo}
                       max={60}
-                      etiqueta={`Título de ${nombrePagina(p.ruta)} en Google`}
-                      className={cn("text-xl leading-[1.3]", G.titulo)}
+                      label={`Título de ${pageName(p.ruta)} en Google`}
+                      className={cn("text-xl leading-[1.3]", G.title)}
                     />
                   </div>
                   <div className="mt-1">
                     <Editable
-                      ruta={`${base}.descripcion`}
-                      valor={p.descripcion}
+                      path={`${base}.descripcion`}
+                      value={p.descripcion}
                       max={160}
-                      etiqueta={`Descripción de ${nombrePagina(p.ruta)} en Google`}
-                      className={cn("text-sm leading-[1.58]", G.texto)}
+                      label={`Descripción de ${pageName(p.ruta)} en Google`}
+                      className={cn("text-sm leading-[1.58]", G.text)}
                     />
                   </div>
-                  {tituloPublicado(p.ruta) !== undefined &&
-                    tituloPublicado(p.ruta) !== p.titulo && (
+                  {publishedTitle(p.ruta) !== undefined &&
+                    publishedTitle(p.ruta) !== p.titulo && (
                       <div
                         role="note"
                         className="mt-6 flex gap-2 rounded-sm border-l-4 border-panel-highlight bg-panel-highlight/10 px-3 py-2 font-panel text-xs text-panel-ink"
@@ -381,7 +370,7 @@ export function Seo() {
                           </strong>{" "}
                           Si la página ya aparece en Google, puede bajar unas
                           semanas: deja al inicio el servicio que la gente
-                          busca. Antes decía «{tituloPublicado(p.ruta)}».
+                          busca. Antes decía «{publishedTitle(p.ruta)}».
                         </p>
                       </div>
                     )}
@@ -393,7 +382,7 @@ export function Seo() {
                   className="overflow-hidden rounded-lg border border-panel-line bg-[#f0f2f5] text-[#111b21]"
                 >
                   <img
-                    src={imagenCompartir}
+                    src={shareImage}
                     alt=""
                     className="aspect-[1200/630] w-full object-cover"
                   />
@@ -404,7 +393,7 @@ export function Seo() {
                     <p className="mt-0.5 line-clamp-2 text-xs text-[#54656f]">
                       {p.descripcion}
                     </p>
-                    <p className="mt-1 text-xs text-[#54656f]">{dominio}</p>
+                    <p className="mt-1 text-xs text-[#54656f]">{domain}</p>
                   </figcaption>
                 </figure>
               </div>
@@ -427,10 +416,10 @@ export function Seo() {
             <img src={favicon} alt="" className="size-4 shrink-0" />
             <div className="min-w-0 flex-1">
               <Editable
-                ruta="noEncontrada.titulo"
-                valor={doc.noEncontrada.titulo}
+                path="noEncontrada.titulo"
+                value={doc.noEncontrada.titulo}
                 max={60}
-                etiqueta="Título de la página no encontrada"
+                label="Título de la página no encontrada"
                 className="text-sm"
               />
             </div>

@@ -1,61 +1,59 @@
 /**
  * Controls of the elements of a list (cards, questions, steps, paragraphs…): hovering one shows its
- * bar to move, duplicate or remove it. The site marks each element with `data-ed-lista` and
- * `data-ed-indice` (useItems).
+ * bar to move, duplicate or remove it. The site marks each element with `data-ed-list` and
+ * `data-ed-index` (useItems).
  */
 import { useEffect, useRef, useState } from "react";
 
-const puente = () => window.parent.editor!;
+const bridge = () => window.parent.editor!;
 
 type Item = {
-  fija: boolean;
+  fixed: boolean;
   min: number;
   max: number;
   docId: string;
-  lista: string;
-  indice: number;
+  list: string;
+  index: number;
   total: number;
   horizontal: boolean;
   duplicable: boolean;
   /** Element with fields (card, question…): it can be hidden on the site without removing it */
-  ocultable: boolean;
-  oculto: boolean;
-  marco: DOMRect;
+  hideable: boolean;
+  hidden: boolean;
+  frame: DOMRect;
 };
 
-function leerItem(el: HTMLElement): Item | null {
-  const [docId, lista] = (el.dataset.edLista ?? "").split("|");
-  const indice = Number(el.dataset.edIndice);
-  const valores = puente().valor(docId, lista);
-  if (!Array.isArray(valores)) return null;
+function readItem(el: HTMLElement): Item | null {
+  const [docId, list] = (el.dataset.edList ?? "").split("|");
+  const index = Number(el.dataset.edIndex);
+  const values = bridge().value(docId, list);
+  if (!Array.isArray(values)) return null;
   // List in a row (cards in a grid) or in a column (questions, paragraphs): it sets the arrows. If any two
   // elements share a row, it is a row that wraps to the next one: arrows ← → on all of them
-  const hermanos = [...(el.parentElement?.children ?? [])].filter(
-    (h) => (h as HTMLElement).dataset.edLista === el.dataset.edLista,
+  const siblings = [...(el.parentElement?.children ?? [])].filter(
+    (h) => (h as HTMLElement).dataset.edList === el.dataset.edList,
   );
-  const arribas = hermanos.map((h) =>
-    Math.round(h.getBoundingClientRect().top),
+  const tops = siblings.map((h) => Math.round(h.getBoundingClientRect().top));
+  const frame = el.getBoundingClientRect();
+  const horizontal = tops.some((a, i) =>
+    tops.some((b, j) => i !== j && Math.abs(a - b) < 8),
   );
-  const marco = el.getBoundingClientRect();
-  const horizontal = arribas.some((a, i) =>
-    arribas.some((b, j) => i !== j && Math.abs(a - b) < 8),
-  );
-  const valor = valores[indice];
-  const { fija, min, max } = puente().limites(docId, lista);
+  const value = values[index];
+  const { fixed, min, max } = bridge().limits(docId, list);
   return {
-    fija,
+    fixed,
     min,
     max,
     docId,
-    lista,
-    indice,
-    total: valores.length,
+    list,
+    index,
+    total: values.length,
     horizontal,
     // Elements with an id (packages) are not duplicated: the id would repeat
-    duplicable: !(valor && typeof valor === "object" && "id" in valor),
-    ocultable: !!valor && typeof valor === "object" && !Array.isArray(valor),
-    oculto: (valor as { visible?: boolean } | undefined)?.visible === false,
-    marco,
+    duplicable: !(value && typeof value === "object" && "id" in value),
+    hideable: !!value && typeof value === "object" && !Array.isArray(value),
+    hidden: (value as { visible?: boolean } | undefined)?.visible === false,
+    frame,
   };
 }
 
@@ -63,39 +61,38 @@ function leerItem(el: HTMLElement): Item | null {
  * Marks in the canvas the elements hidden on the site (`visible: false`), shown with a veil, and the
  * element chosen in the aside (`seleccion.elemento`), with an outline.
  */
-function marcarOcultos() {
-  const p = puente();
-  const sel = p.seleccion();
-  const elegido =
-    sel && "indice" in sel && sel.elemento && /\.\d+$/.test(sel.elemento)
-      ? `${sel.docId}|secciones.${sel.indice}.${sel.elemento}`
+function markHidden() {
+  const p = bridge();
+  const sel = p.selection();
+  const chosen =
+    sel && "index" in sel && sel.element && /\.\d+$/.test(sel.element)
+      ? `${sel.docId}|secciones.${sel.index}.${sel.element}`
       : null;
-  for (const el of document.querySelectorAll<HTMLElement>("[data-ed-lista]")) {
-    const [docId, lista] = (el.dataset.edLista ?? "").split("|");
-    const v = (p.valor(docId, lista) as unknown[] | undefined)?.[
-      Number(el.dataset.edIndice)
+  for (const el of document.querySelectorAll<HTMLElement>("[data-ed-list]")) {
+    const [docId, list] = (el.dataset.edList ?? "").split("|");
+    const v = (p.value(docId, list) as unknown[] | undefined)?.[
+      Number(el.dataset.edIndex)
     ] as { visible?: boolean } | undefined;
-    if (v?.visible === false) el.dataset.edOculta = "";
-    else delete el.dataset.edOculta;
+    if (v?.visible === false) el.dataset.edHidden = "";
+    else delete el.dataset.edHidden;
     if (
-      elegido === `${el.dataset.edLista}.${el.dataset.edIndice}` &&
+      chosen === `${el.dataset.edList}.${el.dataset.edIndex}` &&
       v &&
       typeof v === "object"
     )
-      el.dataset.edElegido = "";
-    else delete el.dataset.edElegido;
+      el.dataset.edSelected = "";
+    else delete el.dataset.edSelected;
   }
 }
 
-/** The element marked by a `data-ed-lista` and an index, if it is still on the page. */
-const buscar = (lista: string, indice: number) =>
-  [...document.querySelectorAll<HTMLElement>("[data-ed-lista]")].find(
-    (el) =>
-      el.dataset.edLista === lista && Number(el.dataset.edIndice) === indice,
+/** The element marked by a `data-ed-list` and an index, if it is still on the page. */
+const search = (list: string, index: number) =>
+  [...document.querySelectorAll<HTMLElement>("[data-ed-list]")].find(
+    (el) => el.dataset.edList === list && Number(el.dataset.edIndex) === index,
   ) ?? null;
 
-/** Key of the element on the page («docId|path of the list»), like its `data-ed-lista`. */
-const claveDe = (i: Item) => `${i.docId}|${i.lista}`;
+/** Key of the element on the page («docId|path of the list»), like its `data-ed-list`. */
+const keyOf = (i: Item) => `${i.docId}|${i.list}`;
 
 /**
  * The bar of an element. Hovering shows it over the element below; a click pins it to that element
@@ -106,47 +103,47 @@ const claveDe = (i: Item) => `${i.docId}|${i.lista}`;
 export function ItemControls() {
   const [item, setItem] = useState<Item | null>(null);
   /** With the bar pinned to one, the element under the mouse (only marked) */
-  const [marcado, setMarcado] = useState<HTMLElement | null>(null);
-  const [, remedir] = useState(0);
-  const [fijo, setFijo] = useState<{ lista: string; indice: number } | null>(
+  const [marked, setMarked] = useState<HTMLElement | null>(null);
+  const [, remeasure] = useState(0);
+  const [pinned, setPinned] = useState<{ list: string; index: number } | null>(
     null,
   );
-  const actual = useRef<Item | null>(null);
-  actual.current = item;
-  const fijoRef = useRef(fijo);
-  fijoRef.current = fijo;
-  const barra = useRef<HTMLDivElement>(null);
+  const current = useRef<Item | null>(null);
+  current.current = item;
+  const pinnedRef = useRef(pinned);
+  pinnedRef.current = pinned;
+  const bar = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // After each change, once React has painted
-    const marcar = () => requestAnimationFrame(marcarOcultos);
-    marcar();
-    const dejarDeMarcar = puente().suscribir(marcar);
+    const mark = () => requestAnimationFrame(markHidden);
+    mark();
+    const unmark = bridge().subscribe(mark);
     /** Reads the pinned element again (it moved, changed place or there was scrolling). */
-    const releerFijo = () =>
+    const rereadFixed = () =>
       requestAnimationFrame(() => {
-        const f = fijoRef.current;
+        const f = pinnedRef.current;
         if (!f) return;
-        const el = buscar(f.lista, f.indice);
+        const el = search(f.list, f.index);
         if (!el) {
-          setFijo(null);
+          setPinned(null);
           setItem(null);
           return;
         }
-        setItem(leerItem(el));
+        setItem(readItem(el));
       });
-    const sobre = (e: globalThis.MouseEvent) => {
+    const over = (e: globalThis.MouseEvent) => {
       const t = e.target as Element;
-      if (t.closest(".ed-item-barra")) return;
-      const el = t.closest<HTMLElement>("[data-ed-lista]");
+      if (t.closest(".ed-item-bar")) return;
+      const el = t.closest<HTMLElement>("[data-ed-list]");
       // With a pinned element, the others are only marked
-      if (fijoRef.current) {
-        const f = fijoRef.current;
-        setMarcado(
+      if (pinnedRef.current) {
+        const f = pinnedRef.current;
+        setMarked(
           el &&
             !(
-              el.dataset.edLista === f.lista &&
-              Number(el.dataset.edIndice) === f.indice
+              el.dataset.edList === f.list &&
+              Number(el.dataset.edIndex) === f.index
             )
             ? el
             : null,
@@ -155,8 +152,8 @@ export function ItemControls() {
       }
       // On the way to the bar, which sits above the element: in that strip (as wide as the bar) the element
       // does not change, even if the pointer crosses the one above
-      const m = actual.current?.marco;
-      const b = barra.current?.getBoundingClientRect();
+      const m = current.current?.frame;
+      const b = bar.current?.getBoundingClientRect();
       if (
         m &&
         e.clientX >= m.left &&
@@ -166,153 +163,153 @@ export function ItemControls() {
         (!el || !b || e.clientX <= b.right)
       )
         return;
-      setItem(el ? leerItem(el) : null);
+      setItem(el ? readItem(el) : null);
     };
     // A click on an element pins the bar to it; outside the elements, it releases it
-    const clic = (e: globalThis.MouseEvent) => {
+    const click = (e: globalThis.MouseEvent) => {
       const t = e.target as Element;
-      if (t.closest(".ed-item-barra")) return;
-      const el = t.closest<HTMLElement>("[data-ed-lista]");
-      setMarcado(null);
+      if (t.closest(".ed-item-bar")) return;
+      const el = t.closest<HTMLElement>("[data-ed-list]");
+      setMarked(null);
       if (!el) {
-        setFijo(null);
+        setPinned(null);
         return;
       }
-      setFijo({
-        lista: el.dataset.edLista ?? "",
-        indice: Number(el.dataset.edIndice),
+      setPinned({
+        list: el.dataset.edList ?? "",
+        index: Number(el.dataset.edIndex),
       });
-      setItem(leerItem(el));
+      setItem(readItem(el));
     };
-    const tecla = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && fijoRef.current) {
-        setFijo(null);
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && pinnedRef.current) {
+        setPinned(null);
         setItem(null);
       }
     };
-    const salir = () => {
-      setMarcado(null);
-      if (!fijoRef.current) setItem(null);
+    const leave = () => {
+      setMarked(null);
+      if (!pinnedRef.current) setItem(null);
     };
-    const alCambiar = () => {
-      setMarcado(null);
-      if (fijoRef.current) releerFijo();
+    const onChange = () => {
+      setMarked(null);
+      if (pinnedRef.current) rereadFixed();
       else setItem(null);
     };
-    document.addEventListener("mouseover", sobre);
-    document.addEventListener("mousedown", clic, true);
-    document.addEventListener("keydown", tecla);
+    document.addEventListener("mouseover", over);
+    document.addEventListener("mousedown", click, true);
+    document.addEventListener("keydown", key);
     // With the keyboard: the bar shows when entering an element (it moves with Alt + arrows)
-    const foco = (e: FocusEvent) => {
-      const el = (e.target as Element).closest<HTMLElement>("[data-ed-lista]");
-      if (el && !fijoRef.current) setItem(leerItem(el));
+    const focus = (e: FocusEvent) => {
+      const el = (e.target as Element).closest<HTMLElement>("[data-ed-list]");
+      if (el && !pinnedRef.current) setItem(readItem(el));
     };
-    document.addEventListener("focusin", foco);
-    document.addEventListener("mouseleave", salir);
-    addEventListener("scroll", alCambiar, true);
-    const desuscribir = puente().suscribir(alCambiar);
+    document.addEventListener("focusin", focus);
+    document.addEventListener("mouseleave", leave);
+    addEventListener("scroll", onChange, true);
+    const unsubscribe = bridge().subscribe(onChange);
     return () => {
-      document.removeEventListener("mouseover", sobre);
-      document.removeEventListener("mousedown", clic, true);
-      document.removeEventListener("keydown", tecla);
-      document.removeEventListener("focusin", foco);
-      document.removeEventListener("mouseleave", salir);
-      removeEventListener("scroll", alCambiar, true);
-      desuscribir();
-      dejarDeMarcar();
+      document.removeEventListener("mouseover", over);
+      document.removeEventListener("mousedown", click, true);
+      document.removeEventListener("keydown", key);
+      document.removeEventListener("focusin", focus);
+      document.removeEventListener("mouseleave", leave);
+      removeEventListener("scroll", onChange, true);
+      unsubscribe();
+      unmark();
     };
   }, []);
 
   // If the element changes size or place (a question that opens), the frame and the bar are measured
   // again
-  const clave = item ? `${claveDe(item)}#${item.indice}` : null;
+  const key = item ? `${keyOf(item)}#${item.index}` : null;
   useEffect(() => {
-    if (!clave) return;
-    const i = clave.lastIndexOf("#");
-    const el = buscar(clave.slice(0, i), Number(clave.slice(i + 1)));
+    if (!key) return;
+    const i = key.lastIndexOf("#");
+    const el = search(key.slice(0, i), Number(key.slice(i + 1)));
     if (!el) return;
-    const medir = new ResizeObserver(() => {
-      const nuevo = leerItem(el);
-      if (nuevo) setItem(nuevo);
+    const measure = new ResizeObserver(() => {
+      const measured = readItem(el);
+      if (measured) setItem(measured);
     });
-    medir.observe(el);
+    measure.observe(el);
     // The list too: if one above opens, this one moves down and the bar with it
-    if (el.parentElement) medir.observe(el.parentElement);
-    return () => medir.disconnect();
-  }, [clave]);
+    if (el.parentElement) measure.observe(el.parentElement);
+    return () => measure.disconnect();
+  }, [key]);
 
   // The same with the marked element
   useEffect(() => {
-    if (!marcado) return;
-    const medir = new ResizeObserver(() => remedir((n) => n + 1));
-    medir.observe(marcado);
-    return () => medir.disconnect();
-  }, [marcado]);
+    if (!marked) return;
+    const measure = new ResizeObserver(() => remeasure((n) => n + 1));
+    measure.observe(marked);
+    return () => measure.disconnect();
+  }, [marked]);
 
   if (!item) return null;
-  const { docId, lista, indice, total, horizontal, marco } = item;
-  const marcadoRect = marcado?.isConnected
-    ? marcado.getBoundingClientRect()
+  const { docId, list, index, total, horizontal, frame } = item;
+  const markedRect = marked?.isConnected
+    ? marked.getBoundingClientRect()
     : null;
-  const p = puente();
-  const esFijo =
-    !!fijo && fijo.lista === claveDe(item) && fijo.indice === indice;
-  const elegidoEnLaPagina =
-    esFijo && !!buscar(claveDe(item), indice)?.hasAttribute("data-ed-elegido");
+  const p = bridge();
+  const isFixed =
+    !!pinned && pinned.list === keyOf(item) && pinned.index === index;
+  const chosenOnPage =
+    isFixed && !!search(keyOf(item), index)?.hasAttribute("data-ed-selected");
   /** Moves the element; if the bar was pinned to it, it follows it to its new place. */
-  const mover = (a: number) => {
-    if (esFijo) setFijo({ lista: claveDe(item), indice: a });
+  const move = (a: number) => {
+    if (isFixed) setPinned({ list: keyOf(item), index: a });
     // If it is the chosen element (the side panel's), the selection follows it too
-    const sel = p.seleccion();
-    const m = /^secciones\.(\d+)\.(.+)$/.exec(lista);
-    const elegido =
+    const sel = p.selection();
+    const m = /^secciones\.(\d+)\.(.+)$/.exec(list);
+    const chosen =
       sel &&
-      "indice" in sel &&
+      "index" in sel &&
       m &&
       sel.docId === docId &&
-      sel.indice === Number(m[1])
-        ? sel.elemento
+      sel.index === Number(m[1])
+        ? sel.element
         : undefined;
-    p.moverItem(docId, lista, indice, a);
-    if (m && elegido === `${m[2]}.${indice}`)
-      p.seleccionar({ docId, indice: Number(m[1]), elemento: `${m[2]}.${a}` });
+    p.moveItem(docId, list, index, a);
+    if (m && chosen === `${m[2]}.${index}`)
+      p.select({ docId, index: Number(m[1]), element: `${m[2]}.${a}` });
   };
   return (
     <>
       {/* The chosen element already has its yellow outline: the dotted one is for the others */}
-      {!elegidoEnLaPagina && (
+      {!chosenOnPage && (
         <div
-          className="ed-item-marco"
+          className="ed-item-frame"
           aria-hidden
           style={{
-            top: marco.top,
-            left: marco.left,
-            width: marco.width,
-            height: marco.height,
+            top: frame.top,
+            left: frame.left,
+            width: frame.width,
+            height: frame.height,
           }}
         />
       )}
-      {marcadoRect && (
+      {markedRect && (
         <div
-          className="ed-item-marco"
+          className="ed-item-frame"
           aria-hidden
           style={{
-            top: marcadoRect.top,
-            left: marcadoRect.left,
-            width: marcadoRect.width,
-            height: marcadoRect.height,
+            top: markedRect.top,
+            left: markedRect.left,
+            width: markedRect.width,
+            height: markedRect.height,
           }}
         />
       )}
       <div
-        ref={barra}
-        className="ed-item-barra"
+        ref={bar}
+        className="ed-item-bar"
         role="toolbar"
         aria-label="Elemento de la lista (con el teclado: Alt + flechas)"
         // Above the element, outside of it (if there is no room above, below)
         style={{
-          top: marco.top - 32 >= 4 ? marco.top - 32 : marco.bottom + 2,
-          left: marco.left,
+          top: frame.top - 32 >= 4 ? frame.top - 32 : frame.bottom + 2,
+          left: frame.left,
         }}
         onMouseDown={(e) => e.stopPropagation()}
       >
@@ -320,8 +317,8 @@ export function ItemControls() {
           type="button"
           aria-label="Mover antes"
           title="Mover antes"
-          disabled={indice === 0}
-          onClick={() => mover(indice - 1)}
+          disabled={index === 0}
+          onClick={() => move(index - 1)}
         >
           {horizontal ? "←" : "↑"}
         </button>
@@ -329,49 +326,49 @@ export function ItemControls() {
           type="button"
           aria-label="Mover después"
           title="Mover después"
-          disabled={indice === total - 1}
-          onClick={() => mover(indice + 1)}
+          disabled={index === total - 1}
+          onClick={() => move(index + 1)}
         >
           {horizontal ? "→" : "↓"}
         </button>
         {/* Lists of a fixed size (the steps, the figures) can only be reordered */}
-        {!item.fija && item.duplicable && (
+        {!item.fixed && item.duplicable && (
           <button
             type="button"
             disabled={total >= item.max}
             title={total >= item.max ? `Máximo ${item.max}` : undefined}
-            onClick={() => p.duplicarItem(docId, lista, indice)}
+            onClick={() => p.duplicateItem(docId, list, index)}
           >
             Duplicar
           </button>
         )}
-        {item.ocultable && (
+        {item.hideable && (
           <button
             type="button"
             title={
-              item.oculto
+              item.hidden
                 ? "Volver a mostrarlo en el sitio"
                 : "No sale en el sitio, pero no se borra"
             }
             onClick={() =>
-              p.fijar(
+              p.setValue(
                 docId,
-                `${lista}.${indice}.visible`,
-                item.oculto ? undefined : false,
+                `${list}.${index}.visible`,
+                item.hidden ? undefined : false,
               )
             }
           >
-            {item.oculto ? "Mostrar" : "Ocultar"}
+            {item.hidden ? "Mostrar" : "Ocultar"}
           </button>
         )}
-        {!item.fija && (
+        {!item.fixed && (
           <button
             type="button"
             disabled={total <= Math.max(item.min, 1)}
             title={total <= item.min ? `Mínimo ${item.min}` : undefined}
             onClick={() => {
-              if (esFijo) setFijo(null);
-              p.borrarItem(docId, lista, indice);
+              if (isFixed) setPinned(null);
+              p.removeItem(docId, list, index);
             }}
           >
             Quitar

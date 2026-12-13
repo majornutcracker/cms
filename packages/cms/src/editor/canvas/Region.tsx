@@ -6,7 +6,7 @@
 import type { ReactNode } from "react";
 import { widgetRegion } from "../widgets.ts";
 
-const puente = () => window.parent.editor!;
+const bridge = () => window.parent.editor!;
 
 export function Region({
   docId,
@@ -17,26 +17,26 @@ export function Region({
   region: "header" | "footer";
   children: ReactNode;
 }) {
-  const p = puente();
-  const sel = p.seleccion();
+  const p = bridge();
+  const sel = p.selection();
   // Chosen itself or one of its elements (a button, the ribbon), like a section
-  const deWidget =
-    sel && "widget" in sel ? widgetRegion(sel.docId, sel.tipo) : null;
-  const activa =
+  const widgetSelection =
+    sel && "widget" in sel ? widgetRegion(sel.docId, sel.type) : null;
+  const active =
     !!sel &&
     (("region" in sel && sel.docId === docId && sel.region === region) ||
-      (deWidget?.docId === docId && deWidget.region === region));
+      (widgetSelection?.docId === docId && widgetSelection.region === region));
   // A click on a widget (a menu button, the ribbon) selects it, not the whole region
-  const seleccionar = (e: { target: EventTarget }) => {
+  const select = (e: { target: EventTarget }) => {
     if ((e.target as Element).closest("[data-ed-widget]")) return;
-    if (!activa) p.seleccionar({ docId, region });
+    if (!active) p.select({ docId, region });
   };
   return (
     <div
-      className={activa ? "ed-region ed-region-activa" : "ed-region"}
+      className={active ? "ed-region ed-region-active" : "ed-region"}
       data-ed-region={region}
-      onMouseDown={seleccionar}
-      onFocus={seleccionar}
+      onMouseDown={select}
+      onFocus={select}
     >
       {children}
     </div>

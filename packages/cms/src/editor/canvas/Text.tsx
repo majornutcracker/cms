@@ -13,15 +13,15 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { plainText as textoPlano } from "../../schema/text.ts";
-import { variablesIn as variablesEn } from "../../schema/variables.ts";
+import { plainText } from "../../schema/text.ts";
+import { variablesIn } from "../../schema/variables.ts";
 import { config } from "../config.ts";
-import type { Page as Pagina } from "../model.ts";
+import type { Page } from "../model.ts";
 
-const puente = () => window.parent.editor!;
+const bridge = () => window.parent.editor!;
 
 /** Documents seen on every page: the header, the footer and the shared info. */
-const GLOBALES = () =>
+const GLOBALS = () =>
   new Set(
     config()
       .documents.filter((d) => d.kind === "layout" || d.kind === "general")
@@ -32,88 +32,88 @@ const GLOBALES = () =>
  * Is the text from a hidden part of its section (`ocultos`: the eyebrow, the button…)? In the canvas
  * it is still shown and edited, dimmed; on the site it does not show.
  */
-function parteOculta(docId: string, ruta: string) {
-  const m = /^secciones\.(\d+)\.(.+)$/.exec(ruta);
+function hiddenPart(docId: string, path: string) {
+  const m = /^secciones\.(\d+)\.(.+)$/.exec(path);
   if (!m) return false;
-  const s = (puente().documentos()[docId] as Pagina | undefined)?.secciones?.[
+  const s = (bridge().documents()[docId] as Page | undefined)?.secciones?.[
     Number(m[1])
   ];
   return (s?.ocultos ?? []).some((c) => m[2] === c || m[2].startsWith(`${c}.`));
 }
 
 /** Position in the saved text matching `n` characters of the painted text (skips the `**`). */
-function posicionCruda(crudo: string, n: number) {
+function rawPosition(raw: string, n: number) {
   let i = 0;
-  let vistos = 0;
-  while (i < crudo.length && vistos < n) {
-    if (crudo.startsWith("**", i)) i += 2;
+  let seen = 0;
+  while (i < raw.length && seen < n) {
+    if (raw.startsWith("**", i)) i += 2;
     else {
       i++;
-      vistos++;
+      seen++;
     }
   }
   return i;
 }
 
 /** How many characters of the painted text come before the point that was clicked. */
-function caracteresAntes(el: HTMLElement, e: MouseEvent) {
-  const punto = document.caretRangeFromPoint?.(e.clientX, e.clientY);
-  if (!punto || !el.contains(punto.startContainer)) return null;
+function charactersBefore(el: HTMLElement, e: MouseEvent) {
+  const dot = document.caretRangeFromPoint?.(e.clientX, e.clientY);
+  if (!dot || !el.contains(dot.startContainer)) return null;
   const r = document.createRange();
   r.setStart(el, 0);
-  r.setEnd(punto.startContainer, punto.startOffset);
+  r.setEnd(dot.startContainer, dot.startOffset);
   return r.toString().length;
 }
 
 export function EditableText({
   docId,
-  ruta,
-  bloque,
+  path,
+  block,
   children,
 }: {
   docId: string;
-  ruta: string;
-  bloque?: boolean;
+  path: string;
+  block?: boolean;
   children: ReactNode;
 }) {
   const [cursor, setCursor] = useState<number | null>(null);
-  const editando = cursor !== null;
+  const editing = cursor !== null;
   // Inside a <button> (the FAQ) the browser does not let anyone type: the field floats on top
-  const [flotante, setFlotante] = useState<CSSProperties | null>(null);
-  const flotanteRef = useRef(false);
-  flotanteRef.current = !!flotante;
+  const [floating, setFloating] = useState<CSSProperties | null>(null);
+  const floatingRef = useRef(false);
+  floatingRef.current = !!floating;
   const ref = useRef<HTMLElement>(null);
-  const vista = useRef<HTMLElement>(null);
+  const view = useRef<HTMLElement>(null);
   /**
    * Where the text is: loose (it is its own control, with Tab), inside a link or a button (no other
    * control is nested: it opens from that link or button with F2, or Enter on a link) or in content
    * hidden from screen readers, like the copies of the ribbon (it does not get the focus).
    */
-  const [modo, setModo] = useState<"propio" | "anidado" | "oculto">("propio");
-  const controlDe = (el: HTMLElement | null) =>
+  const [mode, setMode] = useState<"propio" | "anidado" | "oculto">("propio");
+  const controlOf = (el: HTMLElement | null) =>
     el?.parentElement?.closest<HTMLElement>("a, button") ?? null;
   // On closing with the keyboard, the focus goes back to the text (otherwise it would be lost when the element changes)
-  const volverFoco = useRef(false);
+  const restoreFocus = useRef(false);
   useLayoutEffect(() => {
-    if (cursor === null && volverFoco.current) {
-      volverFoco.current = false;
-      (controlDe(vista.current) ?? vista.current)?.focus();
+    if (cursor === null && restoreFocus.current) {
+      restoreFocus.current = false;
+      (controlOf(view.current) ?? view.current)?.focus();
     }
   }, [cursor]);
   // It closes only once: Enter or Escape unmount the field, and the blur that comes afterwards does not count
-  const abierto = useRef(false);
-  const global = GLOBALES().has(docId) || undefined;
-  const oculta = parteOculta(docId, ruta) || undefined;
+  const open = useRef(false);
+  const global = GLOBALS().has(docId) || undefined;
+  const hidden = hiddenPart(docId, path) || undefined;
   // An empty text would have nowhere to click: a notice as wide as a word shows
-  const vacio = !String(puente().valor(docId, ruta) ?? "").trim();
-  const Etiqueta = bloque ? "div" : "span";
-  const errores = puente()
-    .errores(docId)
-    .filter((e) => e.ruta === ruta)
+  const empty = !String(bridge().value(docId, path) ?? "").trim();
+  const Label = block ? "div" : "span";
+  const errors = bridge()
+    .errors(docId)
+    .filter((e) => e.ruta === path)
     .map((e) => e.mensaje);
-  const error = errores.length ? errores.join(" · ") : undefined;
+  const error = errors.length ? errors.join(" · ") : undefined;
   // A «38 / 70» counter while typing: it warns before the limit instead of cutting the text
-  const [contador, setContador] = useState<{
+  const [counter, setCounter] = useState<{
     n: number;
     max: number;
     top: number;
@@ -121,18 +121,18 @@ export function EditableText({
     /** Shared-info variables the text uses, with their value */
     variables: string;
   } | null>(null);
-  const contar = (el: HTMLElement) => {
-    const max = puente().limites(docId, ruta).largo;
+  const count = (el: HTMLElement) => {
+    const max = bridge().limits(docId, path).maxLength;
     if (!max) return;
     const m = el.getBoundingClientRect();
-    const valores = puente().variables();
-    const variables = [...new Set(variablesEn(el.innerText))]
-      .map((k) => (k in valores ? `${k}: ${valores[k]}` : `{${k}} no existe`))
+    const values = bridge().variables();
+    const variables = [...new Set(variablesIn(el.innerText))]
+      .map((k) => (k in values ? `${k}: ${values[k]}` : `{${k}} no existe`))
       .join(" · ");
-    setContador({
+    setCounter({
       variables,
       // Like the schema: counted without the formatting marks
-      n: textoPlano(el.innerText.replace(/\n+$/, "")).length,
+      n: plainText(el.innerText.replace(/\n+$/, "")).length,
       max,
       top: m.bottom + 6,
       left: m.left,
@@ -142,27 +142,27 @@ export function EditableText({
   useLayoutEffect(() => {
     const el = ref.current;
     if (cursor === null || !el) return;
-    const valor = String(puente().valor(docId, ruta) ?? "");
-    abierto.current = true;
-    el.textContent = valor;
+    const value = String(bridge().value(docId, path) ?? "");
+    open.current = true;
+    el.textContent = value;
     el.focus();
-    const nodo = el.firstChild ?? el;
+    const node = el.firstChild ?? el;
     const r = document.createRange();
-    r.setStart(nodo, Math.min(cursor, valor.length));
+    r.setStart(node, Math.min(cursor, value.length));
     r.collapse(true);
     getSelection()?.removeAllRanges();
     getSelection()?.addRange(r);
-    contar(el);
+    count(el);
     // Only on opening: while typing, the text belongs to the browser
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editando]);
+  }, [editing]);
 
   /** Inside a <button> the field floats on top of the text, with its same typography. */
-  const flotarSiHaceFalta = (el: HTMLElement) => {
+  const floatIfNeeded = (el: HTMLElement) => {
     if (!el.closest("button")) return;
     const m = el.getBoundingClientRect();
     const c = getComputedStyle(el);
-    setFlotante({
+    setFloating({
       position: "fixed",
       top: m.top,
       left: m.left,
@@ -179,72 +179,69 @@ export function EditableText({
 
   // While typing, the counter (and the floating field) follow the text on scroll
   useEffect(() => {
-    if (!editando) return;
-    const seguir = () => {
-      if (ref.current) contar(ref.current);
-      if (flotanteRef.current && vista.current)
-        flotarSiHaceFalta(vista.current);
+    if (!editing) return;
+    const proceed = () => {
+      if (ref.current) count(ref.current);
+      if (floatingRef.current && view.current) floatIfNeeded(view.current);
     };
-    addEventListener("scroll", seguir, true);
-    addEventListener("resize", seguir);
+    addEventListener("scroll", proceed, true);
+    addEventListener("resize", proceed);
     return () => {
-      removeEventListener("scroll", seguir, true);
-      removeEventListener("resize", seguir);
+      removeEventListener("scroll", proceed, true);
+      removeEventListener("resize", proceed);
     };
     // contar and flotarSiHaceFalta read refs: subscribing on opening is enough
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editando]);
+  }, [editing]);
 
   useLayoutEffect(() => {
-    const el = vista.current;
+    const el = view.current;
     if (!el) return;
-    if (el.closest('[aria-hidden="true"]')) return setModo("oculto");
-    const control = controlDe(el);
-    if (!control) return setModo("propio");
-    setModo("anidado");
-    const abrir = (e: KeyboardEvent) => {
+    if (el.closest('[aria-hidden="true"]')) return setMode("oculto");
+    const control = controlOf(el);
+    if (!control) return setMode("propio");
+    setMode("anidado");
+    const openOnKey = (e: KeyboardEvent) => {
       if (e.target !== control) return;
       if (e.key !== "F2" && !(e.key === "Enter" && control.tagName === "A"))
         return;
       e.preventDefault();
       e.stopPropagation();
-      flotarSiHaceFalta(el);
-      setCursor(String(puente().valor(docId, ruta) ?? "").length);
+      floatIfNeeded(el);
+      setCursor(String(bridge().value(docId, path) ?? "").length);
     };
-    control.addEventListener("keydown", abrir);
-    return () => control.removeEventListener("keydown", abrir);
-  }, [editando, docId, ruta]);
+    control.addEventListener("keydown", openOnKey);
+    return () => control.removeEventListener("keydown", openOnKey);
+  }, [editing, docId, path]);
 
-  const cerrar = (guardar: boolean) => {
-    if (!abierto.current) return;
-    abierto.current = false;
+  const close = (save: boolean) => {
+    if (!open.current) return;
+    open.current = false;
     const el = ref.current;
-    if (guardar && el) {
-      const valor = el.innerText.replace(/\u00a0/g, " ").replace(/\n+$/, "");
-      if (valor !== puente().valor(docId, ruta))
-        puente().fijar(docId, ruta, valor);
+    if (save && el) {
+      const value = el.innerText.replace(/\u00a0/g, " ").replace(/\n+$/, "");
+      if (value !== bridge().value(docId, path))
+        bridge().setValue(docId, path, value);
     }
     setCursor(null);
-    setFlotante(null);
-    setContador(null);
+    setFloating(null);
+    setCounter(null);
   };
 
-  if (editando) {
-    const campo = (
-      <Etiqueta
+  if (editing) {
+    const field = (
+      <Label
         key="editando"
         ref={ref as never}
-        className={
-          bloque ? "ed-texto ed-bloque ed-editando" : "ed-texto ed-editando"
-        }
+        className={block ? "ed-text ed-block ed-editing" : "ed-text ed-editing"}
         data-global={global}
         contentEditable="plaintext-only"
         suppressContentEditableWarning
         role="textbox"
-        aria-multiline={bloque || undefined}
+        aria-multiline={block || undefined}
         spellCheck
-        onBlur={() => cerrar(true)}
-        onInput={(e) => contar(e.currentTarget)}
+        onBlur={() => close(true)}
+        onInput={(e) => count(e.currentTarget)}
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -253,93 +250,93 @@ export function EditableText({
           e.stopPropagation();
           if (e.key === "Escape") {
             e.preventDefault();
-            volverFoco.current = true;
-            cerrar(false);
-          } else if (e.key === "Enter" && !bloque && !e.shiftKey) {
+            restoreFocus.current = true;
+            close(false);
+          } else if (e.key === "Enter" && !block && !e.shiftKey) {
             e.preventDefault();
-            volverFoco.current = true;
-            cerrar(true);
+            restoreFocus.current = true;
+            close(true);
           }
         }}
-        style={flotante ?? undefined}
+        style={floating ?? undefined}
       />
     );
-    const cuenta =
-      contador &&
+    const countBadge =
+      counter &&
       createPortal(
         <span
-          className="ed-contador"
-          data-pasado={contador.n > contador.max || undefined}
-          data-cerca={contador.n > contador.max * 0.9 || undefined}
-          style={{ top: contador.top, left: contador.left }}
+          className="ed-counter"
+          data-over={counter.n > counter.max || undefined}
+          data-near={counter.n > counter.max * 0.9 || undefined}
+          style={{ top: counter.top, left: counter.left }}
           aria-live="polite"
         >
-          {contador.n} / {contador.max}
-          {contador.variables && ` · ${contador.variables}`}
+          {counter.n} / {counter.max}
+          {counter.variables && ` · ${counter.variables}`}
         </span>,
         document.body,
       );
-    if (!flotante)
+    if (!floating)
       return (
         <>
-          {campo}
-          {cuenta}
+          {field}
+          {countBadge}
         </>
       );
     return (
       <>
-        <Etiqueta
+        <Label
           key="vista"
-          ref={vista as never}
-          className="ed-texto ed-tapado"
+          ref={view as never}
+          className="ed-text ed-covered"
           aria-hidden
         >
           {children}
-        </Etiqueta>
-        {createPortal(campo, document.body)}
-        {cuenta}
+        </Label>
+        {createPortal(field, document.body)}
+        {countBadge}
       </>
     );
   }
 
   return (
-    <Etiqueta
+    <Label
       key="vista"
-      ref={vista as never}
-      tabIndex={modo === "propio" ? 0 : undefined}
+      ref={view as never}
+      tabIndex={mode === "propio" ? 0 : undefined}
       // A block with paragraphs may hold links: as a group (a button cannot contain controls)
-      role={modo !== "propio" ? undefined : bloque ? "group" : "button"}
-      aria-roledescription={modo === "propio" ? "texto editable" : undefined}
+      role={mode !== "propio" ? undefined : block ? "group" : "button"}
+      aria-roledescription={mode === "propio" ? "texto editable" : undefined}
       aria-invalid={error ? true : undefined}
       onKeyDown={(e) => {
         // Enter, space or F2 open the text for typing, with the cursor at the end
         if (e.key !== "Enter" && e.key !== " " && e.key !== "F2") return;
         e.preventDefault();
         e.stopPropagation();
-        flotarSiHaceFalta(e.currentTarget);
-        setCursor(String(puente().valor(docId, ruta) ?? "").length);
+        floatIfNeeded(e.currentTarget);
+        setCursor(String(bridge().value(docId, path) ?? "").length);
       }}
-      className={bloque ? "ed-texto ed-bloque" : "ed-texto"}
+      className={block ? "ed-text ed-block" : "ed-text"}
       data-global={global}
-      data-ed-parte-oculta={oculta}
-      data-ed-ruta={`${docId}|${ruta}`}
+      data-ed-hidden-part={hidden}
+      data-ed-path={`${docId}|${path}`}
       data-error={error}
       title={
         error ??
-        (modo === "anidado"
+        (mode === "anidado"
           ? "Clic para escribir (con el teclado: F2)"
           : "Clic para escribir")
       }
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        const crudo = String(puente().valor(docId, ruta) ?? "");
-        const antes = caracteresAntes(e.currentTarget, e);
-        flotarSiHaceFalta(e.currentTarget);
-        setCursor(antes === null ? crudo.length : posicionCruda(crudo, antes));
+        const raw = String(bridge().value(docId, path) ?? "");
+        const before = charactersBefore(e.currentTarget, e);
+        floatIfNeeded(e.currentTarget);
+        setCursor(before === null ? raw.length : rawPosition(raw, before));
       }}
     >
-      {vacio ? <span className="ed-vacio">Escribe aquí</span> : children}
-    </Etiqueta>
+      {empty ? <span className="ed-empty">Escribe aquí</span> : children}
+    </Label>
   );
 }

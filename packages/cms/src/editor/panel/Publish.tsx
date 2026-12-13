@@ -19,32 +19,32 @@ import {
 
 /** The publish dialog: the current page and, checked, the global documents with changes. */
 export function PublishDialog({
-  abierto,
+  open,
   ids,
-  cerrar,
+  close,
 }: {
-  abierto: boolean;
+  open: boolean;
   /** What is offered to publish, in order: first the current document */
   ids: string[];
-  cerrar: () => void;
+  close: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [marcados, setMarcados] = useState<string[]>([]);
+  const [marked, setMarked] = useState<string[]>([]);
   useEffect(() => {
     const d = ref.current;
-    if (abierto) {
-      setMarcados(ids);
+    if (open) {
+      setMarked(ids);
       if (!d?.open) d?.showModal();
     } else if (d?.open) d.close();
     // On opening all are checked; ids changes identity on each render
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [abierto]);
+  }, [open]);
   const seo = config().modules.seo?.docId;
-  const conSeo = !!seo && marcados.includes(seo);
+  const withSeo = !!seo && marked.includes(seo);
   return (
     <dialog
       ref={ref}
-      onClose={cerrar}
+      onClose={close}
       aria-labelledby="publicar-titulo"
       className="m-auto w-[min(30rem,calc(100%-2rem))] rounded-lg bg-white p-6 text-panel-ink backdrop:bg-panel-ink/40"
     >
@@ -62,9 +62,9 @@ export function PublishDialog({
                 <input
                   type="checkbox"
                   className="mt-0.5 size-4"
-                  checked={marcados.includes(id)}
+                  checked={marked.includes(id)}
                   onChange={(ev) =>
-                    setMarcados((m) =>
+                    setMarked((m) =>
                       ev.target.checked
                         ? [...m, id]
                         : m.filter((x) => x !== id),
@@ -88,7 +88,7 @@ export function PublishDialog({
         </ul>
       </fieldset>
       <p className="mt-4 text-sm">
-        {conSeo
+        {withSeo
           ? "El SEO actualiza el sitio completo: tarda 1 o 2 minutos."
           : "Se verá en el sitio en unos segundos."}
       </p>
@@ -102,8 +102,8 @@ export function PublishDialog({
         <button
           type="submit"
           autoFocus
-          disabled={!marcados.length}
-          onClick={() => void publish(ids.filter((x) => marcados.includes(x)))}
+          disabled={!marked.length}
+          onClick={() => void publish(ids.filter((x) => marked.includes(x)))}
           className="h-9 rounded-md bg-panel-ink px-4 text-sm font-medium text-white disabled:opacity-40"
         >
           Publicar
@@ -115,35 +115,35 @@ export function PublishDialog({
 
 /** «● N cambios sin publicar»: opens the list of everything with a draft in this browser. */
 export function UnpublishedChanges({
-  ir,
-  publicarSolo,
+  go,
+  publishOnly,
 }: {
   /** Goes to the document: its page, or the SEO tab */
-  ir: (id: string) => void;
-  publicarSolo: (id: string) => void;
+  go: (id: string) => void;
+  publishOnly: (id: string) => void;
 }) {
   const e = useEditor();
-  const [abierto, setAbierto] = useState(false);
-  const [descartando, setDescartando] = useState<string | null>(null);
-  const caja = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [discarding, setDiscarding] = useState<string | null>(null);
+  const box = useRef<HTMLDivElement>(null);
   /** Where the list starts on a phone: right below the button */
-  const [arriba, setArriba] = useState(0);
+  const [top, setTop] = useState(0);
   useEffect(() => {
-    if (!abierto) return;
-    setArriba((caja.current?.getBoundingClientRect().bottom ?? 0) + 8);
-    const fuera = (ev: MouseEvent) => {
-      if (!caja.current?.contains(ev.target as Node)) setAbierto(false);
+    if (!open) return;
+    setTop((box.current?.getBoundingClientRect().bottom ?? 0) + 8);
+    const outside = (ev: MouseEvent) => {
+      if (!box.current?.contains(ev.target as Node)) setOpen(false);
     };
-    const esc = (ev: KeyboardEvent) => ev.key === "Escape" && setAbierto(false);
-    addEventListener("mousedown", fuera);
+    const esc = (ev: KeyboardEvent) => ev.key === "Escape" && setOpen(false);
+    addEventListener("mousedown", outside);
     addEventListener("keydown", esc);
     return () => {
-      removeEventListener("mousedown", fuera);
+      removeEventListener("mousedown", outside);
       removeEventListener("keydown", esc);
     };
-  }, [abierto]);
+  }, [open]);
 
-  if (e.sinGuardar)
+  if (e.unsaved)
     return (
       <span
         role="status"
@@ -156,7 +156,7 @@ export function UnpublishedChanges({
     );
   const ids = config()
     .documents.map((d) => d.id)
-    .filter((id) => e.pendientes.has(id));
+    .filter((id) => e.pending.has(id));
   if (!ids.length)
     return (
       <span
@@ -169,11 +169,11 @@ export function UnpublishedChanges({
       </span>
     );
   return (
-    <div ref={caja} className="relative">
+    <div ref={box} className="relative">
       <button
         type="button"
-        aria-expanded={abierto}
-        onClick={() => setAbierto((a) => !a)}
+        aria-expanded={open}
+        onClick={() => setOpen((a) => !a)}
         className="flex h-9 items-center gap-2 rounded-md px-2 text-sm hover:bg-panel-sheet"
       >
         <span
@@ -187,18 +187,18 @@ export function UnpublishedChanges({
         </span>
         <span className="xl:hidden">{ids.length}</span>
       </button>
-      {abierto && (
+      {open && (
         <div
           role="dialog"
           aria-label="Cambios sin publicar"
           // On a phone, edge to edge below the bar (the button sits in the middle of the screen and a 320 px
           // box attached to it overflowed); on wider screens, hanging from the button
-          style={{ "--arriba": `${arriba}px` } as CSSProperties}
-          className="fixed inset-x-3 top-(--arriba) z-50 flex max-h-[min(70dvh,32rem)] flex-col rounded-lg border border-panel-line bg-white p-2 shadow-[0_8px_24px_rgb(28_36_48/0.16)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-80"
+          style={{ "--top": `${top}px` } as CSSProperties}
+          className="fixed inset-x-3 top-(--top) z-50 flex max-h-[min(70dvh,32rem)] flex-col rounded-lg border border-panel-line bg-white p-2 shadow-[0_8px_24px_rgb(28_36_48/0.16)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-80"
         >
           <ul className="flex min-h-0 flex-col overflow-y-auto">
             {ids.map((id) => {
-              const errores = errorCount([id]);
+              const errors = errorCount([id]);
               return (
                 <li
                   key={id}
@@ -209,23 +209,22 @@ export function UnpublishedChanges({
                       {documentName(id)}
                     </span>
                     <span className="shrink-0 text-xs text-panel-gray">
-                      {e.borradores[id] &&
-                        relativeTime(e.borradores[id].editadoEn)}
+                      {e.drafts[id] && relativeTime(e.drafts[id].editedAt)}
                     </span>
                   </div>
-                  {errores > 0 && (
+                  {errors > 0 && (
                     <p className="text-xs text-panel-error">
-                      {errores === 1
+                      {errors === 1
                         ? "1 campo por corregir"
-                        : `${errores} campos por corregir`}
+                        : `${errors} campos por corregir`}
                     </p>
                   )}
                   <div className="mt-1 flex gap-1 text-sm">
                     <button
                       type="button"
                       onClick={() => {
-                        setAbierto(false);
-                        ir(id);
+                        setOpen(false);
+                        go(id);
                       }}
                       className="rounded px-2 py-1 hover:bg-white"
                     >
@@ -234,22 +233,22 @@ export function UnpublishedChanges({
                     <button
                       type="button"
                       onClick={() => {
-                        setAbierto(false);
-                        if (errores) {
-                          ir(id);
+                        setOpen(false);
+                        if (errors) {
+                          go(id);
                           goToError([id]);
-                        } else publicarSolo(id);
+                        } else publishOnly(id);
                       }}
                       className="rounded px-2 py-1 hover:bg-white"
                     >
                       Publicar
                     </button>
-                    {descartando === id ? (
+                    {discarding === id ? (
                       <button
                         type="button"
                         onClick={() => {
                           discard(id);
-                          setDescartando(null);
+                          setDiscarding(null);
                         }}
                         className="rounded px-2 py-1 font-medium text-panel-error hover:bg-white"
                       >
@@ -258,7 +257,7 @@ export function UnpublishedChanges({
                     ) : (
                       <button
                         type="button"
-                        onClick={() => setDescartando(id)}
+                        onClick={() => setDiscarding(id)}
                         className={cn("rounded px-2 py-1 hover:bg-white")}
                       >
                         Descartar

@@ -6,72 +6,72 @@
  */
 import { config } from "./config.ts";
 import { fieldLabel } from "./labels.ts";
-import type { Page as Pagina } from "./model.ts";
+import type { Page } from "./model.ts";
 
-const NOMBRE_SECCION = (tipo: string) => config().sections.names[tipo];
+const SECTION_NAME = (type: string) => config().sections.names[type];
 
-const igual = (a: unknown, b: unknown) =>
+const same = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
 
 /** A change: the sentence («cambió Portada») and, if known, which parts («Título, Descripción»). */
-export type Change = { texto: string; partes?: string[] };
+export type Change = { text: string; parts?: string[] };
 
 /** Names of the keys that are not texts of the section. */
-const nombre = (k: string) => config().labels.changes[k] ?? fieldLabel(k);
+const name = (k: string) => config().labels.changes[k] ?? fieldLabel(k);
 
 /** The top-level keys that differ between two objects (without the id or the schema). */
-function partesDistintas(a: unknown, d: unknown) {
+function differentParts(a: unknown, d: unknown) {
   if (!a || !d || typeof a !== "object" || typeof d !== "object") return [];
   const x = a as Record<string, unknown>;
   const y = d as Record<string, unknown>;
   return [...new Set([...Object.keys(x), ...Object.keys(y)])]
     .filter((k) => !["id", "esquema", "visible"].includes(k))
-    .filter((k) => !igual(x[k], y[k]))
-    .map(nombre);
+    .filter((k) => !same(x[k], y[k]))
+    .map(name);
 }
 
-export function changesBetween(antes: unknown, despues: unknown): Change[] {
-  if (igual(antes, despues)) return [];
+export function changesBetween(before: unknown, after: unknown): Change[] {
+  if (same(before, after)) return [];
   const out: Change[] = [];
-  const a = antes as Pagina;
-  const d = despues as Pagina;
+  const a = before as Page;
+  const d = after as Page;
   if (Array.isArray(a?.secciones) && Array.isArray(d?.secciones)) {
-    const previas = new Map(a.secciones.map((s) => [s.id, s]));
-    const nuevas = new Map(d.secciones.map((s) => [s.id, s]));
+    const previews = new Map(a.secciones.map((s) => [s.id, s]));
+    const added = new Map(d.secciones.map((s) => [s.id, s]));
     for (const s of d.secciones) {
-      const p = previas.get(s.id);
-      const n = NOMBRE_SECCION(s.tipo);
-      if (!p) out.push({ texto: `se agregó ${n}` });
+      const p = previews.get(s.id);
+      const n = SECTION_NAME(s.tipo);
+      if (!p) out.push({ text: `se agregó ${n}` });
       else if (p.visible !== s.visible)
-        out.push({ texto: `se ${s.visible ? "mostró" : "ocultó"} ${n}` });
-      else if (!igual(p, s))
-        out.push({ texto: `cambió ${n}`, partes: partesDistintas(p, s) });
+        out.push({ text: `se ${s.visible ? "mostró" : "ocultó"} ${n}` });
+      else if (!same(p, s))
+        out.push({ text: `cambió ${n}`, parts: differentParts(p, s) });
     }
     for (const s of a.secciones)
-      if (!nuevas.has(s.id))
-        out.push({ texto: `se quitó ${NOMBRE_SECCION(s.tipo)}` });
-    const orden = (l: { id: string }[]) =>
-      l.filter((s) => previas.has(s.id) && nuevas.has(s.id)).map((s) => s.id);
-    if (!igual(orden(a.secciones), orden(d.secciones)))
-      out.push({ texto: "cambió el orden de las secciones" });
+      if (!added.has(s.id))
+        out.push({ text: `se quitó ${SECTION_NAME(s.tipo)}` });
+    const order = (l: { id: string }[]) =>
+      l.filter((s) => previews.has(s.id) && added.has(s.id)).map((s) => s.id);
+    if (!same(order(a.secciones), order(d.secciones)))
+      out.push({ text: "cambió el orden de las secciones" });
   } else if (a && d && typeof a === "object" && typeof d === "object") {
     for (const k of new Set([...Object.keys(a), ...Object.keys(d)]))
-      if (k !== "esquema" && !igual((a as never)[k], (d as never)[k])) {
-        const partes = partesDistintas((a as never)[k], (d as never)[k]);
+      if (k !== "esquema" && !same((a as never)[k], (d as never)[k])) {
+        const parts = differentParts((a as never)[k], (d as never)[k]);
         out.push({
-          texto: `cambió ${fieldLabel(k).toLowerCase()}`,
-          partes: partes.length ? partes : undefined,
+          text: `cambió ${fieldLabel(k).toLowerCase()}`,
+          parts: parts.length ? parts : undefined,
         });
       }
   }
-  return out.length ? out : [{ texto: "cambios menores" }];
+  return out.length ? out : [{ text: "cambios menores" }];
 }
 
 export const capitalize = (t: string) =>
   `${t.charAt(0).toUpperCase()}${t.slice(1)}`;
 
-export function changeSummary(antes: unknown, despues: unknown): string {
-  const l = changesBetween(antes, despues);
+export function changeSummary(before: unknown, after: unknown): string {
+  const l = changesBetween(before, after);
   if (!l.length) return "Sin cambios respecto de la anterior.";
-  return `${capitalize(l.map((c) => c.texto).join("; "))}.`;
+  return `${capitalize(l.map((c) => c.text).join("; "))}.`;
 }

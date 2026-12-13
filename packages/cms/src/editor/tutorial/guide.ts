@@ -11,35 +11,35 @@
  */
 
 export type Inline =
-  | { tipo: "texto" | "negrita" | "boton" | "tecla" | "codigo"; texto: string }
-  | { tipo: "enlace"; texto: string; destino: string };
+  | { type: "texto" | "negrita" | "boton" | "tecla" | "codigo"; text: string }
+  | { type: "enlace"; text: string; destination: string };
 
 export type Block =
-  | { tipo: "parrafo" | "nota"; partes: Inline[] }
-  | { tipo: "lista" | "pasos"; items: Inline[][] };
+  | { type: "parrafo" | "nota"; parts: Inline[] }
+  | { type: "lista" | "pasos"; items: Inline[][] };
 
 export type Topic = {
   id: string;
-  titulo: string;
-  claves: string[];
-  bloques: Block[];
+  title: string;
+  keys: string[];
+  blocks: Block[];
   /** Id of its category */
-  categoria: string;
+  category: string;
   /** Its text without formatting, to search */
-  texto: string;
+  text: string;
 };
 
-export type Category = { id: string; titulo: string; temas: Topic[] };
+export type Category = { id: string; title: string; topics: Topic[] };
 
 export type Guide = {
-  titulo: string;
+  title: string;
   intro: Block[];
-  categorias: Category[];
+  categories: Category[];
 };
 
 /** Lowercase and without accents, letter by letter (keeps the positions of the original text). */
-export const plainText = (texto: string) =>
-  [...texto]
+export const plainText = (text: string) =>
+  [...text]
     .map(
       (c) =>
         c.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().charAt(0) || c,
@@ -47,123 +47,122 @@ export const plainText = (texto: string) =>
     .join("");
 
 /** «Cambiar el teléfono, el correo» → «cambiar-el-telefono-el-correo». */
-export const topicId = (titulo: string) =>
-  plainText(titulo)
+export const topicId = (title: string) =>
+  plainText(title)
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-const TECLA = /^(⌘|⇧|Shift|Ctrl|Alt|Enter|Esc|F2|Tab|\/$)/;
-const CODIGO = /[*[\]{}#]|^- $|^https?:|^\//;
+const KEY = /^(⌘|⇧|Shift|Ctrl|Alt|Enter|Esc|F2|Tab|\/$)/;
+const CODE = /[*[\]{}#]|^- $|^https?:|^\//;
 
 /** What goes between backticks: a key, something typed or a button. */
-export const inlineKind = (texto: string): "tecla" | "codigo" | "boton" =>
-  TECLA.test(texto) ? "tecla" : CODIGO.test(texto) ? "codigo" : "boton";
+export const inlineKind = (text: string): "tecla" | "codigo" | "boton" =>
+  KEY.test(text) ? "tecla" : CODE.test(text) ? "codigo" : "boton";
 
-export function parseInline(texto: string): Inline[] {
-  const partes: Inline[] = [];
+export function parseInline(text: string): Inline[] {
+  const parts: Inline[] = [];
   const re = /\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)/g;
-  let desde = 0;
-  for (const m of texto.matchAll(re)) {
-    if (m.index > desde)
-      partes.push({ tipo: "texto", texto: texto.slice(desde, m.index) });
-    if (m[1] !== undefined) partes.push({ tipo: "negrita", texto: m[1] });
+  let from = 0;
+  for (const m of text.matchAll(re)) {
+    if (m.index > from)
+      parts.push({ type: "texto", text: text.slice(from, m.index) });
+    if (m[1] !== undefined) parts.push({ type: "negrita", text: m[1] });
     else if (m[2] !== undefined)
-      partes.push({ tipo: inlineKind(m[2]), texto: m[2] });
-    else partes.push({ tipo: "enlace", texto: m[3], destino: m[4] });
-    desde = m.index + m[0].length;
+      parts.push({ type: inlineKind(m[2]), text: m[2] });
+    else parts.push({ type: "enlace", text: m[3], destination: m[4] });
+    from = m.index + m[0].length;
   }
-  if (desde < texto.length)
-    partes.push({ tipo: "texto", texto: texto.slice(desde) });
-  return partes;
+  if (from < text.length) parts.push({ type: "texto", text: text.slice(from) });
+  return parts;
 }
 
-const textoDe = (partes: Inline[]) => partes.map((p) => p.texto).join("");
+const textOf = (parts: Inline[]) => parts.map((p) => p.text).join("");
 
-const textoDeBloque = (b: Block) =>
-  "partes" in b ? textoDe(b.partes) : b.items.map(textoDe).join(" ");
+const blockText = (b: Block) =>
+  "parts" in b ? textOf(b.parts) : b.items.map(textOf).join(" ");
 
 export function parseGuide(md: string): Guide {
-  const guia: Guide = { titulo: "", intro: [], categorias: [] };
-  let bloques = guia.intro;
-  let tema: Topic | null = null;
-  let parrafo: string[] = [];
-  let nota: string[] = [];
+  const guide: Guide = { title: "", intro: [], categories: [] };
+  let blocks = guide.intro;
+  let topic: Topic | null = null;
+  let paragraph: string[] = [];
+  let note: string[] = [];
 
-  const cerrar = () => {
-    if (parrafo.length)
-      bloques.push({ tipo: "parrafo", partes: parseInline(parrafo.join(" ")) });
-    if (nota.length)
-      bloques.push({ tipo: "nota", partes: parseInline(nota.join(" ")) });
-    parrafo = [];
-    nota = [];
+  const close = () => {
+    if (paragraph.length)
+      blocks.push({ type: "parrafo", parts: parseInline(paragraph.join(" ")) });
+    if (note.length)
+      blocks.push({ type: "nota", parts: parseInline(note.join(" ")) });
+    paragraph = [];
+    note = [];
   };
-  const item = (tipo: "lista" | "pasos", texto: string) => {
-    cerrar();
-    const ultimo = bloques.at(-1);
-    if (ultimo?.tipo === tipo) ultimo.items.push(parseInline(texto));
-    else bloques.push({ tipo, items: [parseInline(texto)] });
+  const item = (type: "lista" | "pasos", text: string) => {
+    close();
+    const last = blocks.at(-1);
+    if (last?.type === type) last.items.push(parseInline(text));
+    else blocks.push({ type, items: [parseInline(text)] });
   };
-  const terminarTema = () => {
-    cerrar();
-    if (tema) tema.texto = tema.bloques.map(textoDeBloque).join(" ");
+  const finishTopic = () => {
+    close();
+    if (topic) topic.text = topic.blocks.map(blockText).join(" ");
   };
 
-  for (const crudo of md.split("\n")) {
-    const linea = crudo.trimEnd();
+  for (const raw of md.split("\n")) {
+    const line = raw.trimEnd();
     let m: RegExpExecArray | null;
-    if ((m = /^# (.+)/.exec(linea))) {
-      guia.titulo = m[1];
-    } else if ((m = /^## (.+)/.exec(linea))) {
-      terminarTema();
-      tema = null;
-      guia.categorias.push({ id: topicId(m[1]), titulo: m[1], temas: [] });
-      bloques = [];
-    } else if ((m = /^### (.+)/.exec(linea))) {
-      terminarTema();
-      const categoria = guia.categorias.at(-1);
-      if (!categoria) throw new Error(`«${m[1]}» no está en una categoría`);
-      tema = {
+    if ((m = /^# (.+)/.exec(line))) {
+      guide.title = m[1];
+    } else if ((m = /^## (.+)/.exec(line))) {
+      finishTopic();
+      topic = null;
+      guide.categories.push({ id: topicId(m[1]), title: m[1], topics: [] });
+      blocks = [];
+    } else if ((m = /^### (.+)/.exec(line))) {
+      finishTopic();
+      const category = guide.categories.at(-1);
+      if (!category) throw new Error(`«${m[1]}» no está en una categoría`);
+      topic = {
         id: topicId(m[1]),
-        titulo: m[1],
-        claves: [],
-        bloques: [],
-        categoria: categoria.id,
-        texto: "",
+        title: m[1],
+        keys: [],
+        blocks: [],
+        category: category.id,
+        text: "",
       };
-      categoria.temas.push(tema);
-      bloques = tema.bloques;
-    } else if (tema && (m = /^Claves: (.+)/.exec(linea))) {
-      tema.claves = m[1]
+      category.topics.push(topic);
+      blocks = topic.blocks;
+    } else if (topic && (m = /^Claves: (.+)/.exec(line))) {
+      topic.keys = m[1]
         .split(",")
         .map((c) => c.trim())
         .filter(Boolean);
-    } else if ((m = /^- (.+)/.exec(linea))) {
+    } else if ((m = /^- (.+)/.exec(line))) {
       item("lista", m[1]);
-    } else if ((m = /^\d+\. (.+)/.exec(linea))) {
+    } else if ((m = /^\d+\. (.+)/.exec(line))) {
       item("pasos", m[1]);
-    } else if ((m = /^> ?(.*)/.exec(linea))) {
-      if (parrafo.length) cerrar();
-      if (m[1]) nota.push(m[1]);
-    } else if (!linea.trim()) {
-      cerrar();
+    } else if ((m = /^> ?(.*)/.exec(line))) {
+      if (paragraph.length) close();
+      if (m[1]) note.push(m[1]);
+    } else if (!line.trim()) {
+      close();
     } else {
-      if (nota.length) cerrar();
-      parrafo.push(linea.trim());
+      if (note.length) close();
+      paragraph.push(line.trim());
     }
   }
-  terminarTema();
-  return guia;
+  finishTopic();
+  return guide;
 }
 
 export type SearchResult = {
-  tema: Topic;
+  topic: Topic;
   /** A piece of the text where the search appears (or the start of the topic) */
-  trozo: string;
+  excerpt: string;
 };
 
 /** Words of the search, without accents; one-letter ones are ignored. */
-export const searchWords = (consulta: string) =>
-  plainText(consulta)
+export const searchWords = (query: string) =>
+  plainText(query)
     .split(/[^a-z0-9ñ⌘]+/)
     .filter((p) => p.length > 1);
 
@@ -171,69 +170,69 @@ export const searchWords = (consulta: string) =>
  * Topics that have every word (in the title, the keywords or the text), first those that have them in
  * the title and then in the keywords.
  */
-export function search(guia: Guide, consulta: string): SearchResult[] {
-  const palabras = searchWords(consulta);
-  if (!palabras.length) return [];
-  const resultados: (SearchResult & { puntos: number })[] = [];
-  for (const c of guia.categorias)
-    for (const tema of c.temas) {
-      const titulo = plainText(tema.titulo);
-      const claves = plainText(tema.claves.join(" · "));
-      const texto = plainText(tema.texto);
-      let puntos = 0;
-      let todas = true;
-      for (const p of palabras) {
-        const aqui =
-          (titulo.includes(p) ? 5 : 0) +
-          (claves.includes(p) ? 3 : 0) +
-          (texto.includes(p) ? 1 : 0);
-        if (!aqui) todas = false;
-        puntos += aqui;
+export function search(guide: Guide, query: string): SearchResult[] {
+  const words = searchWords(query);
+  if (!words.length) return [];
+  const results: (SearchResult & { score: number })[] = [];
+  for (const c of guide.categories)
+    for (const topic of c.topics) {
+      const title = plainText(topic.title);
+      const keys = plainText(topic.keys.join(" · "));
+      const text = plainText(topic.text);
+      let score = 0;
+      let all = true;
+      for (const p of words) {
+        const here =
+          (title.includes(p) ? 5 : 0) +
+          (keys.includes(p) ? 3 : 0) +
+          (text.includes(p) ? 1 : 0);
+        if (!here) all = false;
+        score += here;
       }
-      if (!todas) continue;
-      resultados.push({
-        tema,
-        trozo: snippet(tema.texto, palabras),
-        puntos,
+      if (!all) continue;
+      results.push({
+        topic,
+        excerpt: snippet(topic.text, words),
+        score,
       });
     }
-  return resultados
-    .sort((a, b) => b.puntos - a.puntos)
-    .map(({ tema, trozo }) => ({ tema, trozo }));
+  return results
+    .sort((a, b) => b.score - a.score)
+    .map(({ topic, excerpt }) => ({ topic, excerpt }));
 }
 
 /** About 140 characters around the first word found, cut at spaces. */
-export function snippet(texto: string, palabras: string[], largo = 140) {
-  const llano = plainText(texto);
-  const en = Math.min(
-    ...palabras.map((p) => llano.indexOf(p)).filter((i) => i >= 0),
+export function snippet(text: string, words: string[], maxLength = 140) {
+  const plain = plainText(text);
+  const at = Math.min(
+    ...words.map((p) => plain.indexOf(p)).filter((i) => i >= 0),
     Infinity,
   );
-  if (!Number.isFinite(en) || en < largo / 2)
-    return texto.length > largo
-      ? `${texto.slice(0, texto.lastIndexOf(" ", largo))}…`
-      : texto;
-  const inicio = texto.indexOf(" ", en - largo / 3) + 1;
-  const fin = texto.lastIndexOf(" ", inicio + largo);
-  return `…${texto.slice(inicio, fin > inicio ? fin : undefined)}${fin > inicio && fin < texto.length ? "…" : ""}`;
+  if (!Number.isFinite(at) || at < maxLength / 2)
+    return text.length > maxLength
+      ? `${text.slice(0, text.lastIndexOf(" ", maxLength))}…`
+      : text;
+  const start = text.indexOf(" ", at - maxLength / 3) + 1;
+  const end = text.lastIndexOf(" ", start + maxLength);
+  return `…${text.slice(start, end > start ? end : undefined)}${end > start && end < text.length ? "…" : ""}`;
 }
 
 /** Splits a text into spans, marking the ones that match a searched word. */
-export function highlight(texto: string, palabras: string[]) {
-  const llano = plainText(texto);
-  const marcas = new Array<boolean>(texto.length).fill(false);
-  for (const p of palabras) {
-    let i = llano.indexOf(p);
+export function highlight(text: string, words: string[]) {
+  const plain = plainText(text);
+  const marks = new Array<boolean>(text.length).fill(false);
+  for (const p of words) {
+    let i = plain.indexOf(p);
     while (i >= 0) {
-      marcas.fill(true, i, i + p.length);
-      i = llano.indexOf(p, i + p.length);
+      marks.fill(true, i, i + p.length);
+      i = plain.indexOf(p, i + p.length);
     }
   }
-  const tramos: { texto: string; marca: boolean }[] = [];
-  for (let i = 0; i < texto.length; i++) {
-    const ultimo = tramos.at(-1);
-    if (ultimo && ultimo.marca === marcas[i]) ultimo.texto += texto[i];
-    else tramos.push({ texto: texto[i], marca: marcas[i] });
+  const spans: { text: string; marked: boolean }[] = [];
+  for (let i = 0; i < text.length; i++) {
+    const last = spans.at(-1);
+    if (last && last.marked === marks[i]) last.text += text[i];
+    else spans.push({ text: text[i], marked: marks[i] });
   }
-  return tramos;
+  return spans;
 }

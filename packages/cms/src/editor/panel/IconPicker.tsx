@@ -7,13 +7,13 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "../cn.ts";
 import { config } from "../config.ts";
 
-const ICONOS = () => config().icons.files;
-const CATALOGO_ICONOS = () => config().icons.catalog;
-const delCatalogo = (clave: string) => config().icons.fromSite(clave);
+const ICONS = () => config().icons.files;
+const ICON_CATALOG = () => config().icons.catalog;
+const fromCatalog = (key: string) => config().icons.fromSite(key);
 
 /** The icon's drawing as a mask, in the text color. */
-function Glifo({ clave, className }: { clave: string; className?: string }) {
-  const url = ICONOS()[clave];
+function Glyph({ key, className }: { key: string; className?: string }) {
+  const url = ICONS()[key];
   if (!url) return <span className={className} />;
   return (
     <span
@@ -27,108 +27,108 @@ function Glifo({ clave, className }: { clave: string; className?: string }) {
   );
 }
 
-const sinTildes = (t: string) =>
+const withoutAccents = (t: string) =>
   t
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
 
 export function IconPicker({
-  valor,
-  cambiar,
-  etiqueta,
+  value,
+  change,
+  label,
 }: {
-  valor: string;
-  cambiar: (v: string) => void;
-  etiqueta: string;
+  value: string;
+  change: (v: string) => void;
+  label: string;
 }) {
-  const [abierto, setAbierto] = useState(false);
-  const [busqueda, setBusqueda] = useState("");
-  const caja = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const box = useRef<HTMLDivElement>(null);
   const id = useId();
   useEffect(() => {
-    if (!abierto) return;
-    const fuera = (ev: MouseEvent) => {
-      if (!caja.current?.contains(ev.target as Node)) setAbierto(false);
+    if (!open) return;
+    const outside = (ev: MouseEvent) => {
+      if (!box.current?.contains(ev.target as Node)) setOpen(false);
     };
-    const esc = (ev: KeyboardEvent) => ev.key === "Escape" && setAbierto(false);
-    addEventListener("mousedown", fuera);
+    const esc = (ev: KeyboardEvent) => ev.key === "Escape" && setOpen(false);
+    addEventListener("mousedown", outside);
     addEventListener("keydown", esc);
     return () => {
-      removeEventListener("mousedown", fuera);
+      removeEventListener("mousedown", outside);
       removeEventListener("keydown", esc);
     };
-  }, [abierto]);
+  }, [open]);
 
   // A site icon with the same drawing as a catalog one shows with its name
-  const elegido = delCatalogo(valor);
-  const actual = CATALOGO_ICONOS().find((i) => i.clave === elegido);
-  const q = sinTildes(busqueda.trim());
-  const lista = CATALOGO_ICONOS().filter(
-    (i) => !q || sinTildes(`${i.nombre} ${i.grupo}`).includes(q),
+  const chosen = fromCatalog(value);
+  const current = ICON_CATALOG().find((i) => i.key === chosen);
+  const q = withoutAccents(query.trim());
+  const list = ICON_CATALOG().filter(
+    (i) => !q || withoutAccents(`${i.name} ${i.group}`).includes(q),
   );
-  const grupos = [...new Set(lista.map((i) => i.grupo))];
+  const groups = [...new Set(list.map((i) => i.group))];
 
   return (
-    <div ref={caja} className="relative">
+    <div ref={box} className="relative">
       <span id={id} className="mb-1 block text-sm font-medium">
-        {etiqueta}
+        {label}
       </span>
       <button
         type="button"
         aria-labelledby={id}
-        aria-expanded={abierto}
-        onClick={() => setAbierto((a) => !a)}
+        aria-expanded={open}
+        onClick={() => setOpen((a) => !a)}
         className="flex h-9 w-full items-center gap-2 rounded-md border border-panel-line bg-white px-2 text-sm"
       >
-        <Glifo clave={valor} className="size-5 text-panel-ink" />
+        <Glyph key={value} className="size-5 text-panel-ink" />
         <span className="flex-1 truncate text-left">
-          {actual?.nombre ?? valor}
+          {current?.name ?? value}
         </span>
         <ChevronDown aria-hidden className="size-4" />
       </button>
-      {abierto && (
+      {open && (
         <div className="absolute inset-x-0 top-full z-50 mt-1 rounded-lg border border-panel-line bg-white p-2 shadow-[0_8px_24px_rgb(28_36_48/0.16)]">
           <input
             type="search"
             autoFocus
             placeholder="Buscar ícono"
             aria-label="Buscar ícono"
-            value={busqueda}
-            onChange={(ev) => setBusqueda(ev.target.value)}
+            value={query}
+            onChange={(ev) => setQuery(ev.target.value)}
             className="h-8 w-full rounded-md border border-panel-line px-2 text-sm"
           />
           <div className="mt-2 max-h-64 overflow-y-auto">
-            {grupos.map((g) => (
+            {groups.map((g) => (
               <div key={g} role="group" aria-label={g} className="mb-2">
                 <p className="px-1 text-xs text-panel-gray">{g}</p>
                 <div className="mt-1 grid grid-cols-4 gap-1">
-                  {lista
-                    .filter((i) => i.grupo === g)
+                  {list
+                    .filter((i) => i.group === g)
                     .map((i) => (
                       <button
-                        key={i.clave}
+                        key={i.key}
                         type="button"
-                        aria-pressed={elegido === i.clave}
+                        aria-pressed={chosen === i.key}
                         onClick={() => {
-                          cambiar(i.clave);
-                          setAbierto(false);
+                          change(i.key);
+                          setOpen(false);
                         }}
                         className={cn(
                           "flex flex-col items-center gap-1 rounded-md p-1.5 text-[11px] leading-tight",
-                          elegido === i.clave
+                          chosen === i.key
                             ? "bg-panel-highlight"
                             : "hover:bg-panel-sheet",
                         )}
                       >
-                        <Glifo clave={i.clave} className="size-5" />
-                        {i.nombre}
+                        <Glyph key={i.key} className="size-5" />
+                        {i.name}
                       </button>
                     ))}
                 </div>
               </div>
             ))}
-            {!lista.length && (
+            {!list.length && (
               <p className="p-2 text-sm text-panel-gray">
                 No hay íconos con ese nombre.
               </p>

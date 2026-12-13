@@ -7,16 +7,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "../cn.ts";
 import { api, relativeTime, type HistoryVersion } from "../api.ts";
 import { config } from "../config.ts";
-import { documentName as nombreDe } from "../documents.ts";
+import { documentName } from "../documents.ts";
 import { changesBetween, capitalize, type Change } from "../changes.ts";
 import { reload, useEditor, viewVersion } from "../store.ts";
 import { Canvas } from "./Canvas.tsx";
 import type { DeviceSize } from "./sizes.ts";
 
 /** «ana@…» → «ana»: in the timeline the user name is enough (the email, on hover) */
-const usuario = (correo: string) => correo.split("@")[0];
+const user = (email: string) => email.split("@")[0];
 /** «de hoy, 4:52 p. m.», «de ayer, …» or «del 26 de noviembre, …» */
-const deLaFecha = (iso: string) => {
+const ofDate = (iso: string) => {
   const c = relativeTime(iso);
   return /^(Hoy|Ayer)/.test(c) ? `de ${c.toLowerCase()}` : `del ${c}`;
 };
@@ -25,33 +25,33 @@ const deLaFecha = (iso: string) => {
  * «Qué cambió»: the version's information (when, who, whether it is the site's, what it is compared
  * with) and the full list of its changes, with the parts of each section that changed.
  */
-function QueCambio({
-  abierto,
-  cerrar,
-  documento,
+function WhatChanged({
+  open,
+  close,
+  docName,
   version,
-  enElSitio,
-  previa,
-  lista,
+  onSite,
+  preview,
+  list,
 }: {
-  abierto: boolean;
-  cerrar: () => void;
-  documento: string;
+  open: boolean;
+  close: () => void;
+  docName: string;
   version: { version: number; publicadoEn: string; publicadoPor: string };
-  enElSitio: boolean;
-  previa: HistoryVersion | null;
-  lista: Change[];
+  onSite: boolean;
+  preview: HistoryVersion | null;
+  list: Change[];
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
-    if (abierto && !d?.open) d?.showModal();
-    else if (!abierto && d?.open) d.close();
-  }, [abierto]);
+    if (open && !d?.open) d?.showModal();
+    else if (!open && d?.open) d.close();
+  }, [open]);
   return (
     <dialog
       ref={ref}
-      onClose={cerrar}
+      onClose={close}
       // A click on the dark backdrop closes it
       onClick={(ev) => ev.target === ev.currentTarget && ref.current?.close()}
       aria-labelledby="que-cambio-titulo"
@@ -64,11 +64,11 @@ function QueCambio({
           </h2>
           <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
             <dt className="text-panel-gray">Página</dt>
-            <dd>{documento}</dd>
+            <dd>{docName}</dd>
             <dt className="text-panel-gray">Versión</dt>
             <dd>
               {version.version}
-              {enElSitio ? " · la que ve el sitio" : ""}
+              {onSite ? " · la que ve el sitio" : ""}
             </dd>
             <dt className="text-panel-gray">Publicada</dt>
             <dd>{relativeTime(version.publicadoEn)}</dd>
@@ -76,30 +76,30 @@ function QueCambio({
             <dd className="break-words">{version.publicadoPor}</dd>
             <dt className="text-panel-gray">Comparada con</dt>
             <dd>
-              {previa
-                ? `la versión ${previa.version} ${deLaFecha(previa.publicadoEn)}`
+              {preview
+                ? `la versión ${preview.version} ${ofDate(preview.publicadoEn)}`
                 : "el contenido original del sitio (es la primera versión publicada)"}
             </dd>
           </dl>
           <h3 className="mt-5 text-sm font-semibold">
-            {lista.length === 0
+            {list.length === 0
               ? "Sin cambios"
-              : lista.length === 1
+              : list.length === 1
                 ? "1 cambio"
-                : `${lista.length} cambios`}
+                : `${list.length} cambios`}
           </h3>
           <ul className="mt-2 flex flex-col divide-y divide-panel-line rounded-md border border-panel-line text-sm">
-            {lista.length === 0 && (
+            {list.length === 0 && (
               <li className="px-3 py-2 text-panel-gray">
                 Es igual a la anterior.
               </li>
             )}
-            {lista.map((c, i) => (
+            {list.map((c, i) => (
               <li key={i} className="px-3 py-2">
-                <p>{capitalize(c.texto)}</p>
-                {c.partes && c.partes.length > 0 && (
+                <p>{capitalize(c.text)}</p>
+                {c.parts && c.parts.length > 0 && (
                   <p className="mt-0.5 text-xs text-panel-gray">
-                    {c.partes.join(" · ")}
+                    {c.parts.join(" · ")}
                   </p>
                 )}
               </li>
@@ -126,97 +126,91 @@ function QueCambio({
  * `id`: the document of the page chosen in the bar (a page, or the header and footer of a brand: each
  * one has its page). The shared info has its history in its dialog.
  */
-export function HistoryPanel({
-  id,
-  tamano,
-}: {
-  id: string;
-  tamano: DeviceSize;
-}) {
+export function HistoryPanel({ id, size }: { id: string; size: DeviceSize }) {
   const e = useEditor();
   const docId = id;
 
-  const [versiones, setVersiones] = useState<HistoryVersion[] | null>(null);
+  const [versions, setVersions] = useState<HistoryVersion[] | null>(null);
   /** Notice after restoring (or if it failed) */
-  const [nota, setNota] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   /** What the chosen version changed from the previous one (or from the original content) */
-  const [detalle, setDetalle] = useState<{
-    lista: Change[];
-    previa: HistoryVersion | null;
+  const [detail, setDetail] = useState<{
+    list: Change[];
+    preview: HistoryVersion | null;
   } | null>(null);
-  const [verCambios, setVerCambios] = useState(false);
-  const [confirmando, setConfirmando] = useState(false);
-  const [ocupado, setOcupado] = useState(false);
-  const vista = e.vista?.docId === docId ? e.vista : null;
+  const [showChanges, setShowChanges] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const view = e.view?.docId === docId ? e.view : null;
 
-  const leer = useCallback(() => {
-    setVersiones(null);
+  const read = useCallback(() => {
+    setVersions(null);
     api
-      .historial(docId)
-      .then(setVersiones)
-      .catch(() => setVersiones([]));
+      .history(docId)
+      .then(setVersions)
+      .catch(() => setVersions([]));
   }, [docId]);
   useEffect(() => {
-    leer();
+    read();
     viewVersion(null);
-  }, [leer]);
+  }, [read]);
   // If something is published (here, in another tab or by someone else), the timeline updates
-  const publicada = e.detalles[docId]?.publicado?.version;
+  const published = e.details[docId]?.publicado?.version;
   useEffect(() => {
-    if (publicada === undefined) return;
+    if (published === undefined) return;
     api
-      .historial(docId)
-      .then(setVersiones)
+      .history(docId)
+      .then(setVersions)
       .catch(() => {});
-  }, [docId, publicada]);
+  }, [docId, published]);
   // On leaving the tab, the canvas goes back to what is being edited
   useEffect(() => () => viewVersion(null), []);
 
-  const elegir = async (v: HistoryVersion | null) => {
-    setConfirmando(false);
-    setNota(null);
-    setDetalle(null);
+  const choose = async (v: HistoryVersion | null) => {
+    setConfirming(false);
+    setNote(null);
+    setDetail(null);
     if (!v) return viewVersion(null);
-    const leida = await api.version(docId, v.version);
-    const elegida = {
-      ...leida,
-      contenido: config().migrate(docId, leida.contenido),
+    const fetched = await api.version(docId, v.version);
+    const chosen = {
+      ...fetched,
+      contenido: config().migrate(docId, fetched.contenido),
     };
-    viewVersion({ docId, ...elegida });
+    viewVersion({ docId, ...chosen });
     // The previous published one or, if it is the first, the site's original content
-    const previa = versiones?.find((x) => x.version < v.version);
-    const antes = previa
+    const preview = versions?.find((x) => x.version < v.version);
+    const before = preview
       ? config().migrate(
           docId,
-          (await api.version(docId, previa.version)).contenido,
+          (await api.version(docId, preview.version)).contenido,
         )
-      : e.detalles[docId]?.base;
-    setDetalle({
-      lista: changesBetween(antes, elegida.contenido),
-      previa: previa ?? null,
+      : e.details[docId]?.base;
+    setDetail({
+      list: changesBetween(before, chosen.contenido),
+      preview: preview ?? null,
     });
   };
 
-  const restaurar = async () => {
-    if (!vista) return;
-    setOcupado(true);
+  const restore = async () => {
+    if (!view) return;
+    setBusy(true);
     try {
-      const r = await api.restaurar(docId, vista.version);
+      const r = await api.restore(docId, view.version);
       await reload(docId);
       viewVersion(null);
-      setNota(
-        `Se publicó la versión ${deLaFecha(vista.publicadoEn)} como versión ${r.version}.`,
+      setNote(
+        `Se publicó la versión ${ofDate(view.publicadoEn)} como versión ${r.version}.`,
       );
-      leer();
+      read();
     } catch {
-      setNota("No se pudo restaurar. Inténtalo de nuevo.");
+      setNote("No se pudo restaurar. Inténtalo de nuevo.");
     } finally {
-      setOcupado(false);
-      setConfirmando(false);
+      setBusy(false);
+      setConfirming(false);
     }
   };
 
-  const conBorrador = e.pendientes.has(docId);
+  const withDraft = e.pending.has(docId);
 
   return (
     // On a phone, the list of versions goes below, full width (on the side it squeezed the page)
@@ -224,72 +218,75 @@ export function HistoryPanel({
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Chosen version: two lines (which version and its changes; the actions) and, on wide
             screens, a single one. The detail of the changes, in a dialog */}
-        {vista && (
+        {view && (
           <div
             role="status"
             className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-b border-panel-line bg-panel-highlight/40 px-4 py-2 text-sm xl:flex"
           >
-            <p className="min-w-0 truncate xl:flex-1" title={nombreDe(docId)}>
-              {confirmando ? (
+            <p
+              className="min-w-0 truncate xl:flex-1"
+              title={documentName(docId)}
+            >
+              {confirming ? (
                 <>
                   Se publica como versión nueva
-                  {conBorrador && " y se descartan tus cambios sin publicar"}.
+                  {withDraft && " y se descartan tus cambios sin publicar"}.
                 </>
               ) : (
                 <>
                   <span className="font-medium">
-                    {`Versión ${deLaFecha(vista.publicadoEn)}`}
+                    {`Versión ${ofDate(view.publicadoEn)}`}
                   </span>
-                  {vista.version === versiones?.[0]?.version && (
+                  {view.version === versions?.[0]?.version && (
                     <span className="text-panel-gray"> · en el sitio</span>
                   )}
                 </>
               )}
             </p>
-            {!confirmando && detalle && (
+            {!confirming && detail && (
               <button
                 type="button"
-                onClick={() => setVerCambios(true)}
+                onClick={() => setShowChanges(true)}
                 className="shrink-0 font-medium underline underline-offset-2"
               >
-                {detalle.lista.length > 1
-                  ? `Ver ${detalle.lista.length} cambios`
+                {detail.list.length > 1
+                  ? `Ver ${detail.list.length} cambios`
                   : "Ver qué cambió"}
               </button>
             )}
             <div className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-2 xl:shrink-0">
-              {!confirmando && vista.version !== versiones?.[0]?.version && (
+              {!confirming && view.version !== versions?.[0]?.version && (
                 <button
                   type="button"
-                  onClick={() => setConfirmando(true)}
+                  onClick={() => setConfirming(true)}
                   className="rounded-md bg-panel-ink px-3 py-1.5 font-medium text-white"
                 >
                   Restaurar esta versión
                 </button>
               )}
-              {confirmando && (
+              {confirming && (
                 <>
                   <button
                     type="button"
-                    disabled={ocupado}
-                    onClick={() => void restaurar()}
+                    disabled={busy}
+                    onClick={() => void restore()}
                     className="rounded-md bg-panel-ink px-3 py-1.5 font-medium text-white disabled:opacity-40"
                   >
-                    {ocupado ? "Restaurando…" : "Sí, restaurar"}
+                    {busy ? "Restaurando…" : "Sí, restaurar"}
                   </button>
                   <button
                     type="button"
-                    onClick={() => setConfirmando(false)}
+                    onClick={() => setConfirming(false)}
                     className="rounded-md px-3 py-1.5 hover:bg-white/60"
                   >
                     Cancelar
                   </button>
                 </>
               )}
-              {!confirmando && (
+              {!confirming && (
                 <button
                   type="button"
-                  onClick={() => void elegir(null)}
+                  onClick={() => void choose(null)}
                   className="underline underline-offset-2"
                 >
                   Volver a lo que estoy editando
@@ -298,34 +295,34 @@ export function HistoryPanel({
             </div>
           </div>
         )}
-        {!vista && nota && (
+        {!view && note && (
           <div
             role="status"
             className="flex items-center justify-between gap-4 border-b border-panel-line bg-panel-highlight/40 px-4 py-2 text-sm"
           >
-            <p className="min-w-0">{nota}</p>
+            <p className="min-w-0">{note}</p>
             <button
               type="button"
-              onClick={() => setNota(null)}
+              onClick={() => setNote(null)}
               className="shrink-0 underline underline-offset-2"
             >
               Cerrar
             </button>
           </div>
         )}
-        {vista && detalle && (
-          <QueCambio
-            abierto={verCambios}
-            cerrar={() => setVerCambios(false)}
-            documento={nombreDe(docId)}
-            version={vista}
-            enElSitio={vista.version === versiones?.[0]?.version}
-            previa={detalle.previa}
-            lista={detalle.lista}
+        {view && detail && (
+          <WhatChanged
+            open={showChanges}
+            close={() => setShowChanges(false)}
+            docName={documentName(docId)}
+            version={view}
+            onSite={view.version === versions?.[0]?.version}
+            preview={detail.preview}
+            list={detail.list}
           />
         )}
         <div className="min-h-0 flex-1">
-          <Canvas tamano={tamano} />
+          <Canvas size={size} />
         </div>
       </div>
 
@@ -334,45 +331,45 @@ export function HistoryPanel({
         className="w-72 shrink-0 overflow-y-auto border-l border-panel-line bg-white p-4 max-md:max-h-[40dvh] max-md:w-full max-md:border-t max-md:border-l-0"
       >
         <h2 className="text-base font-semibold">Historial</h2>
-        <p className="mt-1 text-sm text-panel-gray">{nombreDe(docId)}</p>
+        <p className="mt-1 text-sm text-panel-gray">{documentName(docId)}</p>
 
         <ol className="mt-4 flex flex-col gap-1">
           <li>
             <button
               type="button"
-              aria-current={!vista ? "true" : undefined}
-              onClick={() => void elegir(null)}
+              aria-current={!view ? "true" : undefined}
+              onClick={() => void choose(null)}
               className={cn(
                 "w-full rounded-md px-3 py-2 text-left text-sm",
-                !vista ? "bg-panel-highlight/60" : "hover:bg-panel-sheet",
+                !view ? "bg-panel-highlight/60" : "hover:bg-panel-sheet",
               )}
             >
               <span className="block font-medium">Lo que estás editando</span>
               <span className="text-panel-gray">
-                {conBorrador
+                {withDraft
                   ? "Con cambios sin publicar"
                   : "Igual a lo publicado"}
               </span>
             </button>
           </li>
-          {versiones === null && (
+          {versions === null && (
             <li className="px-3 py-2 text-sm text-panel-gray">Cargando…</li>
           )}
-          {versiones?.length === 0 && (
+          {versions?.length === 0 && (
             <li className="px-3 py-2 text-sm text-panel-gray">
               Todavía no se publicó ninguna versión: el sitio muestra el
               contenido original.
             </li>
           )}
-          {versiones?.map((v, i) => (
+          {versions?.map((v, i) => (
             <li key={v.version}>
               <button
                 type="button"
-                aria-current={vista?.version === v.version ? "true" : undefined}
-                onClick={() => void elegir(v)}
+                aria-current={view?.version === v.version ? "true" : undefined}
+                onClick={() => void choose(v)}
                 className={cn(
                   "w-full rounded-md px-3 py-2 text-left text-sm",
-                  vista?.version === v.version
+                  view?.version === v.version
                     ? "bg-panel-highlight/60"
                     : "hover:bg-panel-sheet",
                 )}
@@ -388,7 +385,7 @@ export function HistoryPanel({
                   )}
                 </span>
                 <span className="text-panel-gray" title={v.publicadoPor}>
-                  {usuario(v.publicadoPor)} · versión {v.version}
+                  {user(v.publicadoPor)} · versión {v.version}
                 </span>
               </button>
             </li>

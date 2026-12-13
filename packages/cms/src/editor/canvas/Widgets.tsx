@@ -8,152 +8,150 @@ import { useEffect, useState } from "react";
 import { listOf, widgetName } from "../widgets.ts";
 import { announce } from "./announce.ts";
 
-const puente = () => window.parent.editor!;
+const bridge = () => window.parent.editor!;
 
-type Marca = {
+type Mark = {
   docId: string;
-  ruta: string;
-  tipo: string;
-  caja: DOMRect;
+  path: string;
+  type: string;
+  box: DOMRect;
   /** Some other button of the list is on the same row: arrows ← → (otherwise ↑ ↓) */
   horizontal: boolean;
 };
 
-function leerMarca(el: HTMLElement): Marca {
-  const [docId, ruta] = (el.dataset.edWidget ?? "").split("|");
-  const caja = el.getBoundingClientRect();
-  const hermanos = [...(el.parentElement?.children ?? [])].filter(
+function readMark(el: HTMLElement): Mark {
+  const [docId, path] = (el.dataset.edWidget ?? "").split("|");
+  const box = el.getBoundingClientRect();
+  const siblings = [...(el.parentElement?.children ?? [])].filter(
     (h) =>
       (h as HTMLElement).dataset?.edWidget &&
       h.getBoundingClientRect().width > 0,
   );
-  const arribas = hermanos.map((h) => {
+  const tops = siblings.map((h) => {
     const r = h.getBoundingClientRect();
     return r.top + r.height / 2;
   });
   return {
     docId,
-    ruta,
-    tipo: el.dataset.edTipo ?? "",
-    caja,
+    path,
+    type: el.dataset.edType ?? "",
+    box,
     horizontal:
-      hermanos.length < 2 ||
-      arribas.some((a, i) =>
-        arribas.some((b, j) => i !== j && Math.abs(a - b) < 12),
-      ),
+      siblings.length < 2 ||
+      tops.some((a, i) => tops.some((b, j) => i !== j && Math.abs(a - b) < 12)),
   };
 }
 
 /** The selected widget, looked up on the page (the first visible one: the menu repeats in the footer) */
-function buscar(docId: string, ruta: string) {
-  const todos = [
+function search(docId: string, path: string) {
+  const all = [
     ...document.querySelectorAll<HTMLElement>(
-      `[data-ed-widget="${docId}|${ruta}"]`,
+      `[data-ed-widget="${docId}|${path}"]`,
     ),
   ];
-  return todos.find((el) => el.getBoundingClientRect().width > 0) ?? null;
+  return all.find((el) => el.getBoundingClientRect().width > 0) ?? null;
 }
 
 export function WidgetControls() {
-  const [sobre, setSobre] = useState<Marca | null>(null);
+  const [over, setOver] = useState<Mark | null>(null);
   const [, setRevision] = useState(0);
 
   useEffect(() => {
-    const p = puente();
-    const elegir = (e: Event) => {
+    const p = bridge();
+    const choose = (e: Event) => {
       const el = (e.target as Element).closest<HTMLElement>("[data-ed-widget]");
       if (!el) return;
-      const { docId, ruta, tipo } = leerMarca(el);
-      const s = p.seleccion();
-      if (!(s && "widget" in s && s.docId === docId && s.widget === ruta))
-        p.seleccionar({ docId, widget: ruta, tipo });
+      const { docId, path, type } = readMark(el);
+      const s = p.selection();
+      if (!(s && "widget" in s && s.docId === docId && s.widget === path))
+        p.select({ docId, widget: path, type });
     };
-    const mover = (e: MouseEvent) => {
+    const move = (e: MouseEvent) => {
       const t = e.target as Element;
-      if (t.closest(".ed-widget-barra")) return;
+      if (t.closest(".ed-widget-bar")) return;
       const el = t.closest<HTMLElement>("[data-ed-widget]");
-      setSobre(el ? leerMarca(el) : null);
+      setOver(el ? readMark(el) : null);
     };
-    const refrescar = () => setRevision((r) => r + 1);
-    document.addEventListener("mousedown", elegir, true);
-    document.addEventListener("focusin", elegir);
-    document.addEventListener("mouseover", mover);
-    addEventListener("scroll", refrescar, true);
-    addEventListener("resize", refrescar);
-    const desuscribir = p.suscribir(() =>
+    const refresh = () => setRevision((r) => r + 1);
+    document.addEventListener("mousedown", choose, true);
+    document.addEventListener("focusin", choose);
+    document.addEventListener("mouseover", move);
+    addEventListener("scroll", refresh, true);
+    addEventListener("resize", refresh);
+    const unsubscribe = p.subscribe(() =>
       requestAnimationFrame(() => {
-        setSobre(null);
-        refrescar();
+        setOver(null);
+        refresh();
       }),
     );
     return () => {
-      document.removeEventListener("mousedown", elegir, true);
-      document.removeEventListener("focusin", elegir);
-      document.removeEventListener("mouseover", mover);
-      removeEventListener("scroll", refrescar, true);
-      removeEventListener("resize", refrescar);
-      desuscribir();
+      document.removeEventListener("mousedown", choose, true);
+      document.removeEventListener("focusin", choose);
+      document.removeEventListener("mouseover", move);
+      removeEventListener("scroll", refresh, true);
+      removeEventListener("resize", refresh);
+      unsubscribe();
     };
   }, []);
 
-  const p = puente();
-  const s = p.seleccion();
-  const elegido = s && "widget" in s ? buscar(s.docId, s.widget) : null;
-  const marcaElegida = elegido ? leerMarca(elegido) : null;
-  const item = marcaElegida ? listOf(marcaElegida.ruta) : null;
+  const p = bridge();
+  const s = p.selection();
+  const chosen = s && "widget" in s ? search(s.docId, s.widget) : null;
+  const chosenBrand = chosen ? readMark(chosen) : null;
+  const item = chosenBrand ? listOf(chosenBrand.path) : null;
   const total = item
-    ? ((p.valor(marcaElegida!.docId, item.lista) as unknown[]) ?? []).length
+    ? ((p.value(chosenBrand!.docId, item.list) as unknown[]) ?? []).length
     : 0;
-  const lim = item ? p.limites(marcaElegida!.docId, item.lista) : null;
+  const lim = item ? p.limits(chosenBrand!.docId, item.list) : null;
 
-  const mover = (a: number) => {
-    if (!item || !marcaElegida) return;
-    p.moverItem(marcaElegida.docId, item.lista, item.indice, a);
-    p.seleccionar({
-      docId: marcaElegida.docId,
-      widget: `${item.lista}.${a}`,
-      tipo: item.tipo,
+  const move = (a: number) => {
+    if (!item || !chosenBrand) return;
+    p.moveItem(chosenBrand.docId, item.list, item.index, a);
+    p.select({
+      docId: chosenBrand.docId,
+      widget: `${item.list}.${a}`,
+      type: item.type,
     });
   };
 
   return (
     <>
-      {sobre && (
+      {over && (
         <div
-          className="ed-widget-marco"
+          className="ed-widget-frame"
           aria-hidden
           style={{
-            top: sobre.caja.top,
-            left: sobre.caja.left,
-            width: sobre.caja.width,
-            height: sobre.caja.height,
+            top: over.box.top,
+            left: over.box.left,
+            width: over.box.width,
+            height: over.box.height,
           }}
         />
       )}
-      {marcaElegida && (
+      {chosenBrand && (
         <>
           <div
-            className="ed-widget-marco ed-widget-elegido"
+            className="ed-widget-frame ed-widget-selected"
             aria-hidden
             style={{
-              top: marcaElegida.caja.top,
-              left: marcaElegida.caja.left,
-              width: marcaElegida.caja.width,
-              height: marcaElegida.caja.height,
+              top: chosenBrand.box.top,
+              left: chosenBrand.box.left,
+              width: chosenBrand.box.width,
+              height: chosenBrand.box.height,
             }}
           />
           {item && (
             <div
-              className="ed-widget-barra"
+              className="ed-widget-bar"
               role="toolbar"
-              aria-label={`${widgetName(marcaElegida.tipo) ?? "Botón"}`}
+              aria-label={`${widgetName(chosenBrand.type) ?? "Botón"}`}
               style={{
                 // Above the button; if there is no room, below
                 top:
-                  marcaElegida.caja.top - 32 >= 4
-                    ? marcaElegida.caja.top - 32
-                    : marcaElegida.caja.bottom + 2,
-                left: marcaElegida.caja.left,
+                  chosenBrand.box.top - 32 >= 4
+                    ? chosenBrand.box.top - 32
+                    : chosenBrand.box.bottom + 2,
+                left: chosenBrand.box.left,
               }}
               onMouseDown={(e) => e.stopPropagation()}
             >
@@ -161,19 +159,19 @@ export function WidgetControls() {
                 type="button"
                 aria-label="Mover antes"
                 title="Mover antes"
-                disabled={item.indice === 0}
-                onClick={() => mover(item.indice - 1)}
+                disabled={item.index === 0}
+                onClick={() => move(item.index - 1)}
               >
-                {marcaElegida.horizontal ? "←" : "↑"}
+                {chosenBrand.horizontal ? "←" : "↑"}
               </button>
               <button
                 type="button"
                 aria-label="Mover después"
                 title="Mover después"
-                disabled={item.indice === total - 1}
-                onClick={() => mover(item.indice + 1)}
+                disabled={item.index === total - 1}
+                onClick={() => move(item.index + 1)}
               >
-                {marcaElegida.horizontal ? "→" : "↓"}
+                {chosenBrand.horizontal ? "→" : "↓"}
               </button>
               <button
                 type="button"
@@ -182,11 +180,11 @@ export function WidgetControls() {
                   lim && total >= lim.max ? `Máximo ${lim.max}` : undefined
                 }
                 onClick={() => {
-                  p.duplicarItem(marcaElegida.docId, item.lista, item.indice);
-                  p.seleccionar({
-                    docId: marcaElegida.docId,
-                    widget: `${item.lista}.${item.indice + 1}`,
-                    tipo: item.tipo,
+                  p.duplicateItem(chosenBrand.docId, item.list, item.index);
+                  p.select({
+                    docId: chosenBrand.docId,
+                    widget: `${item.list}.${item.index + 1}`,
+                    type: item.type,
                   });
                   announce("Botón duplicado");
                 }}
@@ -200,8 +198,8 @@ export function WidgetControls() {
                   lim && total <= lim.min ? `Mínimo ${lim.min}` : undefined
                 }
                 onClick={() => {
-                  p.borrarItem(marcaElegida.docId, item.lista, item.indice);
-                  p.seleccionar(null);
+                  p.removeItem(chosenBrand.docId, item.list, item.index);
+                  p.select(null);
                   announce("Botón quitado");
                 }}
               >

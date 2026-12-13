@@ -5,7 +5,7 @@
  */
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import type { Page as Pagina } from "../model.ts";
+import type { Page } from "../model.ts";
 import { actionSummary, type ActionKind } from "../actions.ts";
 import { useEditor } from "../store.ts";
 import { getAt } from "../paths.ts";
@@ -16,33 +16,34 @@ import { CollapsibleCard } from "./Card.tsx";
 
 const editor = () => window.editor!;
 
-type Item = { texto: string; ruta?: string; opciones?: Opcion[] };
-type Opcion = {
+// Stored data: a menu button and the options of a dropdown keep the data contract's Spanish keys
+type Item = { texto: string; ruta?: string; opciones?: Option[] };
+type Option = {
   texto: string;
   descripcion?: string;
   icono: string;
   ruta: string;
 };
 
-const MAX_OPCIONES = 4;
-const opcionNueva = (): Opcion => ({
+const MAX_OPTIONS = 4;
+const newOption = (): Option => ({
   texto: "Nueva opción",
   icono: "check",
   ruta: "/",
 });
 
 /** The options of a dropdown: collapsible cards (one open at a time), with order, remove and add (up to 4). */
-function Opciones({ docId, ruta }: { docId: string; ruta: string }) {
+function Options({ docId, path }: { docId: string; path: string }) {
   const e = useEditor();
-  const lista = (getAt(e.docs[docId], ruta) as Opcion[]) ?? [];
+  const list = (getAt(e.docs[docId], path) as Option[]) ?? [];
   const p = editor();
-  const [abierta, setAbierta] = useState<number | null>(null);
-  const mover = (de: number, a: number) => {
-    p.moverItem(docId, ruta, de, a);
-    if (abierta === de) setAbierta(a);
-    else if (abierta === a) setAbierta(de);
+  const [open, setOpen] = useState<number | null>(null);
+  const move = (from: number, to: number) => {
+    p.moveItem(docId, path, from, to);
+    if (open === from) setOpen(to);
+    else if (open === to) setOpen(from);
   };
-  const errores = e.errores[docId] ?? [];
+  const errors = e.errors[docId] ?? [];
   return (
     <section
       aria-label="Opciones del desplegable"
@@ -50,14 +51,14 @@ function Opciones({ docId, ruta }: { docId: string; ruta: string }) {
     >
       <div className="flex items-center justify-between">
         <h4 className="text-sm font-medium">
-          Opciones ({lista.length} de {MAX_OPCIONES})
+          Opciones ({list.length} de {MAX_OPTIONS})
         </h4>
         <button
           type="button"
-          disabled={lista.length >= MAX_OPCIONES}
+          disabled={list.length >= MAX_OPTIONS}
           onClick={() => {
-            p.fijar(docId, ruta, [...lista, opcionNueva()]);
-            setAbierta(lista.length);
+            p.setValue(docId, path, [...list, newOption()]);
+            setOpen(list.length);
           }}
           className="flex items-center gap-1 rounded px-2 py-1 text-sm hover:bg-panel-sheet disabled:opacity-40"
         >
@@ -65,47 +66,47 @@ function Opciones({ docId, ruta }: { docId: string; ruta: string }) {
         </button>
       </div>
       <ol className="flex flex-col gap-2">
-        {lista.map((o, i) => (
+        {list.map((o, i) => (
           <CollapsibleCard
             key={i}
-            titulo={o.texto}
-            resumen={actionSummary(o.ruta, e.docs)}
-            abierta={abierta === i}
-            alternar={() => setAbierta(abierta === i ? null : i)}
-            conError={errores.some((x) => x.ruta.startsWith(`${ruta}.${i}.`))}
-            nombre={`opción ${i + 1}`}
-            subir={i > 0 ? () => mover(i, i - 1) : undefined}
-            bajar={i < lista.length - 1 ? () => mover(i, i + 1) : undefined}
-            quitar={
-              lista.length > 1
+            title={o.texto}
+            summary={actionSummary(o.ruta, e.docs)}
+            open={open === i}
+            toggle={() => setOpen(open === i ? null : i)}
+            withError={errors.some((x) => x.ruta.startsWith(`${path}.${i}.`))}
+            name={`opción ${i + 1}`}
+            moveUp={i > 0 ? () => move(i, i - 1) : undefined}
+            moveDown={i < list.length - 1 ? () => move(i, i + 1) : undefined}
+            remove={
+              list.length > 1
                 ? () => {
-                    p.borrarItem(docId, ruta, i);
-                    setAbierta(null);
+                    p.removeItem(docId, path, i);
+                    setOpen(null);
                   }
                 : null
             }
           >
             <TextField
               docId={docId}
-              ruta={`${ruta}.${i}.texto`}
-              etiqueta="Texto"
+              path={`${path}.${i}.texto`}
+              label="Texto"
             />
             <TextField
               docId={docId}
-              ruta={`${ruta}.${i}.descripcion`}
-              etiqueta="Descripción breve (opcional)"
-              opcional
+              path={`${path}.${i}.descripcion`}
+              label="Descripción breve (opcional)"
+              optional
             />
             <IconPicker
-              etiqueta="Ícono"
-              valor={o.icono}
-              cambiar={(v) => p.fijar(docId, `${ruta}.${i}.icono`, v)}
+              label="Ícono"
+              value={o.icono}
+              change={(v) => p.setValue(docId, `${path}.${i}.icono`, v)}
             />
             <ActionControl
-              etiqueta="Adónde lleva"
-              valor={o.ruta}
-              cambiar={(v) => p.fijar(docId, `${ruta}.${i}.ruta`, v)}
-              tipos={["pagina", "externo"]}
+              label="Adónde lleva"
+              value={o.ruta}
+              change={(v) => p.setValue(docId, `${path}.${i}.ruta`, v)}
+              types={["pagina", "externo"]}
             />
           </CollapsibleCard>
         ))}
@@ -116,44 +117,44 @@ function Opciones({ docId, ruta }: { docId: string; ruta: string }) {
 
 export function ButtonEditor({
   docId,
-  ruta,
-  tipos,
-  conDesplegable,
-  paginaActual,
+  path,
+  types,
+  withDropdown,
+  currentPage,
 }: {
   docId: string;
   /** Path of the button in the document (`menu.2`) */
-  ruta: string;
-  tipos: ActionKind[];
+  path: string;
+  types: ActionKind[];
   /** Menu buttons: they can also be a dropdown */
-  conDesplegable?: boolean;
-  paginaActual?: Pagina;
+  withDropdown?: boolean;
+  currentPage?: Page;
 }) {
   const e = useEditor();
-  const item = (getAt(e.docs[docId], ruta) as Item | undefined) ?? {
+  const item = (getAt(e.docs[docId], path) as Item | undefined) ?? {
     texto: "",
   };
   const p = editor();
-  const esDesplegable = Array.isArray(item.opciones);
+  const isDropdown = Array.isArray(item.opciones);
   return (
     <div className="flex flex-col gap-3">
-      <TextField docId={docId} ruta={`${ruta}.texto`} etiqueta="Texto" />
+      <TextField docId={docId} path={`${path}.texto`} label="Texto" />
       <ActionControl
-        valor={item.ruta ?? ""}
+        value={item.ruta ?? ""}
         // Switching from a dropdown to another action replaces the whole button (its options go away)
-        cambiar={(v) => p.fijar(docId, ruta, { texto: item.texto, ruta: v })}
-        tipos={tipos}
-        paginaActual={paginaActual}
-        desplegable={
-          conDesplegable
+        change={(v) => p.setValue(docId, path, { texto: item.texto, ruta: v })}
+        types={types}
+        currentPage={currentPage}
+        dropdown={
+          withDropdown
             ? {
-                activo: esDesplegable,
-                elegir: () =>
-                  p.fijar(docId, ruta, {
+                active: isDropdown,
+                choose: () =>
+                  p.setValue(docId, path, {
                     texto: item.texto,
-                    opciones: [opcionNueva()],
+                    opciones: [newOption()],
                   }),
-                editor: <Opciones docId={docId} ruta={`${ruta}.opciones`} />,
+                editor: <Options docId={docId} path={`${path}.opciones`} />,
               }
             : undefined
         }

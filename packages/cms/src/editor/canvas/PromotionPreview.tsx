@@ -12,26 +12,26 @@ import { config } from "../config.ts";
 import { canvasConfig } from "./canvas-config.ts";
 
 export function PromotionPreview({
-  previa,
+  preview,
 }: {
-  previa: PromotionPreviewState;
+  preview: PromotionPreviewState;
 }) {
   const { PromotionDialog } = canvasConfig();
   // As a visitor, without those past their last day; while editing, all of them (to be able to see them)
-  const elementos = previa.reproducir
-    ? previa.elementos.filter((e) => !isExpired(e, config().timeZone))
-    : previa.elementos;
-  if (!elementos.length) return null;
+  const elements = preview.play
+    ? preview.elements.filter((e) => !isExpired(e, config().timeZone))
+    : preview.elements;
+  if (!elements.length) return null;
   return (
     <PromotionDialog
       // Again: starts over at the chosen element
-      key={previa.vez}
-      open={previa.abierta}
-      initial={previa.inicial}
-      indicator={previa.indicador}
-      automatic={previa.reproducir && previa.automatico}
-      onClose={() => window.parent.editor!.cerrarPromocionPrevia()}
-      elements={elementos}
+      key={preview.openCount}
+      open={preview.open}
+      initial={preview.initial}
+      indicator={preview.indicator}
+      automatic={preview.play && preview.automatic}
+      onClose={() => window.parent.editor!.closePromotionPreview()}
+      elements={elements}
     />
   );
 }

@@ -3,19 +3,19 @@
  * shared messages of «Información compartida»).
  */
 import { useId } from "react";
-import { MAX_CUSTOM_MESSAGE as MAX_MENSAJE } from "../../schema/fields.ts";
+import { MAX_CUSTOM_MESSAGE } from "../../schema/fields.ts";
 import { config } from "../config.ts";
 import { cn } from "../cn.ts";
 
 export function CustomMessage({
-  valor,
-  cambiar,
+  value,
+  change,
 }: {
-  valor: string;
-  cambiar: (texto: string) => void;
+  value: string;
+  change: (text: string) => void;
 }) {
   const id = useId();
-  const n = valor.length;
+  const n = value.length;
   return (
     <div>
       <label
@@ -27,9 +27,9 @@ export function CustomMessage({
       <textarea
         id={id}
         rows={3}
-        value={valor}
+        value={value}
         placeholder={config().copy.customMessageExample}
-        onChange={(ev) => cambiar(ev.target.value)}
+        onChange={(ev) => change(ev.target.value)}
         aria-describedby={`${id}-ayuda`}
         className="w-full rounded-md border border-panel-line bg-white px-2 py-1.5 text-sm text-panel-ink"
       />
@@ -40,8 +40,13 @@ export function CustomMessage({
         <span>
           Solo para este botón: no cambia con la información compartida.
         </span>
-        <span className={cn("shrink-0", n > MAX_MENSAJE && "text-panel-error")}>
-          {n} / {MAX_MENSAJE}
+        <span
+          className={cn(
+            "shrink-0",
+            n > MAX_CUSTOM_MESSAGE && "text-panel-error",
+          )}
+        >
+          {n} / {MAX_CUSTOM_MESSAGE}
         </span>
       </p>
     </div>

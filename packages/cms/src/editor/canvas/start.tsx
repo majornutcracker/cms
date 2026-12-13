@@ -16,7 +16,7 @@ import {
   type EditorConfig,
 } from "../config.ts";
 import { isFrame } from "../documents.ts";
-import type { Section as Seccion } from "../model.ts";
+import type { Section } from "../model.ts";
 import { canvasConfig, setCanvasConfig } from "./canvas-config.ts";
 import { PromotionPreview } from "./PromotionPreview.tsx";
 import { SectionWrapper } from "./Wrapper.tsx";
@@ -29,9 +29,9 @@ import { EditableText } from "./Text.tsx";
 import "./canvas.css";
 import "../bridge.ts";
 
-const edicion: EditingHooks = {
+const editingHooks: EditingHooks = {
   Wrapper: ({ docId, section, index, children }) => (
-    <SectionWrapper docId={docId} seccion={section as Seccion} indice={index}>
+    <SectionWrapper docId={docId} section={section as Section} index={index}>
       {children}
     </SectionWrapper>
   ),
@@ -42,85 +42,83 @@ const edicion: EditingHooks = {
   ),
   Empty: ({ docId }) => {
     const { Empty } = canvasConfig();
-    const { abrirGaleria } = useContext(CanvasContext);
-    return <Empty docId={docId} onAdd={() => abrirGaleria(docId, 0)} />;
+    const { openGallery } = useContext(CanvasContext);
+    return <Empty docId={docId} onAdd={() => openGallery(docId, 0)} />;
   },
   Text: ({ docId, path, block, children }) => (
-    <EditableText docId={docId} ruta={path} bloque={block}>
+    <EditableText docId={docId} path={path} block={block}>
       {children}
     </EditableText>
   ),
 };
 
-const puente = window.parent.editor;
+const bridge = window.parent.editor;
 
-function Lienzo() {
+function Canvas() {
   const {
-    Routes: RutasSitio,
-    Frame: PaginaMarco,
-    Router: Pantalla,
+    Routes: SiteRoutes,
+    Frame: FramePage,
+    Router: Screen,
   } = canvasConfig();
-  const [ruta, setRuta] = useState(() => puente?.ruta() ?? "/");
-  const estado = useCanvasState();
+  const [route, setPath] = useState(() => bridge?.route() ?? "/");
+  const state = useCanvasState();
   const [, setRevision] = useState(0);
   useEffect(() => {
-    if (!puente) return;
-    const { pinDocuments: fijarDocumentos } = canvasConfig();
-    let ultimoFoco = 0;
-    const actualizar = () => {
-      fijarDocumentos(puente.documentos());
-      setRuta(puente.ruta());
+    if (!bridge) return;
+    const { pinDocuments } = canvasConfig();
+    let lastFocus = 0;
+    const update = () => {
+      pinDocuments(bridge.documents());
+      setPath(bridge.route());
       // To read the mode again (editing or read only) even if the route does not change
       setRevision((r) => r + 1);
       // Going to an error: after painting, scrolls to the field (or its section) and highlights it
-      const foco = puente.foco();
-      if (foco && foco.n !== ultimoFoco) {
-        ultimoFoco = foco.n;
+      const focus = bridge.focus();
+      if (focus && focus.n !== lastFocus) {
+        lastFocus = focus.n;
         requestAnimationFrame(() =>
           requestAnimationFrame(() => {
-            const seccion = /^secciones\.(\d+)/.exec(foco.ruta)?.[1];
+            const section = /^secciones\.(\d+)/.exec(focus.path)?.[1];
             const el =
               document.querySelector(
-                `[data-ed-ruta="${foco.docId}|${foco.ruta}"]`,
+                `[data-ed-path="${focus.docId}|${focus.path}"]`,
               ) ??
               document.querySelector(
-                `[data-ed-seccion="${foco.docId}|${seccion}"]`,
+                `[data-ed-section="${focus.docId}|${section}"]`,
               );
             el?.scrollIntoView({ block: "center" });
           }),
         );
       }
     };
-    actualizar();
-    return puente.suscribir(actualizar);
+    update();
+    return bridge.subscribe(update);
   }, []);
-  if (!puente)
+  if (!bridge)
     return <p style={{ padding: 24 }}>Este lienzo se abre desde el panel.</p>;
   // An earlier version looks as on the site: no bars, no hidden sections and no editing
-  const lectura = puente.soloLectura();
+  const reading = bridge.readOnly();
   // Avisos tab: the home page, not editable, with the popup being prepared
-  const previa = puente.promocionPrevia();
+  const preview = bridge.promotionPreview();
   return (
-    <CanvasContext.Provider value={estado.valor}>
-      <EditingContext.Provider value={lectura ? null : edicion}>
+    <CanvasContext.Provider value={state.value}>
+      <EditingContext.Provider value={reading ? null : editingHooks}>
         {/* The header, the footer and the floating button show or not depending on the panel's bar */}
-        <FrameContext.Provider value={puente.marcoVisible()}>
+        <FrameContext.Provider value={bridge.frameVisible()}>
           {/* The promotion popup does not show in the canvas (it shows in the Avisos tab) */}
           <PromotionContext.Provider value={false}>
-            <Pantalla key={ruta} route={ruta}>
-              {isFrame(ruta) ? <PaginaMarco route={ruta} /> : <RutasSitio />}
-              {previa && <PromotionPreview previa={previa} />}
-            </Pantalla>
+            <Screen key={route} route={route}>
+              {isFrame(route) ? <FramePage route={route} /> : <SiteRoutes />}
+              {preview && <PromotionPreview preview={preview} />}
+            </Screen>
           </PromotionContext.Provider>
         </FrameContext.Provider>
       </EditingContext.Provider>
-      {!lectura && <ItemControls />}
-      {!lectura && <WidgetControls />}
+      {!reading && <ItemControls />}
+      {!reading && <WidgetControls />}
       {/* Announcements for screen readers (announce.ts) */}
-      <div id="ed-anuncio" className="sr-only" aria-live="polite" />
-      {estado.galeria && (
-        <Gallery agregar={estado.agregar} cerrar={estado.cerrarGaleria} />
-      )}
+      <div id="ed-announcer" className="sr-only" aria-live="polite" />
+      {state.gallery && <Gallery add={state.add} close={state.closeGallery} />}
     </CanvasContext.Provider>
   );
 }
@@ -144,8 +142,8 @@ export function startCanvas(config: EditorConfig, canvas: CanvasConfig) {
     const z = e.key.toLowerCase() === "z";
     if (z || e.key.toLowerCase() === "y") {
       e.preventDefault();
-      if (z && !e.shiftKey) puente?.deshacer();
-      else puente?.rehacer();
+      if (z && !e.shiftKey) bridge?.undo();
+      else bridge?.redo();
     }
   });
 
@@ -153,19 +151,19 @@ export function startCanvas(config: EditorConfig, canvas: CanvasConfig) {
    * On phones and tablets, the settings are a sheet below the canvas: when it opens, the canvas shrinks.
    * The last thing touched (a text, a card) stays in view: if it ended up below the edge, it scrolls up.
    */
-  let tocado: Element | null = null;
+  let touched: Element | null = null;
   document.addEventListener(
     "mousedown",
     (e) => {
       const t = e.target as Element;
-      tocado = t.closest("[data-ed-ruta]") ?? t.closest("[data-ed-lista]") ?? t;
+      touched = t.closest("[data-ed-path]") ?? t.closest("[data-ed-list]") ?? t;
     },
     true,
   );
   addEventListener("resize", () => {
     const el =
-      (document.activeElement?.closest("[data-ed-ruta]") as Element | null) ??
-      (tocado?.isConnected ? tocado : null);
+      (document.activeElement?.closest("[data-ed-path]") as Element | null) ??
+      (touched?.isConnected ? touched : null);
     if (!el) return;
     const r = el.getBoundingClientRect();
     if (r.bottom > innerHeight || r.top < 0)
@@ -183,7 +181,7 @@ export function startCanvas(config: EditorConfig, canvas: CanvasConfig) {
 
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
-      <Lienzo />
+      <Canvas />
     </StrictMode>,
   );
 }

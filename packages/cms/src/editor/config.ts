@@ -143,11 +143,13 @@ export interface LabelsConfig {
 
 /** A variable of the shared information («{telefono}»). */
 export interface VariableDefinition {
-  clave: string;
-  nombre: string;
+  key: string;
+  name: string;
   /** Field of the shared information where it is edited (without it, it is computed) */
-  campo?: string;
-  ayuda: string;
+  field?: string;
+  /** A computed variable: the fields it is made of, edited together (`legal.name`, `legal.address`) */
+  fields?: readonly string[];
+  help: string;
 }
 
 /** The site's icons. */
@@ -155,7 +157,7 @@ export interface IconsConfig {
   /** Every icon file of the site, by key: its URL */
   files: Record<string, string>;
   /** Icons offered to choose, one per drawing, with their name and group */
-  catalog: { clave: string; nombre: string; grupo: string }[];
+  catalog: { key: string; name: string; group: string }[];
   /** The catalog icon that stands for a key of the site (the same one, if it is in the catalog) */
   fromSite: (key: string) => string;
 }
@@ -195,7 +197,7 @@ export interface TutorialContent {
   videos: Record<string, string>;
   posters: Record<string, string>;
   /** The most common tasks, at the start of the guide (topic ids) */
-  highlights: readonly { id: string; texto: string }[];
+  highlights: readonly { id: string; text: string }[];
   /** Example searches */
   suggestions: readonly string[];
 }
@@ -213,9 +215,9 @@ export interface SettingsConfig {
   /** The header or the footer of a layout document */
   Region: ComponentType<{ docId: string; region: "header" | "footer" }>;
   /** A widget of the header or the footer */
-  Widget: ComponentType<{ docId: string; widget: string; tipo: string }>;
+  Widget: ComponentType<{ docId: string; widget: string; type: string }>;
   /** Settings of a section type of its own (the prices of a package, the date of a legal page) */
-  sections: Record<string, ComponentType<{ docId: string; indice: number }>>;
+  sections: Record<string, ComponentType<{ docId: string; index: number }>>;
 }
 
 /** Texts of the editor with an example of the site. */
@@ -245,6 +247,8 @@ export interface EditorConfig {
   migrate: (id: string, doc: unknown) => unknown;
   /** The page the panel opens */
   homeDocument: string;
+  /** URL of the canvas page (the HTML entry that calls `startCanvas`); `/lienzo.html` by default */
+  canvasUrl?: string;
   frames: FrameDefinition[];
   /** Pages a button cannot lead to (the 404) */
   notDestinations: readonly string[];

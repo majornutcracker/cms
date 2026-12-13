@@ -8,53 +8,53 @@ import { useRef, useState, type ReactNode } from "react";
 import { cn } from "../cn.ts";
 
 /** Minimum margin with the screen's edge */
-const MARGEN = 8;
+const MARGIN = 8;
 
 export function Tip({
-  texto,
+  text,
   children,
-  derecha,
+  alignRight,
 }: {
-  texto: string;
+  text: string;
   children: ReactNode;
   /** Stuck to the right edge (the buttons at the end of the bar) */
-  derecha?: boolean;
+  alignRight?: boolean;
 }) {
   const tip = useRef<HTMLSpanElement>(null);
-  const [corrimiento, setCorrimiento] = useState(0);
+  const [offset, setOffset] = useState(0);
   // Already visible (but transparent, until the delay ends), it is measured and shifted inwards
-  const ajustar = () =>
+  const adjust = () =>
     requestAnimationFrame(() => {
       const t = tip.current;
       if (!t) return;
       const r = t.getBoundingClientRect();
       if (!r.width) return;
-      const ancho = document.documentElement.clientWidth;
-      const sobra = r.right - (ancho - MARGEN);
-      const falta = MARGEN - r.left;
-      if (sobra > 0) setCorrimiento((c) => c - sobra);
-      else if (falta > 0) setCorrimiento((c) => c + falta);
+      const width = document.documentElement.clientWidth;
+      const excess = r.right - (width - MARGIN);
+      const missing = MARGIN - r.left;
+      if (excess > 0) setOffset((c) => c - excess);
+      else if (missing > 0) setOffset((c) => c + missing);
     });
   return (
     <span
       className="group/tip relative inline-flex"
-      onMouseEnter={ajustar}
-      onFocus={ajustar}
-      onMouseLeave={() => setCorrimiento(0)}
-      onBlur={() => setCorrimiento(0)}
+      onMouseEnter={adjust}
+      onFocus={adjust}
+      onMouseLeave={() => setOffset(0)}
+      onBlur={() => setOffset(0)}
     >
       {children}
       <span
         ref={tip}
         aria-hidden
-        style={{ marginLeft: corrimiento }}
+        style={{ marginLeft: offset }}
         className={cn(
           "pointer-events-none absolute top-full z-50 mt-1.5 hidden whitespace-nowrap rounded-sm bg-panel-ink px-2 py-1 text-xs text-white opacity-0 shadow-[0_4px_12px_rgb(28_36_48/0.2)]",
           "group-hover/tip:block group-hover/tip:opacity-100 group-hover/tip:delay-300 group-has-[:focus-visible]/tip:block group-has-[:focus-visible]/tip:opacity-100",
-          derecha ? "right-0" : "left-1/2 -translate-x-1/2",
+          alignRight ? "right-0" : "left-1/2 -translate-x-1/2",
         )}
       >
-        {texto}
+        {text}
       </span>
     </span>
   );

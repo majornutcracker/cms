@@ -5,7 +5,7 @@
  */
 import { Component, useContext, type ReactNode } from "react";
 import { config } from "../config.ts";
-import type { Page as Pagina, Section as Seccion } from "../model.ts";
+import type { Page, Section } from "../model.ts";
 import {
   elementOf,
   isRemovable,
@@ -15,34 +15,34 @@ import {
 import { announce, focusField } from "./announce.ts";
 import { CanvasContext } from "./context.ts";
 
-const NOMBRE_SECCION = (tipo: string) => config().sections.names[tipo];
+const SECTION_NAME = (type: string) => config().sections.names[type];
 
-const puente = () => window.parent.editor!;
+const bridge = () => window.parent.editor!;
 
 /**
  * If a section cannot be painted (for example, with a half-filled field), a notice shows in its place
  * and the page goes on. When the section changes (undo, a fix), it tries again.
  */
-class Respaldo extends Component<
-  { seccion: unknown; nombre: string; children: ReactNode },
-  { error: boolean; seccion: unknown }
+class Fallback extends Component<
+  { section: unknown; name: string; children: ReactNode },
+  { error: boolean; section: unknown }
 > {
-  state = { error: false, seccion: this.props.seccion };
+  state = { error: false, section: this.props.section };
   static getDerivedStateFromError() {
     return { error: true };
   }
   static getDerivedStateFromProps(
-    p: { seccion: unknown },
-    s: { error: boolean; seccion: unknown },
+    p: { section: unknown },
+    s: { error: boolean; section: unknown },
   ) {
-    return p.seccion !== s.seccion
-      ? { error: false, seccion: p.seccion }
+    return p.section !== s.section
+      ? { error: false, section: p.section }
       : null;
   }
   render() {
     return this.state.error ? (
-      <div className="ed-sin-pintar" role="alert">
-        «{this.props.nombre}» no se puede mostrar así: revisa sus campos en
+      <div className="ed-render-error" role="alert">
+        «{this.props.name}» no se puede mostrar así: revisa sus campos en
         Ajustes o deshaz el último cambio.
       </div>
     ) : (
@@ -51,19 +51,19 @@ class Respaldo extends Component<
   }
 }
 
-function Insertar({
+function Insert({
   docId,
-  indice,
-  arriba,
+  index,
+  above,
 }: {
   docId: string;
-  indice: number;
-  arriba?: boolean;
+  index: number;
+  above?: boolean;
 }) {
-  const { abrirGaleria } = useContext(CanvasContext);
+  const { openGallery } = useContext(CanvasContext);
   return (
-    <div className={arriba ? "ed-insertar ed-insertar-arriba" : "ed-insertar"}>
-      <button type="button" onClick={() => abrirGaleria(docId, indice)}>
+    <div className={above ? "ed-insert ed-insert-top" : "ed-insert"}>
+      <button type="button" onClick={() => openGallery(docId, index)}>
         ⊕ Agregar sección
       </button>
     </div>
@@ -72,107 +72,107 @@ function Insertar({
 
 export function SectionWrapper({
   docId,
-  seccion,
-  indice,
+  section,
+  index,
   children,
 }: {
   docId: string;
-  seccion: Seccion;
-  indice: number;
+  section: Section;
+  index: number;
   children: ReactNode;
 }) {
-  const p = puente();
+  const p = bridge();
   const ctx = useContext(CanvasContext);
-  const sel = p.seleccion();
-  const activa =
-    !!sel && "indice" in sel && sel.docId === docId && sel.indice === indice;
-  const total = (p.documentos()[docId] as Pagina).secciones.length;
-  const borrable = isRemovable(seccion.tipo);
-  const base = `secciones.${indice}`;
-  const errores = p
-    .errores(docId)
+  const sel = p.selection();
+  const active =
+    !!sel && "index" in sel && sel.docId === docId && sel.index === index;
+  const total = (p.documents()[docId] as Page).secciones.length;
+  const removable = isRemovable(section.tipo);
+  const base = `secciones.${index}`;
+  const errors = p
+    .errors(docId)
     .filter((e) => e.ruta === base || e.ruta.startsWith(`${base}.`)).length;
-  const destino =
-    ctx.destino?.docId === docId && ctx.destino.indice === indice
-      ? ctx.destino.lado
+  const destination =
+    ctx.destination?.docId === docId && ctx.destination.index === index
+      ? ctx.destination.side
       : null;
 
-  const nombre = NOMBRE_SECCION(seccion.tipo);
+  const name = SECTION_NAME(section.tipo);
   // Optional parts the section does not have: they are added from the canvas
-  const faltan = activa
+  const missing = active
     ? optionalParts(
-        seccion.tipo,
-        variantOf(seccion),
-        p.ejemploCompleto(seccion.tipo, variantOf(seccion)),
+        section.tipo,
+        variantOf(section),
+        p.fullExample(section.tipo, variantOf(section)),
       ).filter(
-        (o) => (seccion as Record<string, unknown>)[o.campo] === undefined,
+        (o) => (section as Record<string, unknown>)[o.field] === undefined,
       )
     : [];
-  const sel$ = (i: number) => `[data-ed-seccion="${docId}|${i}"]`;
+  const sel$ = (i: number) => `[data-ed-section="${docId}|${i}"]`;
   /** Moves the section and leaves the focus where it was (the same button or the section), in its new place. */
-  const moverA = (a: number, boton?: string) => {
+  const moveTo = (a: number, button?: string) => {
     if (a < 0 || a >= total) return;
-    p.mover(docId, indice, a);
-    announce(`${nombre}: posición ${a + 1} de ${total}`);
+    p.move(docId, index, a);
+    announce(`${name}: posición ${a + 1} de ${total}`);
     focusField(
-      boton ? `${sel$(a)} > .ed-barra [aria-label="${boton}"]` : sel$(a),
+      button ? `${sel$(a)} > .ed-bar [aria-label="${button}"]` : sel$(a),
       sel$(a),
     );
   };
   /** Moves an element of a list (card, question, step…) with the keyboard. */
-  const moverItem = (item: HTMLElement, paso: number) => {
-    const [doc, lista] = (item.dataset.edLista ?? "").split("|");
-    const i = Number(item.dataset.edIndice);
-    const n = (p.valor(doc, lista) as unknown[]).length;
-    const a = i + paso;
+  const moveItem = (item: HTMLElement, step: number) => {
+    const [doc, list] = (item.dataset.edList ?? "").split("|");
+    const i = Number(item.dataset.edIndex);
+    const n = (p.value(doc, list) as unknown[]).length;
+    const a = i + step;
     if (a < 0 || a >= n) return;
-    p.moverItem(doc, lista, i, a);
+    p.moveItem(doc, list, i, a);
     announce(`Elemento movido a la posición ${a + 1} de ${n}`);
-    const s = `[data-ed-lista="${item.dataset.edLista}"][data-ed-indice="${a}"]`;
-    focusField(`${s} .ed-texto`, s);
+    const s = `[data-ed-list="${item.dataset.edList}"][data-ed-index="${a}"]`;
+    focusField(`${s} .ed-text`, s);
   };
 
-  const soltar = () => {
-    const a = ctx.arrastrando;
-    const d = ctx.destino;
-    ctx.setArrastrando(null);
-    ctx.setDestino(null);
+  const drop = () => {
+    const a = ctx.dragging;
+    const d = ctx.destination;
+    ctx.setDragging(null);
+    ctx.setDestination(null);
     if (!a || !d || a.docId !== d.docId) return;
-    let hacia = d.lado === "antes" ? d.indice : d.indice + 1;
-    if (a.indice < hacia) hacia--;
-    if (hacia !== a.indice) p.mover(docId, a.indice, hacia);
+    let toward = d.side === "before" ? d.index : d.index + 1;
+    if (a.index < toward) toward--;
+    if (toward !== a.index) p.move(docId, a.index, toward);
   };
 
-  const BARRA = (
+  const BAR = (
     <div
-      className="ed-barra"
+      className="ed-bar"
       role="toolbar"
-      aria-label={NOMBRE_SECCION(seccion.tipo)}
+      aria-label={SECTION_NAME(section.tipo)}
     >
       <span
-        className="ed-asa"
+        className="ed-handle"
         draggable
         aria-hidden
         title="Arrastrar para mover (con el teclado: Alt + ↑ ↓)"
         onDragStart={(e) => {
           e.dataTransfer.effectAllowed = "move";
-          e.dataTransfer.setData("text/plain", String(indice));
-          ctx.setArrastrando({ docId, indice });
+          e.dataTransfer.setData("text/plain", String(index));
+          ctx.setDragging({ docId, index });
         }}
         onDragEnd={() => {
-          ctx.setArrastrando(null);
-          ctx.setDestino(null);
+          ctx.setDragging(null);
+          ctx.setDestination(null);
         }}
       >
         ⠿
       </span>
-      <span className="ed-nombre">{NOMBRE_SECCION(seccion.tipo)}</span>
+      <span className="ed-name">{SECTION_NAME(section.tipo)}</span>
       <button
         type="button"
         title="Subir"
         aria-label="Subir sección"
-        disabled={indice === 0}
-        onClick={() => moverA(indice - 1, "Subir sección")}
+        disabled={index === 0}
+        onClick={() => moveTo(index - 1, "Subir sección")}
       >
         ↑
       </button>
@@ -180,35 +180,35 @@ export function SectionWrapper({
         type="button"
         title="Bajar"
         aria-label="Bajar sección"
-        disabled={indice === total - 1}
-        onClick={() => moverA(indice + 1, "Bajar sección")}
+        disabled={index === total - 1}
+        onClick={() => moveTo(index + 1, "Bajar sección")}
       >
         ↓
       </button>
       <button
         type="button"
         onClick={() => {
-          p.alternarVisible(docId, indice);
+          p.toggleVisible(docId, index);
           announce(
-            seccion.visible
-              ? `${nombre} oculta en el sitio`
-              : `${nombre} visible en el sitio`,
+            section.visible
+              ? `${name} oculta en el sitio`
+              : `${name} visible en el sitio`,
           );
         }}
       >
-        {seccion.visible ? "Ocultar" : "Mostrar"}
+        {section.visible ? "Ocultar" : "Mostrar"}
       </button>
-      {!borrable && (
+      {!removable && (
         <span
-          className="ed-fija"
+          className="ed-fixed"
           title="Es propia de esta página: se mueve y se oculta, pero no se duplica ni se borra"
         >
           Sección fija
         </span>
       )}
-      {borrable && (
+      {removable && (
         <>
-          <button type="button" onClick={() => p.duplicar(docId, indice)}>
+          <button type="button" onClick={() => p.duplicate(docId, index)}>
             Duplicar
           </button>
           <button
@@ -216,12 +216,12 @@ export function SectionWrapper({
             onClick={() => {
               if (
                 confirm(
-                  `¿Borrar la sección «${NOMBRE_SECCION(seccion.tipo)}»? Puedes deshacerlo con Ctrl + Z.`,
+                  `¿Borrar la sección «${SECTION_NAME(section.tipo)}»? Puedes deshacerlo con Ctrl + Z.`,
                 )
               ) {
-                p.borrar(docId, indice);
-                announce(`${nombre} borrada`);
-                focusField(sel$(Math.max(indice - 1, 0)));
+                p.remove(docId, index);
+                announce(`${name} borrada`);
+                focusField(sel$(Math.max(index - 1, 0)));
               }
             }}
           >
@@ -235,39 +235,37 @@ export function SectionWrapper({
   return (
     <div
       className={[
-        "ed-seccion",
-        activa && "ed-activa",
-        !seccion.visible && "ed-oculta",
-        destino && `ed-destino-${destino}`,
-        errores && "ed-con-error",
+        "ed-section",
+        active && "ed-active",
+        !section.visible && "ed-hidden",
+        destination && `ed-drop-${destination}`,
+        errors && "ed-has-error",
       ]
         .filter(Boolean)
         .join(" ")}
-      data-ed-seccion={`${docId}|${indice}`}
+      data-ed-section={`${docId}|${index}`}
       tabIndex={0}
       role="group"
-      aria-label={`${nombre}, sección ${indice + 1} de ${total}${seccion.visible ? "" : ", oculta en el sitio"}`}
+      aria-label={`${name}, sección ${index + 1} de ${total}${section.visible ? "" : ", oculta en el sitio"}`}
       aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
       onMouseDown={(ev) => {
         // A click on an element (a card, a button) chooses it: the aside shows only its fields
         const t = ev.target as HTMLElement;
-        const texto = t.closest<HTMLElement>("[data-ed-ruta]")?.dataset.edRuta;
-        const item = t.closest<HTMLElement>("[data-ed-lista]");
-        const prefijo = `${docId}|${base}.`;
-        const elemento = texto?.startsWith(prefijo)
-          ? elementOf(texto.slice(prefijo.length))
-          : item?.dataset.edLista?.startsWith(prefijo)
-            ? `${item.dataset.edLista.slice(prefijo.length)}.${item.dataset.edIndice}`
+        const text = t.closest<HTMLElement>("[data-ed-path]")?.dataset.edPath;
+        const item = t.closest<HTMLElement>("[data-ed-list]");
+        const prefix = `${docId}|${base}.`;
+        const element = text?.startsWith(prefix)
+          ? elementOf(text.slice(prefix.length))
+          : item?.dataset.edList?.startsWith(prefix)
+            ? `${item.dataset.edList.slice(prefix.length)}.${item.dataset.edIndex}`
             : null;
-        const actual =
-          activa && sel && "indice" in sel ? sel.elemento : undefined;
-        if (!activa || (elemento ?? undefined) !== actual)
-          p.seleccionar(
-            elemento ? { docId, indice, elemento } : { docId, indice },
-          );
+        const current =
+          active && sel && "index" in sel ? sel.element : undefined;
+        if (!active || (element ?? undefined) !== current)
+          p.select(element ? { docId, index, element } : { docId, index });
       }}
       onFocus={() => {
-        if (!activa) p.seleccionar({ docId, indice });
+        if (!active) p.select({ docId, index });
       }}
       onKeyDown={(e) => {
         // Alt + arrows: inside an element of a list it moves that element; otherwise, the section
@@ -276,60 +274,64 @@ export function SectionWrapper({
         if (t.isContentEditable) return;
         e.preventDefault();
         e.stopPropagation();
-        const paso = e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 1;
-        const item = t.closest<HTMLElement>("[data-ed-lista]");
-        if (item && e.currentTarget.contains(item)) moverItem(item, paso);
+        const step = e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 1;
+        const item = t.closest<HTMLElement>("[data-ed-list]");
+        if (item && e.currentTarget.contains(item)) moveItem(item, step);
         else if (e.key === "ArrowUp" || e.key === "ArrowDown")
-          moverA(indice + paso);
+          moveTo(index + step);
       }}
       onDragOver={(e) => {
-        if (!ctx.arrastrando || ctx.arrastrando.docId !== docId) return;
+        if (!ctx.dragging || ctx.dragging.docId !== docId) return;
         e.preventDefault();
         const r = e.currentTarget.getBoundingClientRect();
-        const lado = e.clientY < r.top + r.height / 2 ? "antes" : "despues";
-        if (ctx.destino?.indice !== indice || ctx.destino.lado !== lado)
-          ctx.setDestino({ docId, indice, lado });
+        const side = e.clientY < r.top + r.height / 2 ? "before" : "after";
+        if (ctx.destination?.index !== index || ctx.destination.side !== side)
+          ctx.setDestination({ docId, index, side });
       }}
       onDrop={(e) => {
         e.preventDefault();
-        soltar();
+        drop();
       }}
     >
-      {indice === 0 && <Insertar docId={docId} indice={0} arriba />}
+      {index === 0 && <Insert docId={docId} index={0} above />}
       {/* The bar goes before the content: Tab reaches it on entering the section */}
-      {BARRA}
-      <Respaldo seccion={seccion} nombre={nombre}>
+      {BAR}
+      <Fallback section={section} name={name}>
         {children}
-      </Respaldo>
-      {activa && faltan.length > 0 && (
-        <div className="ed-partes">
-          {faltan.map((o) => (
+      </Fallback>
+      {active && missing.length > 0 && (
+        <div className="ed-parts">
+          {missing.map((o) => (
             <button
-              key={o.campo}
+              key={o.field}
               type="button"
               onClick={() => {
-                p.fijar(docId, `${base}.${o.campo}`, structuredClone(o.valor));
-                announce(`${o.nombre} agregado`);
+                p.setValue(
+                  docId,
+                  `${base}.${o.field}`,
+                  structuredClone(o.value),
+                );
+                announce(`${o.name} agregado`);
               }}
             >
-              ＋ Agregar {o.nombre.toLowerCase()}
+              ＋ Agregar {o.name.toLowerCase()}
             </button>
           ))}
         </div>
       )}
-      {errores > 0 && (
-        <span className="ed-errores">
-          {errores === 1
+      {errors > 0 && (
+        <span className="ed-errors">
+          {errors === 1
             ? "1 campo por corregir"
-            : `${errores} campos por corregir`}
+            : `${errors} campos por corregir`}
         </span>
       )}
-      {!seccion.visible && (
-        <div className="ed-velo" aria-hidden>
+      {!section.visible && (
+        <div className="ed-veil" aria-hidden>
           <span>Oculta en el sitio</span>
         </div>
       )}
-      <Insertar docId={docId} indice={indice + 1} />
+      <Insert docId={docId} index={index + 1} />
     </div>
   );
 }

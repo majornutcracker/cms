@@ -55,16 +55,16 @@ async function sides(store: Store): Promise<Sides> {
 
 /** What is published and the draft, with the data of their images (to edit them). */
 async function read(store: Store) {
-  const { publicada, edicion } = await sides(store);
+  const { publicada: published, edicion: draft } = await sides(store);
   const ids = [
     ...new Set(
-      [publicada, edicion].flatMap((s) => (s ? imageIds(s.promocion) : [])),
+      [published, draft].flatMap((s) => (s ? imageIds(s.promocion) : [])),
     ),
   ];
   const images = ids.length ? await store.images.getMany(ids) : [];
   return {
-    publicada,
-    edicion,
+    publicada: published,
+    edicion: draft,
     imagenes: Object.fromEntries(
       images.map((r) => [r.id, { tipo: r.type, datos: r.data }]),
     ),
@@ -108,8 +108,11 @@ function conflict(request: Request, current: Sides, replaces: SideName[]) {
 
 export function promotionHandlers(config: CmsConfig) {
   const messages = { ...SPANISH_SERVER_MESSAGES, ...config.messages };
-  const invalid = (ruta: string, mensaje: string) =>
-    json(400, { error: "invalid", errores: [{ ruta, mensaje }] });
+  const invalid = (path: string, message: string) =>
+    json(400, {
+      error: "invalid",
+      errores: [{ ruta: path, mensaje: message }],
+    });
 
   /** GET /api/promocion · What is published and the draft, with their images. */
   const get: Handler = async (_request, { store }) => {
@@ -250,12 +253,12 @@ export function promotionHandlers(config: CmsConfig) {
     if (other) return other;
     if (!before.publicada) return json(200, await read(store));
     const now = new Date().toISOString();
-    const { promocion } = before.publicada;
+    const { promocion: promotion } = before.publicada;
     await store.promotion.write({
       addImages: [],
       published: null,
-      draft: toDraft ? draftRow(promocion, now, user) : undefined,
-      keepImages: keepImages([toDraft ? promocion : before.edicion?.promocion]),
+      draft: toDraft ? draftRow(promotion, now, user) : undefined,
+      keepImages: keepImages([toDraft ? promotion : before.edicion?.promocion]),
       log: {
         at: now,
         by: user,

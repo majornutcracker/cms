@@ -7,32 +7,32 @@ import { cn } from "../cn.ts";
 import { config } from "../config.ts";
 
 export function PhotoPicker({
-  etiqueta,
-  valor,
-  tipo,
-  cambiar,
+  label,
+  value,
+  type,
+  change,
 }: {
-  etiqueta: string;
-  valor: string;
+  label: string;
+  value: string;
   /** Type of the section */
-  tipo: string;
-  cambiar: (clave: string) => void;
+  type: string;
+  change: (key: string) => void;
 }) {
   const id = useId();
   const { keys, fits, src } = config().photos;
-  const opciones = keys.filter((c) => c === valor || fits(tipo, c));
+  const options = keys.filter((c) => c === value || fits(type, c));
   return (
     <div role="radiogroup" aria-labelledby={id}>
       <p id={id} className="mb-1 text-sm font-medium">
-        {etiqueta}
+        {label}
       </p>
       <div className="grid grid-cols-3 gap-2">
-        {opciones.map((c) => (
+        {options.map((c) => (
           <label
             key={c}
             className={cn(
               "relative cursor-pointer overflow-hidden rounded-md border-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-panel-highlight",
-              c === valor
+              c === value
                 ? "border-panel-ink"
                 : "border-transparent hover:border-panel-line",
             )}
@@ -42,8 +42,8 @@ export function PhotoPicker({
               type="radio"
               name={id}
               className="sr-only"
-              checked={c === valor}
-              onChange={() => cambiar(c)}
+              checked={c === value}
+              onChange={() => change(c)}
             />
             <img
               src={src(c)}

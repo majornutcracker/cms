@@ -3,12 +3,12 @@ import { deleteDraft, saveDraft, idFromKey, readDraft } from "./drafts.ts";
 import "./fixtures/config.ts";
 
 /** localStorage de prueba (vitest corre en Node) */
-function almacen(lleno = false) {
+function fakeStorage(full = false) {
   const m = new Map<string, string>();
   return {
     getItem: (k: string) => m.get(k) ?? null,
     setItem: (k: string, v: string) => {
-      if (lleno) throw new Error("QuotaExceededError");
+      if (full) throw new Error("QuotaExceededError");
       m.set(k, v);
     },
     removeItem: (k: string) => void m.delete(k),
@@ -21,31 +21,31 @@ const b = {
   editadoEn: "2026-11-27T12:00:00Z",
 };
 
-describe("borradores en el navegador", () => {
+describe("drafts in the browser", () => {
   beforeEach(() => {
-    Object.assign(globalThis, { localStorage: almacen() });
+    Object.assign(globalThis, { localStorage: fakeStorage() });
   });
   afterEach(() => {
     Reflect.deleteProperty(globalThis, "localStorage");
   });
 
-  it("guarda, lee y borra un borrador por documento", () => {
+  it("saves, reads and deletes one draft per document", () => {
     expect(saveDraft("home", b)).toBe(true);
     expect(readDraft("home")).toEqual(b);
     expect(readDraft("about")).toBeNull();
     deleteDraft("home");
     expect(readDraft("home")).toBeNull();
   });
-  it("si el navegador no deja guardar, lo dice sin romper", () => {
-    Object.assign(globalThis, { localStorage: almacen(true) });
+  it("if the browser does not allow saving, it says so without breaking", () => {
+    Object.assign(globalThis, { localStorage: fakeStorage(true) });
     expect(saveDraft("home", b)).toBe(false);
   });
-  it("sin localStorage (modo privado estricto) no falla", () => {
+  it("without localStorage (strict private mode) it does not fail", () => {
     Reflect.deleteProperty(globalThis, "localStorage");
     expect(readDraft("x")).toBeNull();
     expect(() => deleteDraft("x")).not.toThrow();
   });
-  it("reconoce las claves de borradores (evento storage)", () => {
+  it("recognizes the drafts' keys (storage event)", () => {
     expect(idFromKey("demo-cms:borrador:home")).toBe("home");
     expect(idFromKey("otra-cosa")).toBeNull();
     expect(idFromKey(null)).toBeNull();

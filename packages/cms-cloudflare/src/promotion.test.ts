@@ -61,9 +61,9 @@ const remove = async (path = "", stamp?: string) =>
   });
 
 const send = async (
-  accion: string,
-  elementos: unknown[],
-  activa?: boolean,
+  action: string,
+  elements: unknown[],
+  active?: boolean,
   stamp?: string,
 ) =>
   call(cms.promotion.save, "", {
@@ -73,12 +73,12 @@ const send = async (
       "X-Sello": stamp ?? (await currentStamp()),
     },
     body: JSON.stringify({
-      accion,
+      accion: action,
       promocion: {
-        activa: activa ?? accion !== "guardar",
+        activa: active ?? action !== "guardar",
         indicador: "debajo",
         automatico: true,
-        elementos,
+        elementos: elements,
       },
     }),
   });
@@ -90,7 +90,11 @@ const png = btoa(
 const image = { tipo: "imagen", alt: "Flyer", ancho: 10, alto: 10 };
 const newImage = { ...image, datos: png, formato: "image/png" };
 const byId = (id: string) => ({ ...image, id });
-const text = (titulo: string) => ({ tipo: "texto", titulo, cuerpo: "Texto" });
+const text = (title: string) => ({
+  tipo: "texto",
+  titulo: title,
+  cuerpo: "Texto",
+});
 const idsOf = (l: State["edicion"]) => l!.promocion.elementos.map((e) => e.id);
 const storedImages = () =>
   database.sqlite.prepare("SELECT id FROM cms_imagen").all().length;
@@ -202,8 +206,8 @@ describe("promotion: two people at once, and log", () => {
     const stamp = await currentStamp();
     await wait();
     await send("guardar", [text("Borrador de otra persona")]);
-    const status = async (accion: string) =>
-      (await send(accion, [text("Dos")], undefined, stamp)).status;
+    const status = async (action: string) =>
+      (await send(action, [text("Dos")], undefined, stamp)).status;
     expect(await status("publicar")).toBe(409);
     expect((await remove("?pasar=1", stamp)).status).toBe(409);
     expect(await status("corregir")).toBe(200);
@@ -240,13 +244,13 @@ describe("promotion: two people at once, and log", () => {
 });
 
 describe("promotions from before (one row for saved and published)", () => {
-  const old = (activa: boolean) => {
+  const old = (active: boolean) => {
     for (const sql of TABLES) database.sqlite.exec(sql);
     database.sqlite
       .prepare("INSERT INTO cms_promocion VALUES (1, ?, 's', 'fecha', 'ana')")
       .run(
         JSON.stringify({
-          activa,
+          activa: active,
           indicador: "flotante",
           automatico: false,
           elementos: [text("Viejo")],

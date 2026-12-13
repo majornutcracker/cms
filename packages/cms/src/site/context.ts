@@ -74,7 +74,7 @@ export function useWidget() {
   return (path: string, type: string, doc?: string) => {
     const docId = doc ?? base?.docId;
     return editing && docId
-      ? { "data-ed-widget": `${docId}|${path}`, "data-ed-tipo": type }
+      ? { "data-ed-widget": `${docId}|${path}`, "data-ed-type": type }
       : {};
   };
 }
@@ -89,8 +89,8 @@ export function useItems() {
   return (list: string, index: number) =>
     editing && base
       ? {
-          "data-ed-lista": `${base.docId}|${joinPath(base.base, list)}`,
-          "data-ed-indice": index,
+          "data-ed-list": `${base.docId}|${joinPath(base.base, list)}`,
+          "data-ed-index": index,
         }
       : {};
 }

@@ -20,27 +20,27 @@ import {
 } from "./guide.ts";
 
 /** The site's guide (`modules.tutorial` of the configuration), ready to show: see setTutorial */
-let GUIA: Guide;
-let TEMAS: Topic[];
-let NOMBRE_CATEGORIA: Record<string, string>;
+let GUIDE: Guide;
+let TOPICS: Topic[];
+let CATEGORY_NAME: Record<string, string>;
 let VIDEOS: Record<string, string>;
-let PORTADAS: Record<string, string>;
-let DESTACADOS: TutorialContent["highlights"];
-let SUGERENCIAS: TutorialContent["suggestions"];
-let MARCA: EditorConfig["brand"];
+let COVERS: Record<string, string>;
+let HIGHLIGHTED: TutorialContent["highlights"];
+let SUGGESTIONS: TutorialContent["suggestions"];
+let BRAND: EditorConfig["brand"];
 
 /** Prepares the guide (and the brand, for the bar and the title) before showing the page. */
-export function setTutorial(c: TutorialContent, marca: EditorConfig["brand"]) {
-  MARCA = marca;
-  GUIA = parseGuide(c.guide);
-  TEMAS = GUIA.categorias.flatMap((x) => x.temas);
-  NOMBRE_CATEGORIA = Object.fromEntries(
-    GUIA.categorias.map((x) => [x.id, x.titulo]),
+export function setTutorial(c: TutorialContent, brand: EditorConfig["brand"]) {
+  BRAND = brand;
+  GUIDE = parseGuide(c.guide);
+  TOPICS = GUIDE.categories.flatMap((x) => x.topics);
+  CATEGORY_NAME = Object.fromEntries(
+    GUIDE.categories.map((x) => [x.id, x.title]),
   );
   VIDEOS = c.videos;
-  PORTADAS = c.posters;
-  DESTACADOS = c.highlights;
-  SUGERENCIAS = c.suggestions;
+  COVERS = c.posters;
+  HIGHLIGHTED = c.highlights;
+  SUGGESTIONS = c.suggestions;
 }
 
 /**
@@ -48,55 +48,55 @@ export function setTutorial(c: TutorialContent, marca: EditorConfig["brand"]) {
  * plays while visible and pauses when leaving. With «reduce motion», or if the person paused it, it
  * waits for them to play it.
  */
-function Video({ id, titulo }: { id: string; titulo: string }) {
+function Video({ id, title }: { id: string; title: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
-    const quieto = matchMedia("(prefers-reduced-motion: reduce)");
-    let pausadoPorLaPersona = false;
-    let pausaNuestra = false;
-    const cargar = () => {
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+    let pausedByUser = false;
+    let ourPause = false;
+    const load = () => {
       if (v.getAttribute("src")) return;
-      if (PORTADAS[id]) v.poster = PORTADAS[id];
+      if (COVERS[id]) v.poster = COVERS[id];
       v.src = VIDEOS[id];
     };
-    const alPausar = () => {
-      if (!pausaNuestra) pausadoPorLaPersona = true;
-      pausaNuestra = false;
+    const onPause = () => {
+      if (!ourPause) pausedByUser = true;
+      ourPause = false;
     };
-    const alReproducir = () => {
-      pausadoPorLaPersona = false;
+    const onPlay = () => {
+      pausedByUser = false;
     };
-    v.addEventListener("pause", alPausar);
-    v.addEventListener("play", alReproducir);
-    const cerca = new IntersectionObserver(
+    v.addEventListener("pause", onPause);
+    v.addEventListener("play", onPlay);
+    const near = new IntersectionObserver(
       ([e]) => {
         if (!e.isIntersecting) return;
-        cargar();
-        cerca.disconnect();
+        load();
+        near.disconnect();
       },
       { rootMargin: "800px 0px" },
     );
-    const aLaVista = new IntersectionObserver(
+    const inView = new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting) {
-          cargar();
-          if (!quieto.matches && !pausadoPorLaPersona) v.play().catch(() => {});
+          load();
+          if (!still.matches && !pausedByUser) v.play().catch(() => {});
         } else if (!v.paused) {
-          pausaNuestra = true;
+          ourPause = true;
           v.pause();
         }
       },
       { threshold: 0.5 },
     );
-    cerca.observe(v);
-    aLaVista.observe(v);
+    near.observe(v);
+    inView.observe(v);
     return () => {
-      cerca.disconnect();
-      aLaVista.disconnect();
-      v.removeEventListener("pause", alPausar);
-      v.removeEventListener("play", alReproducir);
+      near.disconnect();
+      inView.disconnect();
+      v.removeEventListener("pause", onPause);
+      v.removeEventListener("play", onPlay);
     };
   }, [id]);
   return (
@@ -107,35 +107,35 @@ function Video({ id, titulo }: { id: string; titulo: string }) {
       playsInline
       controls
       preload="none"
-      aria-label={`Video sin sonido: ${titulo}`}
+      aria-label={`Video sin sonido: ${title}`}
       className="mt-3 aspect-[3/2] w-full rounded-lg border border-panel-line bg-panel-sheet object-contain print:hidden"
     />
   );
 }
 
 /** The highlighter's stroke: the lower half of the line, like underlining in a notebook */
-const RESALTADO =
+const HIGHLIGHT =
   "rounded-[2px] bg-[linear-gradient(transparent_42%,var(--color-panel-highlight)_42%)] text-inherit";
 
-function Resaltado({ texto, palabras }: { texto: string; palabras: string[] }) {
-  return highlight(texto, palabras).map((t, i) =>
-    t.marca ? (
-      <mark key={i} className={RESALTADO}>
-        {t.texto}
+function Highlight({ text, words }: { text: string; words: string[] }) {
+  return highlight(text, words).map((t, i) =>
+    t.marked ? (
+      <mark key={i} className={HIGHLIGHT}>
+        {t.text}
       </mark>
     ) : (
-      t.texto
+      t.text
     ),
   );
 }
 
-function EnLinea({ partes }: { partes: Inline[] }) {
-  return partes.map((p, i) => {
-    switch (p.tipo) {
+function InlineParts({ parts }: { parts: Inline[] }) {
+  return parts.map((p, i) => {
+    switch (p.type) {
       case "negrita":
         return (
           <strong key={i} className="font-semibold text-panel-ink">
-            {p.texto}
+            {p.text}
           </strong>
         );
       case "boton":
@@ -145,7 +145,7 @@ function EnLinea({ partes }: { partes: Inline[] }) {
             key={i}
             className="whitespace-nowrap rounded-[5px] border border-panel-line bg-white px-1.5 py-px text-[0.875em] font-medium text-panel-ink shadow-[0_1px_0_var(--color-panel-line)]"
           >
-            {p.texto}
+            {p.text}
           </span>
         );
       case "tecla":
@@ -154,7 +154,7 @@ function EnLinea({ partes }: { partes: Inline[] }) {
             key={i}
             className="whitespace-nowrap rounded-[5px] border border-b-2 border-panel-line bg-panel-sheet px-1.5 font-panel text-[0.85em] font-medium text-panel-ink"
           >
-            {p.texto}
+            {p.text}
           </kbd>
         );
       case "codigo":
@@ -163,46 +163,46 @@ function EnLinea({ partes }: { partes: Inline[] }) {
             key={i}
             className="whitespace-pre-wrap rounded-[5px] bg-panel-sheet px-1.5 py-px font-mono text-[0.85em] text-panel-ink"
           >
-            {p.texto}
+            {p.text}
           </code>
         );
       case "enlace": {
-        const externo = /^https?:/.test(p.destino);
+        const external = /^https?:/.test(p.destination);
         return (
           <a
             key={i}
-            href={p.destino}
-            {...(externo ? { target: "_blank", rel: "noreferrer" } : {})}
+            href={p.destination}
+            {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
             className="font-medium text-panel-ink underline decoration-panel-highlight decoration-2 underline-offset-3 hover:decoration-panel-ink"
           >
-            {p.texto}
+            {p.text}
           </a>
         );
       }
       default:
-        return p.texto;
+        return p.text;
     }
   });
 }
 
-function Bloques({ bloques }: { bloques: Block[] }) {
-  return bloques.map((b, i) => {
-    if (b.tipo === "parrafo")
+function Blocks({ blocks }: { blocks: Block[] }) {
+  return blocks.map((b, i) => {
+    if (b.type === "parrafo")
       return (
         <p key={i} className="mt-3 first:mt-0">
-          <EnLinea partes={b.partes} />
+          <InlineParts parts={b.parts} />
         </p>
       );
-    if (b.tipo === "nota")
+    if (b.type === "nota")
       return (
         <p
           key={i}
           className="mt-4 rounded-r-md border-l-4 border-panel-highlight bg-panel-sheet px-4 py-3"
         >
-          <EnLinea partes={b.partes} />
+          <InlineParts parts={b.parts} />
         </p>
       );
-    if (b.tipo === "lista")
+    if (b.type === "lista")
       return (
         <ul
           key={i}
@@ -210,12 +210,12 @@ function Bloques({ bloques }: { bloques: Block[] }) {
         >
           {b.items.map((it, j) => (
             <li key={j} className="pl-1">
-              <EnLinea partes={it} />
+              <InlineParts parts={it} />
             </li>
           ))}
         </ul>
       );
-    if ("partes" in b) return null;
+    if ("parts" in b) return null;
     // Steps: a sequence, with its number
     return (
       <ol key={i} className="mt-3 space-y-2">
@@ -229,7 +229,7 @@ function Bloques({ bloques }: { bloques: Block[] }) {
             </span>
             <span className="min-w-0">
               <span className="sr-only">{j + 1}. </span>
-              <EnLinea partes={it} />
+              <InlineParts parts={it} />
             </span>
           </li>
         ))}
@@ -239,63 +239,63 @@ function Bloques({ bloques }: { bloques: Block[] }) {
 }
 
 /** Keyword: a click searches it. */
-function Clave({
-  texto,
-  buscarla,
-  palabras = [],
+function Key({
+  text,
+  searchFor,
+  words = [],
 }: {
-  texto: string;
-  buscarla: (t: string) => void;
-  palabras?: string[];
+  text: string;
+  searchFor: (t: string) => void;
+  words?: string[];
 }) {
   return (
     <button
       type="button"
-      onClick={() => buscarla(texto)}
-      aria-label={`Buscar «${texto}»`}
+      onClick={() => searchFor(text)}
+      aria-label={`Buscar «${text}»`}
       className="rounded-full border border-panel-line px-2.5 py-0.5 text-xs text-panel-gray hover:border-panel-gray hover:text-panel-ink print:hidden"
     >
-      <Resaltado texto={texto} palabras={palabras} />
+      <Highlight text={text} words={words} />
     </button>
   );
 }
 
-function Indice({
-  activo,
-  ir,
+function Index({
+  active,
+  go,
   className,
 }: {
-  activo: string | null;
-  ir: (id: string) => void;
+  active: string | null;
+  go: (id: string) => void;
   className?: string;
 }) {
   return (
     <nav aria-label="Temas de la guía" className={className}>
       <ul className="space-y-5">
-        {GUIA.categorias.map((c) => (
+        {GUIDE.categories.map((c) => (
           <li key={c.id}>
             <a
               href={`#${c.id}`}
-              onClick={() => ir(c.id)}
+              onClick={() => go(c.id)}
               className="text-sm font-semibold text-panel-ink hover:underline"
             >
-              {c.titulo}
+              {c.title}
             </a>
             <ul className="mt-1.5 space-y-px border-l border-panel-line">
-              {c.temas.map((t) => (
+              {c.topics.map((t) => (
                 <li key={t.id}>
                   <a
                     href={`#${t.id}`}
-                    onClick={() => ir(t.id)}
-                    aria-current={activo === t.id ? "location" : undefined}
+                    onClick={() => go(t.id)}
+                    aria-current={active === t.id ? "location" : undefined}
                     className={cn(
                       "-ml-px block border-l-[3px] py-1 pr-2 pl-3 text-[0.8125rem] leading-snug",
-                      activo === t.id
+                      active === t.id
                         ? "border-panel-highlight font-medium text-panel-ink"
                         : "border-transparent text-panel-gray hover:text-panel-ink",
                     )}
                   >
-                    {t.titulo}
+                    {t.title}
                   </a>
                 </li>
               ))}
@@ -308,64 +308,64 @@ function Indice({
 }
 
 export function Tutorial() {
-  const { Logo } = MARCA;
-  const [consulta, setConsulta] = useState("");
-  const [activo, setActivo] = useState<string | null>(null);
-  const [destello, setDestello] = useState<string | null>(null);
-  const campo = useRef<HTMLInputElement>(null);
-  const palabras = useMemo(() => searchWords(consulta), [consulta]);
-  const resultados = useMemo(() => search(GUIA, consulta), [consulta]);
-  const buscando = palabras.length > 0;
+  const { Logo } = BRAND;
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState<string | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const words = useMemo(() => searchWords(query), [query]);
+  const results = useMemo(() => search(GUIDE, query), [query]);
+  const searching = words.length > 0;
 
   useEffect(() => {
-    document.title = `Guía del panel · ${MARCA.name}`;
+    document.title = `Guía del panel · ${BRAND.name}`;
   }, []);
 
   // «/» goes to the search box from anywhere on the page
   useEffect(() => {
-    const tecla = (ev: KeyboardEvent) => {
+    const key = (ev: KeyboardEvent) => {
       const t = ev.target as HTMLElement;
       if (ev.key !== "/" || /INPUT|TEXTAREA/.test(t.tagName)) return;
       ev.preventDefault();
-      campo.current?.focus();
+      field.current?.focus();
     };
-    addEventListener("keydown", tecla);
-    return () => removeEventListener("keydown", tecla);
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
   }, []);
 
   // The topic on screen (the last one starting in the top third) is marked in the index
   useEffect(() => {
-    if (buscando) return;
-    let cuadro = 0;
-    const revisar = () => {
-      cancelAnimationFrame(cuadro);
-      cuadro = requestAnimationFrame(() => {
-        const limite = innerHeight * 0.33;
-        let actual: string | null = null;
-        for (const t of TEMAS) {
+    if (searching) return;
+    let frameId = 0;
+    const review = () => {
+      cancelAnimationFrame(frameId);
+      frameId = requestAnimationFrame(() => {
+        const limit = innerHeight * 0.33;
+        let current: string | null = null;
+        for (const t of TOPICS) {
           const el = document.getElementById(t.id);
-          if (el && el.getBoundingClientRect().top <= limite) actual = t.id;
+          if (el && el.getBoundingClientRect().top <= limit) current = t.id;
         }
         // At the end of the page, the last topic (it does not reach the top third)
-        const alFinal =
+        const atEnd =
           scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
-        setActivo(alFinal ? TEMAS.at(-1)!.id : actual);
+        setActive(atEnd ? TOPICS.at(-1)!.id : current);
       });
     };
-    revisar();
-    addEventListener("scroll", revisar, { passive: true });
-    addEventListener("resize", revisar);
+    review();
+    addEventListener("scroll", review, { passive: true });
+    addEventListener("resize", review);
     return () => {
-      cancelAnimationFrame(cuadro);
-      removeEventListener("scroll", revisar);
-      removeEventListener("resize", revisar);
+      cancelAnimationFrame(frameId);
+      removeEventListener("scroll", review);
+      removeEventListener("resize", review);
     };
-  }, [buscando]);
+  }, [searching]);
 
   /** Goes to a topic (or category): stops searching, scrolls to it and marks it for a moment. */
-  const ir = (id: string) => {
-    setConsulta("");
-    setDestello(id);
+  const go = (id: string) => {
+    setQuery("");
+    setFlash(id);
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         const el = document.getElementById(id);
@@ -378,30 +378,30 @@ export function Tutorial() {
 
   // On opening with a topic in the address (#publicar-una-pagina), or if it changes later
   useEffect(() => {
-    const alHash = () => {
+    const onHashChange = () => {
       const id = decodeURIComponent(location.hash.slice(1));
-      if (id && document.getElementById(id)) ir(id);
+      if (id && document.getElementById(id)) go(id);
     };
-    alHash();
-    addEventListener("hashchange", alHash);
-    return () => removeEventListener("hashchange", alHash);
+    onHashChange();
+    addEventListener("hashchange", onHashChange);
+    return () => removeEventListener("hashchange", onHashChange);
   }, []);
 
   useEffect(() => {
-    if (!destello) return;
-    const t = setTimeout(() => setDestello(null), 1600);
+    if (!flash) return;
+    const t = setTimeout(() => setFlash(null), 1600);
     return () => clearTimeout(t);
-  }, [destello]);
+  }, [flash]);
 
-  const buscarla = (texto: string) => {
-    setConsulta(texto);
-    campo.current?.focus();
+  const searchFor = (text: string) => {
+    setQuery(text);
+    field.current?.focus();
   };
 
-  const sugerencias: ReactNode = (
+  const suggestions: ReactNode = (
     <span className="inline-flex flex-wrap gap-1.5 align-middle">
-      {SUGERENCIAS.map((s) => (
-        <Clave key={s} texto={s} buscarla={buscarla} />
+      {SUGGESTIONS.map((s) => (
+        <Key key={s} text={s} searchFor={searchFor} />
       ))}
     </span>
   );
@@ -428,9 +428,9 @@ export function Tutorial() {
 
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-6 sm:py-10 lg:grid-cols-[15rem_minmax(0,46rem)] lg:justify-center print:block print:p-0">
         <aside className="hidden lg:block print:hidden">
-          <Indice
-            activo={buscando ? null : activo}
-            ir={ir}
+          <Index
+            active={searching ? null : active}
+            go={go}
             className="sticky top-6 max-h-[calc(100dvh-3rem)] overflow-y-auto pb-6"
           />
         </aside>
@@ -438,10 +438,10 @@ export function Tutorial() {
         <main className="min-w-0 rounded-xl border border-panel-line bg-white shadow-[0_1px_2px_rgb(28_36_48/0.06)] print:border-0 print:shadow-none">
           <div className="px-5 pt-8 sm:px-10 sm:pt-10">
             <h1 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.01em] sm:text-[2rem]">
-              {GUIA.titulo}
+              {GUIDE.title}
             </h1>
             <div className="mt-3 max-w-[62ch] text-[0.9375rem] leading-relaxed text-panel-gray">
-              <Bloques bloques={GUIA.intro} />
+              <Blocks blocks={GUIDE.intro} />
             </div>
           </div>
 
@@ -459,15 +459,14 @@ export function Tutorial() {
                 className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-panel-gray"
               />
               <input
-                ref={campo}
+                ref={field}
                 id="buscar-guia"
                 type="search"
-                value={consulta}
-                onChange={(ev) => setConsulta(ev.target.value)}
+                value={query}
+                onChange={(ev) => setQuery(ev.target.value)}
                 onKeyDown={(ev) => {
-                  if (ev.key === "Escape") setConsulta("");
-                  if (ev.key === "Enter" && resultados[0])
-                    ir(resultados[0].tema.id);
+                  if (ev.key === "Escape") setQuery("");
+                  if (ev.key === "Enter" && results[0]) go(results[0].topic.id);
                 }}
                 placeholder="¿Qué quieres hacer? Por ejemplo: publicar, poner un aviso"
                 autoComplete="off"
@@ -475,12 +474,12 @@ export function Tutorial() {
                 className="h-12 w-full rounded-lg border border-panel-line bg-panel-sheet/60 pr-20 pl-11 text-base placeholder:text-panel-gray focus:border-panel-ink focus:bg-white [&::-webkit-search-cancel-button]:hidden"
               />
               <span className="absolute top-1/2 right-3 flex -translate-y-1/2 items-center gap-1">
-                {consulta ? (
+                {query ? (
                   <button
                     type="button"
                     onClick={() => {
-                      setConsulta("");
-                      campo.current?.focus();
+                      setQuery("");
+                      field.current?.focus();
                     }}
                     aria-label="Borrar la búsqueda"
                     className="grid size-8 place-items-center rounded-md text-panel-gray hover:bg-panel-sheet hover:text-panel-ink"
@@ -503,7 +502,7 @@ export function Tutorial() {
             </p>
           </div>
 
-          {buscando ? (
+          {searching ? (
             <section
               aria-labelledby="resultados"
               className="px-5 py-6 sm:px-10"
@@ -513,36 +512,36 @@ export function Tutorial() {
                 aria-live="polite"
                 className="text-sm text-panel-gray"
               >
-                {resultados.length === 0
-                  ? `Ningún tema habla de «${consulta.trim()}».`
-                  : resultados.length === 1
-                    ? `1 tema para «${consulta.trim()}»`
-                    : `${resultados.length} temas para «${consulta.trim()}»`}
+                {results.length === 0
+                  ? `Ningún tema habla de «${query.trim()}».`
+                  : results.length === 1
+                    ? `1 tema para «${query.trim()}»`
+                    : `${results.length} temas para «${query.trim()}»`}
               </h2>
-              {resultados.length === 0 ? (
+              {results.length === 0 ? (
                 <p className="mt-4 text-[0.9375rem] leading-relaxed">
-                  Prueba con otra palabra, por ejemplo {sugerencias}
+                  Prueba con otra palabra, por ejemplo {suggestions}
                 </p>
               ) : (
                 <ul className="mt-3 divide-y divide-panel-line">
-                  {resultados.map(({ tema, trozo }) => (
-                    <li key={tema.id}>
+                  {results.map(({ topic, excerpt }) => (
+                    <li key={topic.id}>
                       <a
-                        href={`#${tema.id}`}
+                        href={`#${topic.id}`}
                         onClick={(ev) => {
                           ev.preventDefault();
-                          ir(tema.id);
+                          go(topic.id);
                         }}
                         className="-mx-3 block rounded-md px-3 py-4 hover:bg-panel-sheet"
                       >
                         <span className="text-xs text-panel-gray">
-                          {NOMBRE_CATEGORIA[tema.categoria]}
+                          {CATEGORY_NAME[topic.category]}
                         </span>
                         <span className="mt-0.5 block text-base font-semibold">
-                          <Resaltado texto={tema.titulo} palabras={palabras} />
+                          <Highlight text={topic.title} words={words} />
                         </span>
                         <span className="mt-1 block text-sm leading-relaxed text-panel-gray">
-                          <Resaltado texto={trozo} palabras={palabras} />
+                          <Highlight text={excerpt} words={words} />
                         </span>
                       </a>
                     </li>
@@ -560,23 +559,23 @@ export function Tutorial() {
                   Empieza por aquí
                 </h2>
                 <ul className="mt-2 grid gap-x-6 sm:grid-cols-2">
-                  {DESTACADOS.map((d) => (
+                  {HIGHLIGHTED.map((d) => (
                     <li key={d.id} className="border-b border-panel-line">
                       <a
                         href={`#${d.id}`}
                         onClick={(ev) => {
                           ev.preventDefault();
-                          ir(d.id);
+                          go(d.id);
                         }}
                         className="-mx-2 block rounded-md px-2 py-2.5 text-[0.9375rem] font-medium hover:bg-panel-sheet"
                       >
-                        {d.texto}
+                        {d.text}
                       </a>
                     </li>
                   ))}
                 </ul>
                 <p className="mt-4 text-sm text-panel-gray">
-                  O busca una palabra: {sugerencias}
+                  O busca una palabra: {suggestions}
                 </p>
                 <button
                   type="button"
@@ -590,11 +589,11 @@ export function Tutorial() {
                   <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">
                     Todos los temas
                   </summary>
-                  <Indice activo={activo} ir={ir} className="px-4 pb-4" />
+                  <Index active={active} go={go} className="px-4 pb-4" />
                 </details>
               </section>
 
-              {GUIA.categorias.map((c) => (
+              {GUIDE.categories.map((c) => (
                 <section
                   key={c.id}
                   id={c.id}
@@ -606,9 +605,9 @@ export function Tutorial() {
                     id={`t-${c.id}`}
                     className="border-b-2 border-panel-ink pb-2 text-xl font-semibold"
                   >
-                    {c.titulo}
+                    {c.title}
                   </h2>
-                  {c.temas.map((t) => (
+                  {c.topics.map((t) => (
                     <article
                       key={t.id}
                       id={t.id}
@@ -616,7 +615,7 @@ export function Tutorial() {
                       aria-labelledby={`t-${t.id}`}
                       className={cn(
                         "-mx-3 mt-6 scroll-mt-28 rounded-lg px-3 py-3 outline-none transition-colors duration-700 motion-reduce:transition-none print:break-inside-avoid",
-                        destello === t.id && "bg-panel-highlight/25",
+                        flash === t.id && "bg-panel-highlight/25",
                       )}
                     >
                       <h3
@@ -624,18 +623,18 @@ export function Tutorial() {
                         className="text-[1.0625rem] leading-snug font-semibold"
                       >
                         <a href={`#${t.id}`} className="hover:underline">
-                          {t.titulo}
+                          {t.title}
                         </a>
                       </h3>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         <span className="sr-only">Palabras clave:</span>
-                        {t.claves.map((k) => (
-                          <Clave key={k} texto={k} buscarla={buscarla} />
+                        {t.keys.map((k) => (
+                          <Key key={k} text={k} searchFor={searchFor} />
                         ))}
                       </div>
-                      {VIDEOS[t.id] && <Video id={t.id} titulo={t.titulo} />}
+                      {VIDEOS[t.id] && <Video id={t.id} title={t.title} />}
                       <div className="mt-3 max-w-[66ch] text-[0.9375rem] leading-relaxed text-panel-ink/90">
-                        <Bloques bloques={t.bloques} />
+                        <Blocks blocks={t.blocks} />
                       </div>
                     </article>
                   ))}

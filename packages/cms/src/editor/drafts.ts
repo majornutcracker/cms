@@ -6,7 +6,7 @@
 import { config } from "./config.ts";
 
 /** Key of the drafts: the site's prefix and `borrador:` (stored data: it does not change). */
-const PREFIJO = () => `${config().storagePrefix}borrador:`;
+const PREFIX = () => `${config().storagePrefix}borrador:`;
 
 export type Draft = {
   contenido: unknown;
@@ -17,7 +17,7 @@ export type Draft = {
 
 export function readDraft(id: string): Draft | null {
   try {
-    const t = localStorage.getItem(PREFIJO() + id);
+    const t = localStorage.getItem(PREFIX() + id);
     return t ? (JSON.parse(t) as Draft) : null;
   } catch {
     return null;
@@ -27,7 +27,7 @@ export function readDraft(id: string): Draft | null {
 /** Returns false if the browser does not allow saving (strict private mode or no space). */
 export function saveDraft(id: string, b: Draft) {
   try {
-    localStorage.setItem(PREFIJO() + id, JSON.stringify(b));
+    localStorage.setItem(PREFIX() + id, JSON.stringify(b));
     return true;
   } catch {
     return false;
@@ -36,12 +36,12 @@ export function saveDraft(id: string, b: Draft) {
 
 export function deleteDraft(id: string) {
   try {
-    localStorage.removeItem(PREFIJO() + id);
+    localStorage.removeItem(PREFIX() + id);
   } catch {
     // No access to storage: nothing to delete
   }
 }
 
 /** The document id if the key is a draft's (for the storage event of another tab). */
-export const idFromKey = (clave: string | null) =>
-  clave?.startsWith(PREFIJO()) ? clave.slice(PREFIJO().length) : null;
+export const idFromKey = (key: string | null) =>
+  key?.startsWith(PREFIX()) ? key.slice(PREFIX().length) : null;

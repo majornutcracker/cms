@@ -15,17 +15,17 @@ import {
 import { CATALOG } from "../sections.ts";
 import { canvasConfig } from "./canvas-config.ts";
 
-type TipoSeccion = string;
+type SectionType = string;
 
 /**
  * The example section painted at 1040 px (still the computer view, with less margin than at 1280)
  * and scaled to fit whole in the thumbnail, centered
  * (it used to sit at the top, small and with a lot of white). inert: it is only to look at.
  */
-const ANCHO = 1040;
+const WIDTH = 1040;
 
 /** If a thumbnail cannot be painted, it stays blank: the gallery keeps working. */
-class Respaldo extends Component<{ children: ReactNode }, { error: boolean }> {
+class Fallback extends Component<{ children: ReactNode }, { error: boolean }> {
   state = { error: false };
   static getDerivedStateFromError() {
     return { error: true };
@@ -35,99 +35,93 @@ class Respaldo extends Component<{ children: ReactNode }, { error: boolean }> {
   }
 }
 
-function Miniatura({
-  tipo,
-  variante,
-}: {
-  tipo: TipoSeccion;
-  variante?: string;
-}) {
-  const caja = useRef<HTMLSpanElement>(null);
-  const contenido = useRef<HTMLSpanElement>(null);
-  const [ajuste, setAjuste] = useState<CSSProperties>({ opacity: 0 });
-  const ejemplo = window.parent.editor!.ejemplo;
+function Thumbnail({ type, variant }: { type: SectionType; variant?: string }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const content = useRef<HTMLSpanElement>(null);
+  const [setting, setSetting] = useState<CSSProperties>({ opacity: 0 });
+  const example = window.parent.editor!.example;
   const { SectionPreview } = canvasConfig();
   useLayoutEffect(() => {
-    const c = caja.current;
-    const s = contenido.current;
+    const c = box.current;
+    const s = content.current;
     if (!c || !s) return;
-    const ancho = c.clientWidth;
-    const alto = c.clientHeight;
+    const width = c.clientWidth;
+    const height = c.clientHeight;
     const h = s.scrollHeight;
-    const e = Math.min(ancho / ANCHO, alto / h);
-    setAjuste({
-      transform: `translate(${(ancho - ANCHO * e) / 2}px, ${(alto - h * e) / 2}px) scale(${e})`,
+    const e = Math.min(width / WIDTH, height / h);
+    setSetting({
+      transform: `translate(${(width - WIDTH * e) / 2}px, ${(height - h * e) / 2}px) scale(${e})`,
     });
   }, []);
   return (
-    <span ref={caja} className="ed-miniatura" aria-hidden inert>
+    <span ref={box} className="ed-thumbnail" aria-hidden inert>
       <span
-        ref={contenido}
-        className="ed-miniatura-escala"
-        style={{ width: ANCHO, ...ajuste }}
+        ref={content}
+        className="ed-thumbnail-scale"
+        style={{ width: WIDTH, ...setting }}
       >
-        <Respaldo>
+        <Fallback>
           {/* The section painted by the site, with its own router */}
-          <SectionPreview section={ejemplo(tipo, variante)} />
-        </Respaldo>
+          <SectionPreview section={example(type, variant)} />
+        </Fallback>
       </span>
     </span>
   );
 }
 
 export function Gallery({
-  agregar,
-  cerrar,
+  add,
+  close,
 }: {
-  agregar: (tipo: TipoSeccion, variante?: string) => void;
-  cerrar: () => void;
+  add: (type: SectionType, variant?: string) => void;
+  close: () => void;
 }) {
   useEffect(() => {
     // On closing, the focus goes back to the «Agregar sección» button that opened it
-    const antes = document.activeElement as HTMLElement | null;
-    const f = (e: KeyboardEvent) => e.key === "Escape" && cerrar();
+    const before = document.activeElement as HTMLElement | null;
+    const f = (e: KeyboardEvent) => e.key === "Escape" && close();
     addEventListener("keydown", f);
     // While open, the page behind does not move: neither with the wheel over the dark backdrop nor when
     // the gallery's list reaches its end (see also overscroll-behavior in canvas.css)
     const html = document.documentElement;
-    html.classList.add("ed-sin-scroll");
+    html.classList.add("ed-no-scroll");
     return () => {
       removeEventListener("keydown", f);
-      html.classList.remove("ed-sin-scroll");
-      if (antes?.isConnected) antes.focus();
+      html.classList.remove("ed-no-scroll");
+      if (before?.isConnected) before.focus();
     };
-  }, [cerrar]);
+  }, [close]);
   return (
     <div
-      className="ed-galeria"
+      className="ed-gallery"
       role="dialog"
       aria-modal
       aria-label="Agregar sección"
-      onMouseDown={cerrar}
+      onMouseDown={close}
     >
-      <div className="ed-galeria-caja" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="ed-galeria-cabecera">
+      <div className="ed-gallery-box" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="ed-gallery-header">
           <h2>Agregar sección</h2>
-          <button type="button" onClick={cerrar}>
+          <button type="button" onClick={close}>
             Cerrar
           </button>
         </div>
-        <div className="ed-galeria-grupos">
-          {CATALOG().map(({ group: grupo, entries: entradas }, g) => (
-            <section key={grupo} aria-labelledby={`ed-grupo-${g}`}>
-              <h3 id={`ed-grupo-${g}`}>{grupo}</h3>
+        <div className="ed-gallery-groups">
+          {CATALOG().map(({ group, entries }, g) => (
+            <section key={group} aria-labelledby={`ed-group-${g}`}>
+              <h3 id={`ed-group-${g}`}>{group}</h3>
               <ul>
-                {entradas.map((x, i) => (
+                {entries.map((x, i) => (
                   <li key={`${x.type}:${x.variant ?? ""}`}>
                     <button
                       type="button"
                       autoFocus={g === 0 && i === 0}
-                      onClick={() => agregar(x.type, x.variant)}
+                      onClick={() => add(x.type, x.variant)}
                     >
                       {/* inert: the thumbnail is only to look at; its buttons and links are not used */}
-                      <Miniatura tipo={x.type} variante={x.variant} />
-                      <span className="ed-galeria-nombre">{x.name}</span>
-                      <span className="ed-galeria-texto">{x.description}</span>
+                      <Thumbnail type={x.type} variant={x.variant} />
+                      <span className="ed-gallery-name">{x.name}</span>
+                      <span className="ed-gallery-text">{x.description}</span>
                     </button>
                   </li>
                 ))}

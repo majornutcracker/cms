@@ -7,6 +7,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "../cn.ts";
+import { config } from "../config.ts";
 import { HEIGHT, WIDTH, type DeviceSize } from "./sizes.ts";
 
 /**
@@ -14,80 +15,80 @@ import { HEIGHT, WIDTH, type DeviceSize } from "./sizes.ts";
  * the screen and not on the canvas box: narrowing the window with the side panel open, the box went
  * under 768 and the canvas jumped to «celular» while on «Computadora».
  */
-const CELULAR = "(max-width: 47.999rem)";
-function useEnCelular() {
-  const [si, setSi] = useState(() => matchMedia(CELULAR).matches);
+const PHONE = "(max-width: 47.999rem)";
+function useOnPhone() {
+  const [matches, setMatches] = useState(() => matchMedia(PHONE).matches);
   useEffect(() => {
-    const m = matchMedia(CELULAR);
-    const f = () => setSi(m.matches);
+    const m = matchMedia(PHONE);
+    const f = () => setMatches(m.matches);
     m.addEventListener("change", f);
     return () => m.removeEventListener("change", f);
   }, []);
-  return si;
+  return matches;
 }
 
-export function Canvas({ tamano }: { tamano: DeviceSize }) {
-  const caja = useRef<HTMLDivElement>(null);
-  const [caja$, setCaja] = useState({ ancho: 1280, alto: 800 });
+export function Canvas({ size }: { size: DeviceSize }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [box$, setBox] = useState({ width: 1280, height: 800 });
 
   // The room for the page (without the box's padding). Measured on mount, when the box changes and
   // when the window changes: the observer does not always deliver the initial size, and the canvas
   // stayed computed for 1280 px in a narrower box
   useLayoutEffect(() => {
-    const el = caja.current;
+    const el = box.current;
     if (!el) return;
-    const medir = () => {
+    const measure = () => {
       const cs = getComputedStyle(el);
-      setCaja({
-        ancho:
+      setBox({
+        width:
           el.clientWidth -
           parseFloat(cs.paddingLeft) -
           parseFloat(cs.paddingRight),
-        alto:
+        height:
           el.clientHeight -
           parseFloat(cs.paddingTop) -
           parseFloat(cs.paddingBottom),
       });
     };
-    medir();
-    const ro = new ResizeObserver(medir);
+    measure();
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
-    addEventListener("resize", medir);
+    addEventListener("resize", measure);
     return () => {
       ro.disconnect();
-      removeEventListener("resize", medir);
+      removeEventListener("resize", measure);
     };
   }, []);
 
   // On a phone, no margin and at the real width
-  const movil = useEnCelular();
-  const margen = movil ? 0 : 48;
-  const disponible = {
-    ancho: caja$.ancho - margen,
-    alto: caja$.alto - margen,
+  const mobile = useOnPhone();
+  const margin = mobile ? 0 : 48;
+  const available = {
+    width: box$.width - margin,
+    height: box$.height - margin,
   };
-  const ancho = WIDTH[tamano];
-  const dispositivo = HEIGHT[tamano] ?? undefined;
+  const width = WIDTH[size];
+  const device = HEIGHT[size] ?? undefined;
   // The whole device (width and height) fits in the room; the computer, only the width
-  const escala = Math.min(
+  const scale = Math.min(
     1,
-    disponible.ancho / ancho,
-    dispositivo ? disponible.alto / dispositivo : 1,
+    available.width / width,
+    device ? available.height / device : 1,
   );
-  const alto = dispositivo ?? disponible.alto / escala;
+  const height = device ?? available.height / scale;
   return (
     <div
-      ref={caja}
+      ref={box}
       // A click on the grid, outside the page, clears the selection
       onClick={(ev) =>
-        ev.target === ev.currentTarget && window.editor?.seleccionar(null)
+        ev.target === ev.currentTarget && window.editor?.select(null)
       }
       className={
-        movil
+        mobile
           ? "h-full overflow-hidden"
           : cn(
               "panel-paper h-full overflow-hidden p-6",
-              !!dispositivo && "flex items-center justify-center",
+              !!device && "flex items-center justify-center",
             )
       }
     >
@@ -98,28 +99,28 @@ export function Canvas({ tamano }: { tamano: DeviceSize }) {
       <div
         className={cn(
           "mx-auto shrink-0 overflow-hidden bg-white shadow-[0_2px_12px_rgb(28_36_48/0.12)]",
-          movil
+          mobile
             ? "rounded-md"
-            : dispositivo
+            : device
               ? cn(
                   "box-content border-[6px] border-white ring-1 ring-panel-line",
-                  tamano === "celular" ? "rounded-[2rem]" : "rounded-[1.5rem]",
+                  size === "phone" ? "rounded-[2rem]" : "rounded-[1.5rem]",
                 )
               : "rounded-md",
         )}
         style={
-          movil
+          mobile
             ? { width: "100%", height: "100%" }
-            : { width: ancho * escala, height: alto * escala }
+            : { width: width * scale, height: height * scale }
         }
       >
         <iframe
           title="Página que se está editando"
-          src="/lienzo.html"
+          src={config().canvasUrl ?? "/lienzo.html"}
           style={{
-            width: movil ? "100%" : ancho,
-            height: movil ? "100%" : alto,
-            transform: movil ? undefined : `scale(${escala})`,
+            width: mobile ? "100%" : width,
+            height: mobile ? "100%" : height,
+            transform: mobile ? undefined : `scale(${scale})`,
             transformOrigin: "0 0",
             border: 0,
             display: "block",

@@ -6,31 +6,31 @@ import { useEditor } from "../store.ts";
 import { getAt } from "../paths.ts";
 import { VariableChips } from "./VariableChips.tsx";
 
-const entrada =
+const entry =
   "w-full rounded-md border border-panel-line bg-white px-2 py-1.5 text-sm text-panel-ink";
 const editor = () => window.editor!;
 
 export function TextField({
   docId,
-  ruta,
-  etiqueta,
-  nota,
-  opcional,
+  path,
+  label,
+  note,
+  optional,
 }: {
   docId: string;
-  ruta: string;
-  etiqueta: string;
-  nota?: string;
+  path: string;
+  label: string;
+  note?: string;
   /** Optional field: when empty, it is removed (instead of staying as an empty text, which is not valid) */
-  opcional?: boolean;
+  optional?: boolean;
 }) {
   const e = useEditor();
   const id = useId();
-  const valor = String(getAt(e.docs[docId], ruta) ?? "");
-  const max = editor().limites(docId, ruta).largo;
+  const value = String(getAt(e.docs[docId], path) ?? "");
+  const max = editor().limits(docId, path).maxLength;
   const error =
-    e.errores[docId]
-      ?.filter((x) => x.ruta === ruta)
+    e.errors[docId]
+      ?.filter((x) => x.ruta === path)
       .map((x) => x.mensaje)
       .join(" · ") || null;
   return (
@@ -39,33 +39,33 @@ export function TextField({
         htmlFor={id}
         className="mb-1 flex justify-between text-sm font-medium"
       >
-        <span>{etiqueta}</span>
+        <span>{label}</span>
         {max && (
           <span
             className={cn(
               "text-xs font-normal",
-              valor.length > max ? "text-panel-error" : "text-panel-gray",
+              value.length > max ? "text-panel-error" : "text-panel-gray",
             )}
           >
-            {valor.length} / {max}
+            {value.length} / {max}
           </span>
         )}
       </label>
       <input
         id={id}
-        value={valor}
+        value={value}
         aria-invalid={error ? true : undefined}
         onChange={(ev) =>
-          editor().fijar(
+          editor().setValue(
             docId,
-            ruta,
-            opcional && !ev.target.value ? undefined : ev.target.value,
+            path,
+            optional && !ev.target.value ? undefined : ev.target.value,
           )
         }
-        className={entrada}
+        className={entry}
       />
-      {docId !== config().sharedInfo.docId && <VariableChips texto={valor} />}
-      {nota && <p className="mt-1 text-xs text-panel-gray">{nota}</p>}
+      {docId !== config().sharedInfo.docId && <VariableChips text={value} />}
+      {note && <p className="mt-1 text-xs text-panel-gray">{note}</p>}
       {error && (
         <p role="alert" className="mt-1 text-xs text-panel-error">
           {error}

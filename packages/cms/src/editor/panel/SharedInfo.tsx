@@ -11,37 +11,37 @@ import { cn } from "../cn.ts";
 import { api, relativeTime, type HistoryVersion } from "../api.ts";
 import { changeSummary } from "../changes.ts";
 import { config } from "../config.ts";
-import type { Page as Pagina } from "../model.ts";
+import type { Page } from "../model.ts";
 import { documentName } from "../documents.ts";
 import { fieldLabel } from "../labels.ts";
 
 /** The document of the shared info, its variables and their values */
 const GENERAL = () => config().sharedInfo.docId;
 const VARIABLES = () => config().sharedInfo.variables;
-const valoresDe = (doc: unknown) => config().sharedInfo.values(doc);
-const migrar = (id: string, doc: unknown) => config().migrate(id, doc);
+const valuesOf = (doc: unknown) => config().sharedInfo.values(doc);
+const migrate = (id: string, doc: unknown) => config().migrate(id, doc);
 import { showSharedInfo, goTo, reload, useEditor } from "../store.ts";
 import { TextField } from "./TextField.tsx";
 
 /** Where a variable is used: every text of any document that names it. */
-function usos(docs: Record<string, unknown>, clave: string) {
-  const out: { docId: string; ruta: string }[] = [];
-  const recorrer = (v: unknown, docId: string, ruta: string) => {
+function uses(docs: Record<string, unknown>, key: string) {
+  const out: { docId: string; path: string }[] = [];
+  const walk = (v: unknown, docId: string, path: string) => {
     if (typeof v === "string") {
-      if (v.includes(`{${clave}}`)) out.push({ docId, ruta });
+      if (v.includes(`{${key}}`)) out.push({ docId, path });
     } else if (Array.isArray(v))
-      v.forEach((x, i) => recorrer(x, docId, ruta ? `${ruta}.${i}` : `${i}`));
+      v.forEach((x, i) => walk(x, docId, path ? `${path}.${i}` : `${i}`));
     else if (v && typeof v === "object")
       for (const [k, x] of Object.entries(v))
-        recorrer(x, docId, ruta ? `${ruta}.${k}` : k);
+        walk(x, docId, path ? `${path}.${k}` : k);
   };
   for (const [docId, doc] of Object.entries(docs))
-    if (docId !== GENERAL()) recorrer(doc, docId, "");
+    if (docId !== GENERAL()) walk(doc, docId, "");
   return out;
 }
 
 /** Name of an element of a list, in singular. */
-const UNO: Record<string, string> = {
+const ONE: Record<string, string> = {
   items: "Elemento",
   apartados: "Apartado",
   preguntas: "Pregunta",
@@ -50,135 +50,135 @@ const UNO: Record<string, string> = {
 };
 
 /** «Contacto › Lista de íconos › Elemento 2 · Texto» */
-function lugar(docs: Record<string, unknown>, docId: string, ruta: string) {
-  const m = /^secciones\.(\d+)\.?(.*)$/.exec(ruta);
-  const partes = [documentName(docId)];
+function place(docs: Record<string, unknown>, docId: string, path: string) {
+  const m = /^secciones\.(\d+)\.?(.*)$/.exec(path);
+  const parts = [documentName(docId)];
   if (m) {
-    const s = (docs[docId] as Pagina).secciones[Number(m[1])];
-    partes.push(config().sections.names[s.tipo]);
-    ruta = m[2];
+    const s = (docs[docId] as Page).secciones[Number(m[1])];
+    parts.push(config().sections.names[s.tipo]);
+    path = m[2];
   }
-  const campo = ruta
+  const field = path
     .split(".")
     .map((k, i, l) =>
       /^\d+$/.test(k)
         ? null
         : /^\d+$/.test(l[i + 1] ?? "")
-          ? `${UNO[k] ?? fieldLabel(k)} ${Number(l[i + 1]) + 1}`
+          ? `${ONE[k] ?? fieldLabel(k)} ${Number(l[i + 1]) + 1}`
           : fieldLabel(k),
     )
     .filter(Boolean)
     .join(" · ");
-  return [...partes, campo].filter(Boolean).join(" › ");
+  return [...parts, field].filter(Boolean).join(" › ");
 }
 
 /** «ana@…» → «ana» */
-const usuario = (correo: string) => correo.split("@")[0];
+const user = (email: string) => email.split("@")[0];
 
 /**
  * History of the shared info: each published version; opening one shows what changed from the
  * previous one and how the data were. «Restaurar» publishes it as a new version.
  */
-function HistorialGeneral() {
+function GeneralHistory() {
   const e = useEditor();
-  const [versiones, setVersiones] = useState<HistoryVersion[] | null>(null);
-  const [abierta, setAbierta] = useState<{
+  const [versions, setVersions] = useState<HistoryVersion[] | null>(null);
+  const [open, setOpen] = useState<{
     version: number;
-    contenido: unknown;
-    nota: string;
+    content: unknown;
+    note: string;
   } | null>(null);
-  const [confirmando, setConfirmando] = useState(false);
-  const [ocupado, setOcupado] = useState(false);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  const leer = useCallback(() => {
+  const read = useCallback(() => {
     api
-      .historial(GENERAL())
-      .then(setVersiones)
-      .catch(() => setVersiones([]));
+      .history(GENERAL())
+      .then(setVersions)
+      .catch(() => setVersions([]));
   }, []);
-  useEffect(leer, [leer]);
+  useEffect(read, [read]);
 
-  const abrir = async (v: HistoryVersion) => {
-    setConfirmando(false);
-    setAviso(null);
-    if (abierta?.version === v.version) return setAbierta(null);
-    const contenido = migrar(
+  const toggleVersion = async (v: HistoryVersion) => {
+    setConfirming(false);
+    setNotice(null);
+    if (open?.version === v.version) return setOpen(null);
+    const content = migrate(
       GENERAL(),
       (await api.version(GENERAL(), v.version)).contenido,
     );
     // The previous published one or, if it is the first, the site's original content
-    const previa = versiones?.find((x) => x.version < v.version);
-    const antes = previa
-      ? migrar(
+    const preview = versions?.find((x) => x.version < v.version);
+    const before = preview
+      ? migrate(
           GENERAL(),
-          (await api.version(GENERAL(), previa.version)).contenido,
+          (await api.version(GENERAL(), preview.version)).contenido,
         )
-      : e.detalles[GENERAL()]?.base;
-    setAbierta({
+      : e.details[GENERAL()]?.base;
+    setOpen({
       version: v.version,
-      contenido,
-      nota: previa
-        ? changeSummary(antes, contenido)
-        : `Primera versión publicada. ${changeSummary(antes, contenido)}`,
+      content,
+      note: preview
+        ? changeSummary(before, content)
+        : `Primera versión publicada. ${changeSummary(before, content)}`,
     });
   };
 
-  const restaurar = async () => {
-    if (!abierta) return;
-    setOcupado(true);
+  const restore = async () => {
+    if (!open) return;
+    setBusy(true);
     try {
-      const r = await api.restaurar(GENERAL(), abierta.version);
+      const r = await api.restore(GENERAL(), open.version);
       await reload(GENERAL());
-      setAviso(
-        `Se publicó la versión ${abierta.version} como versión ${r.version}.`,
+      setNotice(
+        `Se publicó la versión ${open.version} como versión ${r.version}.`,
       );
-      setAbierta(null);
-      leer();
+      setOpen(null);
+      read();
     } catch {
-      setAviso("No se pudo restaurar. Inténtalo de nuevo.");
+      setNotice("No se pudo restaurar. Inténtalo de nuevo.");
     } finally {
-      setOcupado(false);
-      setConfirmando(false);
+      setBusy(false);
+      setConfirming(false);
     }
   };
 
-  const conBorrador = e.pendientes.has(GENERAL());
+  const withDraft = e.pending.has(GENERAL());
   return (
     <div className="mt-5">
-      {aviso && (
+      {notice && (
         <p
           role="status"
           className="mb-3 rounded-md bg-panel-highlight/40 px-3 py-2 text-sm"
         >
-          {aviso}
+          {notice}
         </p>
       )}
-      {versiones === null && (
+      {versions === null && (
         <p className="text-sm text-panel-gray">Cargando…</p>
       )}
-      {versiones?.length === 0 && (
+      {versions?.length === 0 && (
         <p className="text-sm text-panel-gray">
           Todavía no se publicó ninguna versión: el sitio usa la información
           original.
         </p>
       )}
       <ol className="flex flex-col gap-1">
-        {versiones?.map((v, i) => {
-          const esta = abierta?.version === v.version;
-          const valores = esta ? valoresDe(abierta.contenido) : null;
+        {versions?.map((v, i) => {
+          const isOpen = open?.version === v.version;
+          const values = isOpen ? valuesOf(open.content) : null;
           return (
             <li
               key={v.version}
-              className={cn("rounded-md", esta && "border border-panel-line")}
+              className={cn("rounded-md", isOpen && "border border-panel-line")}
             >
               <button
                 type="button"
-                aria-expanded={esta}
-                onClick={() => void abrir(v)}
+                aria-expanded={isOpen}
+                onClick={() => void toggleVersion(v)}
                 className={cn(
                   "w-full rounded-md px-3 py-2 text-left text-sm",
-                  esta ? "bg-panel-highlight/60" : "hover:bg-panel-sheet",
+                  isOpen ? "bg-panel-highlight/60" : "hover:bg-panel-sheet",
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
@@ -192,51 +192,51 @@ function HistorialGeneral() {
                   )}
                 </span>
                 <span className="text-panel-gray" title={v.publicadoPor}>
-                  {usuario(v.publicadoPor)} · versión {v.version}
+                  {user(v.publicadoPor)} · versión {v.version}
                 </span>
               </button>
-              {esta && valores && (
+              {isOpen && values && (
                 <div className="px-3 pt-2 pb-3 text-sm">
-                  <p>{abierta.nota}</p>
+                  <p>{open.note}</p>
                   <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
                     {VARIABLES().map((x) => (
-                      <div key={x.clave} className="contents">
-                        <dt className="text-panel-gray">{x.nombre}</dt>
+                      <div key={x.key} className="contents">
+                        <dt className="text-panel-gray">{x.name}</dt>
                         <dd className="break-words">
                           {/* The legal data start with «, » (they go after a name) */}
-                          {valores[x.clave].replace(/^, /, "") || "(vacío)"}
+                          {values[x.key].replace(/^, /, "") || "(vacío)"}
                         </dd>
                       </div>
                     ))}
                   </dl>
-                  {i > 0 && !confirmando && (
+                  {i > 0 && !confirming && (
                     <button
                       type="button"
-                      onClick={() => setConfirmando(true)}
+                      onClick={() => setConfirming(true)}
                       className="mt-3 rounded-md bg-panel-ink px-3 py-1.5 font-medium text-white"
                     >
                       Restaurar esta versión
                     </button>
                   )}
-                  {confirmando && (
+                  {confirming && (
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <span>
                         Se publica como versión nueva
-                        {conBorrador &&
+                        {withDraft &&
                           " y se descartan tus cambios sin publicar"}
                         .
                       </span>
                       <button
                         type="button"
-                        disabled={ocupado}
-                        onClick={() => void restaurar()}
+                        disabled={busy}
+                        onClick={() => void restore()}
                         className="rounded-md bg-panel-ink px-3 py-1.5 font-medium text-white disabled:opacity-40"
                       >
-                        {ocupado ? "Restaurando…" : "Sí, restaurar"}
+                        {busy ? "Restaurando…" : "Sí, restaurar"}
                       </button>
                       <button
                         type="button"
-                        onClick={() => setConfirmando(false)}
+                        onClick={() => setConfirming(false)}
                         className="rounded-md px-3 py-1.5 hover:bg-panel-sheet"
                       >
                         Cancelar
@@ -258,15 +258,15 @@ export function SharedInfo() {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
-    if (e.infoCompartida && !d?.open) d?.showModal();
-    else if (!e.infoCompartida && d?.open) d.close();
-  }, [e.infoCompartida]);
-  const valores = valoresDe(e.docs[GENERAL()]);
+    if (e.sharedInfo && !d?.open) d?.showModal();
+    else if (!e.sharedInfo && d?.open) d.close();
+  }, [e.sharedInfo]);
+  const values = valuesOf(e.docs[GENERAL()]);
   // The information (to edit it) or its history, in the same dialog
-  const [historial, setHistorial] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   useEffect(() => {
-    if (!e.infoCompartida) setHistorial(false);
-  }, [e.infoCompartida]);
+    if (!e.sharedInfo) setShowHistory(false);
+  }, [e.sharedInfo]);
   return (
     <dialog
       ref={ref}
@@ -292,17 +292,17 @@ export function SharedInfo() {
             <X aria-hidden className="size-4" />
           </button>
           <h2 id="info-titulo" className="pr-10 text-lg font-semibold">
-            {historial
+            {showHistory
               ? "Historial de la información compartida"
               : "Información compartida"}
           </h2>
-          {historial ? (
+          {showHistory ? (
             <>
               <p className="mt-1 text-sm text-panel-gray">
                 Las versiones publicadas. Abre una para ver qué cambió y cómo
                 quedaban los datos.
               </p>
-              <HistorialGeneral />
+              <GeneralHistory />
             </>
           ) : (
             <>
@@ -317,64 +317,62 @@ export function SharedInfo() {
               </p>
               <ul className="mt-5 flex flex-col gap-5">
                 {VARIABLES().map((v) => {
-                  const lista = usos(e.docs, v.clave);
+                  const list = uses(e.docs, v.key);
                   return (
                     <li
-                      key={v.clave}
+                      key={v.key}
                       className="rounded-md border border-panel-line p-4"
                     >
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 className="text-sm font-semibold">{v.nombre}</h3>
-                        <code className="rounded bg-panel-sheet px-1.5 text-xs">{`{${v.clave}}`}</code>
+                        <h3 className="text-sm font-semibold">{v.name}</h3>
+                        <code className="rounded bg-panel-sheet px-1.5 text-xs">{`{${v.key}}`}</code>
                       </div>
                       <div className="mt-2">
-                        {v.campo ? (
+                        {v.field ? (
                           <TextField
                             docId={GENERAL()}
-                            ruta={v.campo}
-                            etiqueta={v.ayuda}
+                            path={v.field}
+                            label={v.help}
                           />
                         ) : (
                           <>
-                            <p className="text-xs text-panel-gray">{v.ayuda}</p>
+                            <p className="text-xs text-panel-gray">{v.help}</p>
                             <div className="mt-2 flex flex-col gap-2">
-                              {(
-                                ["razonSocial", "ruc", "domicilio"] as const
-                              ).map((k) => (
+                              {(v.fields ?? []).map((path) => (
                                 <TextField
-                                  key={k}
+                                  key={path}
                                   docId={GENERAL()}
-                                  ruta={`legal.${k}`}
-                                  etiqueta={fieldLabel(k)}
+                                  path={path}
+                                  label={fieldLabel(path.split(".").pop()!)}
                                 />
                               ))}
                             </div>
                             <p className="mt-2 text-xs">
-                              Se ve así: «{valores[v.clave] || "(vacío)"}»
+                              Se ve así: «{values[v.key] || "(vacío)"}»
                             </p>
                           </>
                         )}
                       </div>
                       <p className="mt-3 text-xs font-medium text-panel-gray">
-                        {lista.length
-                          ? `Se usa en ${lista.length === 1 ? "1 texto" : `${lista.length} textos`}`
+                        {list.length
+                          ? `Se usa en ${list.length === 1 ? "1 texto" : `${list.length} textos`}`
                           : "Todavía no se usa en ningún texto"}
                       </p>
-                      {lista.length > 0 && (
+                      {list.length > 0 && (
                         <ul className="mt-1 flex flex-col">
-                          {lista.map((u) => (
+                          {list.map((u) => (
                             <li
-                              key={u.docId + u.ruta}
+                              key={u.docId + u.path}
                               className="flex items-center justify-between gap-2 text-sm"
                             >
                               <span className="min-w-0 truncate">
-                                {lugar(e.docs, u.docId, u.ruta)}
+                                {place(e.docs, u.docId, u.path)}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => {
                                   showSharedInfo(false);
-                                  goTo(u.docId, u.ruta);
+                                  goTo(u.docId, u.path);
                                 }}
                                 className="shrink-0 rounded px-2 py-0.5 hover:bg-panel-sheet"
                               >
@@ -394,10 +392,10 @@ export function SharedInfo() {
         <div className="flex items-center justify-between gap-2 border-t border-panel-line bg-white px-6 py-3 max-sm:px-4">
           <button
             type="button"
-            onClick={() => setHistorial((h) => !h)}
+            onClick={() => setShowHistory((h) => !h)}
             className="flex h-9 items-center gap-1.5 rounded-md px-3 text-sm hover:bg-panel-sheet"
           >
-            {historial ? (
+            {showHistory ? (
               <>
                 <ChevronLeft aria-hidden className="size-4" />
                 Volver a la información

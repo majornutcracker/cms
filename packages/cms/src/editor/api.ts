@@ -1,18 +1,18 @@
-import type { PromotionSubmission as EnvioPromocion } from "../schema/promotion-schema.ts";
+import type { PromotionSubmission } from "../schema/promotion-schema.ts";
 import type {
-  ImageType as TipoImagen,
-  Promotion as Promocion,
-  PromotionAction as AccionPromocion,
+  ImageType,
+  Promotion,
+  PromotionAction,
 } from "../schema/promotion.ts";
 import { config } from "./config.ts";
-import type { DocumentKind as ClaseDocumento } from "./config.ts";
+import type { DocumentKind } from "./config.ts";
 
 export type FieldError = { ruta: string; mensaje: string };
 
 export type DocumentSummary = {
   id: string;
   nombre: string;
-  clase: ClaseDocumento;
+  clase: DocumentKind;
   version: number | null;
   publicadoEn: string | null;
   publicadoPor: string | null;
@@ -47,115 +47,111 @@ export type HistoryVersion = {
 /** An API error with its body (for example, the validation errors). */
 export class ApiError extends globalThis.Error {
   status: number;
-  cuerpo: { error?: string; errores?: FieldError[] } & Partial<Conflict>;
+  body: { error?: string; errores?: FieldError[] } & Partial<Conflict>;
   constructor(
     status: number,
-    cuerpo: { error?: string; errores?: FieldError[] } & Partial<Conflict>,
+    body: { error?: string; errores?: FieldError[] } & Partial<Conflict>,
   ) {
-    super(`API ${status}: ${cuerpo.error ?? ""}`);
+    super(`API ${status}: ${body.error ?? ""}`);
     this.status = status;
-    this.cuerpo = cuerpo;
+    this.body = body;
   }
 }
 
-async function pedir<T>(ruta: string, init?: RequestInit): Promise<T> {
-  const r = await fetch(ruta, {
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const r = await fetch(url, {
     ...init,
     headers: { Accept: "application/json", ...init?.headers },
   });
-  const cuerpo = await r.json().catch(() => ({}));
-  if (!r.ok) throw new ApiError(r.status, cuerpo);
-  return cuerpo as T;
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new ApiError(r.status, body);
+  return body as T;
 }
 
-/** `sello`: the state of the document this tab knows; if it changed on the server, it answers 409. */
-const enviar = (
-  metodo: string,
-  cuerpo?: unknown,
-  sello?: string,
-): RequestInit => ({
-  method: metodo,
+/** `stamp`: the state of the document this tab knows; if it changed on the server, it answers 409. */
+const send = (method: string, body?: unknown, stamp?: string): RequestInit => ({
+  method,
   // Let the save finish even if the tab is closed (documents weigh less than 64 KB)
   keepalive: true,
   headers: {
     "Content-Type": "application/json",
-    ...(sello !== undefined ? { "X-Sello": sello } : {}),
+    ...(stamp !== undefined ? { "X-Sello": stamp } : {}),
   },
-  body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+  body: body === undefined ? undefined : JSON.stringify(body),
 });
 
 /** Promotion of one side (Edición or published), when it was saved or published and by whom. */
-export type PromotionSide = { promocion: Promocion; en: string; por: string };
+export type PromotionSide = { promocion: Promotion; en: string; por: string };
 /** The published promotion and the one in Edición (Avisos tab), with the data of its images. */
 export type PromotionState = {
   publicada: PromotionSide | null;
   edicion: PromotionSide | null;
-  imagenes: Record<string, { tipo: TipoImagen; datos: string }>;
+  imagenes: Record<string, { tipo: ImageType; datos: string }>;
 };
 
 export const api = {
-  yo: () => pedir<{ correo: string }>("/api/yo"),
-  documentos: () => pedir<DocumentSummary[]>("/api/documentos"),
-  documento: (id: string) => pedir<DocumentDetail>(`/api/documentos/${id}`),
+  me: () => request<{ correo: string }>("/api/yo"),
+  documents: () => request<DocumentSummary[]>("/api/documentos"),
+  document: (id: string) => request<DocumentDetail>(`/api/documentos/${id}`),
   /** Publishes the content (this browser's draft) as a new version */
-  publicar: (id: string, contenido: unknown, sello: string) =>
-    pedir<{ version: number; despliegue?: boolean }>(
+  publish: (id: string, content: unknown, stamp: string) =>
+    request<{ version: number; despliegue?: boolean }>(
       `/api/documentos/${id}/publicar`,
-      enviar("POST", contenido, sello),
+      send("POST", content, stamp),
     ),
-  historial: (id: string) =>
-    pedir<HistoryVersion[]>(`/api/documentos/${id}/historial`),
+  history: (id: string) =>
+    request<HistoryVersion[]>(`/api/documentos/${id}/historial`),
   version: (id: string, version: number) =>
-    pedir<HistoryVersion & { contenido: unknown }>(
+    request<HistoryVersion & { contenido: unknown }>(
       `/api/documentos/${id}/historial/${version}`,
     ),
-  promocion: () => pedir<PromotionState>("/api/promocion"),
+  promotion: () => request<PromotionState>("/api/promocion"),
   /** No keepalive (it limits the body to 64 KB): images weigh more */
-  enviarPromocion: (
-    accion: AccionPromocion,
-    promocion: EnvioPromocion,
-    sello: string,
+  sendPromotion: (
+    action: PromotionAction,
+    promotion: PromotionSubmission,
+    stamp: string,
   ) =>
-    pedir<PromotionState>("/api/promocion", {
+    request<PromotionState>("/api/promocion", {
       method: "PUT",
-      headers: { "Content-Type": "application/json", "X-Sello": sello },
-      body: JSON.stringify({ accion, promocion }),
+      headers: { "Content-Type": "application/json", "X-Sello": stamp },
+      body: JSON.stringify({ accion: action, promocion: promotion }),
     }),
-  /** Removes the promotion from the site; with `pasar`, it stays in Edición (replacing what is there) */
-  quitarPromocion: (pasar: boolean, sello: string) =>
-    pedir<PromotionState>(`/api/promocion${pasar ? "?pasar=1" : ""}`, {
+  /** Removes the promotion from the site; with `toDraft`, it stays in Edición (replacing what is there) */
+  removePromotion: (toDraft: boolean, stamp: string) =>
+    request<PromotionState>(`/api/promocion${toDraft ? "?pasar=1" : ""}`, {
       method: "DELETE",
-      headers: { "X-Sello": sello },
+      headers: { "X-Sello": stamp },
     }),
-  restaurar: (id: string, version: number) =>
-    pedir<{ version: number }>(
+  restore: (id: string, version: number) =>
+    request<{ version: number }>(
       `/api/documentos/${id}/restaurar`,
-      enviar("POST", { version }),
+      send("POST", { version }),
     ),
 };
 
 /** «Hoy, 4:52 p. m.», «Ayer, 9:10 a. m.» or «26 de noviembre, 4:52 p. m.» (the site's time). */
 export function relativeTime(iso: string) {
   const { locale, timeZone } = config();
-  const zona = { timeZone } as const;
-  const dia = (d: Date) => d.toLocaleDateString("en-CA", zona);
+  const zone = { timeZone } as const;
+  const day = (d: Date) => d.toLocaleDateString("en-CA", zone);
   const d = new Date(iso);
-  const hoy = new Date();
-  const ayer = new Date(hoy.getTime() - 86_400_000);
-  const hora = d.toLocaleTimeString(locale, {
-    ...zona,
+  const today = new Date();
+  const yesterday = new Date(today.getTime() - 86_400_000);
+  const time = d.toLocaleTimeString(locale, {
+    ...zone,
     hour: "numeric",
     minute: "2-digit",
   });
-  if (dia(d) === dia(hoy)) return `Hoy, ${hora}`;
-  if (dia(d) === dia(ayer)) return `Ayer, ${hora}`;
-  const fechaCorta = d.toLocaleDateString(locale, {
-    ...zona,
+  if (day(d) === day(today)) return `Hoy, ${time}`;
+  if (day(d) === day(yesterday)) return `Ayer, ${time}`;
+  const shortDate = d.toLocaleDateString(locale, {
+    ...zone,
     day: "numeric",
     month: "long",
-    ...(d.getFullYear() !== hoy.getFullYear() ? { year: "numeric" } : {}),
+    ...(d.getFullYear() !== today.getFullYear() ? { year: "numeric" } : {}),
   });
-  return `${fechaCorta}, ${hora}`;
+  return `${shortDate}, ${time}`;
 }
 
 export const formatDate = (iso: string) =>

@@ -3,30 +3,32 @@
  * and opens «Información compartida». A variable that does not exist is marked.
  */
 import { CircleHelp } from "lucide-react";
-import { variablesIn as variablesEn } from "../../schema/variables.ts";
+import { variablesIn } from "../../schema/variables.ts";
 import { config } from "../config.ts";
 import { showSharedInfo, useEditor } from "../store.ts";
 
-export function VariableChips({ texto }: { texto: string }) {
+export function VariableChips({ text }: { text: string }) {
   const e = useEditor();
-  const usadas = [...new Set(variablesEn(texto))];
-  if (!usadas.length) return null;
+  const used = [...new Set(variablesIn(text))];
+  if (!used.length) return null;
   const { docId, variables, values } = config().sharedInfo;
-  const valores = values(e.docs[docId]);
+  const variableValues = values(e.docs[docId]);
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1">
-      {usadas.map((k) => {
-        const existe = variables.some((v) => v.clave === k);
+      {used.map((k) => {
+        const exists = variables.some((v) => v.key === k);
         return (
           <span
             key={k}
             className={
-              existe
+              exists
                 ? "max-w-full truncate rounded-full bg-panel-sheet px-2 py-0.5 text-xs"
                 : "rounded-full bg-panel-error/10 px-2 py-0.5 text-xs text-panel-error"
             }
           >
-            {existe ? `${k}: ${valores[k] || "(vacío)"}` : `{${k}} no existe`}
+            {exists
+              ? `${k}: ${variableValues[k] || "(vacío)"}`
+              : `{${k}} no existe`}
           </span>
         );
       })}

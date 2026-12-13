@@ -21,15 +21,15 @@ export interface PanelEntry {
 
 export function startPanel({ brand, tutorial, load }: PanelEntry) {
   // /tutorial is the panel's guide (it opens from the account menu)
-  const enTutorial =
+  const inTutorial =
     !!tutorial && location.pathname.replace(/\/+$/, "") === "/tutorial";
-  const Pagina = enTutorial
+  const Page = inTutorial
     ? lazy(async () => {
-        const [contenido, { Tutorial, setTutorial }] = await Promise.all([
+        const [content, { Tutorial, setTutorial }] = await Promise.all([
           tutorial(),
           import("./tutorial/Tutorial.tsx"),
         ]);
-        setTutorial(contenido, brand);
+        setTutorial(content, brand);
         return { default: Tutorial };
       })
     : lazy(async () => {
@@ -45,7 +45,7 @@ export function startPanel({ brand, tutorial, load }: PanelEntry) {
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <Suspense fallback={null}>
-        <Pagina />
+        <Page />
       </Suspense>
     </StrictMode>,
   );

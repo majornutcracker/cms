@@ -53,15 +53,15 @@ import { Seo } from "./Seo.tsx";
 import { WIDTH, type DeviceSize } from "./sizes.ts";
 import { Tip } from "./Tip.tsx";
 
-type Pestana = "editar" | "seo" | "avisos" | "historial";
+type Tab = "editar" | "seo" | "avisos" | "historial";
 
-const TAMANOS = [
-  { id: "computadora", nombre: "Computadora", Icono: Monitor },
-  { id: "tablet", nombre: "Tablet", Icono: Tablet },
-  { id: "celular", nombre: "Celular", Icono: Smartphone },
+const SIZES = [
+  { id: "desktop", name: "Computadora", Icon: Monitor },
+  { id: "tablet", name: "Tablet", Icon: Tablet },
+  { id: "phone", name: "Celular", Icon: Smartphone },
 ] as const;
 
-const PESTANAS = [
+const TABS = [
   ["editar", "Editar"],
   ["seo", "SEO"],
   ["avisos", "Avisos"],
@@ -69,76 +69,75 @@ const PESTANAS = [
 ] as const;
 
 /** The site's tabs: SEO and Avisos, if it uses them. */
-const pestanas = () => {
+const tabs = () => {
   const { seo, promotion } = config().modules;
-  return PESTANAS.filter(
+  return TABS.filter(
     ([id]) => (id !== "seo" || seo) && (id !== "avisos" || promotion),
   );
 };
 
 /** Icon button of the bar: 36 px high, with its name for screen readers. */
-const icono =
+const icon =
   "grid size-9 place-items-center rounded-md text-panel-ink hover:bg-panel-sheet disabled:opacity-30 disabled:hover:bg-transparent";
 
 /** An option of the account menu: a whole row, with its icon. */
-const opcionCuenta =
+const accountOption =
   "flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm font-medium hover:bg-panel-sheet";
 
 /**
  * A circle with the initial: opens the account (which email signed in), the Tutorial (the guide, in
  * another tab, to read it while editing) and «Salir» (ends the Cloudflare Access session).
  */
-function Cuenta({ correo }: { correo: string | null }) {
-  const [abierto, setAbierto] = useState(false);
-  const caja = useRef<HTMLDivElement>(null);
-  const boton = useRef<HTMLButtonElement>(null);
+function Account({ email }: { email: string | null }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const id = useId();
   useEffect(() => {
-    if (!abierto) return;
-    const fuera = (ev: PointerEvent) => {
-      if (!caja.current?.contains(ev.target as Node)) setAbierto(false);
+    if (!open) return;
+    const outside = (ev: PointerEvent) => {
+      if (!box.current?.contains(ev.target as Node)) setOpen(false);
     };
     // Esc closes and gives the focus back to the circle
-    const tecla = (ev: KeyboardEvent) => {
+    const key = (ev: KeyboardEvent) => {
       if (ev.key !== "Escape") return;
-      setAbierto(false);
-      boton.current?.focus();
+      setOpen(false);
+      button.current?.focus();
     };
-    addEventListener("pointerdown", fuera);
-    addEventListener("keydown", tecla);
+    addEventListener("pointerdown", outside);
+    addEventListener("keydown", key);
     return () => {
-      removeEventListener("pointerdown", fuera);
-      removeEventListener("keydown", tecla);
+      removeEventListener("pointerdown", outside);
+      removeEventListener("keydown", key);
     };
-  }, [abierto]);
-  if (!correo) return null;
+  }, [open]);
+  if (!email) return null;
   return (
     <div
-      ref={caja}
+      ref={box}
       className="relative"
       // Leaving the menu with Tab closes it
       onBlur={(ev) => {
-        if (!caja.current?.contains(ev.relatedTarget as Node))
-          setAbierto(false);
+        if (!box.current?.contains(ev.relatedTarget as Node)) setOpen(false);
       }}
     >
       <button
-        ref={boton}
+        ref={button}
         type="button"
-        aria-label={`Cuenta: ${correo}`}
-        aria-expanded={abierto}
+        aria-label={`Cuenta: ${email}`}
+        aria-expanded={open}
         aria-controls={id}
-        onClick={() => setAbierto((a) => !a)}
+        onClick={() => setOpen((a) => !a)}
         className={cn(
           "grid size-9 place-items-center rounded-full text-sm font-semibold uppercase",
-          abierto
+          open
             ? "bg-panel-ink text-white"
             : "bg-panel-sheet hover:bg-panel-line",
         )}
       >
-        {correo.charAt(0)}
+        {email.charAt(0)}
       </button>
-      {abierto && (
+      {open && (
         <div
           id={id}
           className="absolute top-11 right-0 z-50 w-72 max-w-[calc(100vw-1.5rem)] rounded-lg border border-panel-line bg-white text-sm shadow-[0_8px_24px_rgb(28_36_48/0.16)]"
@@ -148,14 +147,14 @@ function Cuenta({ correo }: { correo: string | null }) {
               aria-hidden
               className="grid size-9 shrink-0 place-items-center rounded-full bg-panel-ink text-sm font-semibold text-white uppercase"
             >
-              {correo.charAt(0)}
+              {email.charAt(0)}
             </span>
             <span className="min-w-0">
               <span className="block text-xs text-panel-gray">
                 Entraste como
               </span>
-              <span className="block truncate font-medium" title={correo}>
-                {correo}
+              <span className="block truncate font-medium" title={email}>
+                {email}
               </span>
             </span>
           </div>
@@ -166,8 +165,8 @@ function Cuenta({ correo }: { correo: string | null }) {
                   href="/tutorial"
                   target="_blank"
                   rel="noopener"
-                  onClick={() => setAbierto(false)}
-                  className={opcionCuenta}
+                  onClick={() => setOpen(false)}
+                  className={accountOption}
                 >
                   <BookOpen aria-hidden className="size-4 text-panel-gray" />
                   <span className="flex-1">Tutorial</span>
@@ -180,7 +179,7 @@ function Cuenta({ correo }: { correo: string | null }) {
               </li>
             )}
             <li className="mt-1.5 border-t border-panel-line pt-1.5">
-              <a href="/cdn-cgi/access/logout" className={opcionCuenta}>
+              <a href="/cdn-cgi/access/logout" className={accountOption}>
                 <LogOut aria-hidden className="size-4 text-panel-gray" />
                 Salir
               </a>
@@ -195,23 +194,23 @@ function Cuenta({ correo }: { correo: string | null }) {
 export function App() {
   const e = useEditor();
   const { Logo } = config().brand;
-  const [pestana, setPestana] = useState<Pestana>("editar");
-  const [tamano, setTamano] = useState<DeviceSize>("computadora");
-  const [correo, setCorreo] = useState<string | null>(null);
-  const [publicando, setPublicando] = useState<string[] | null>(null);
-  const aviso = useRef<HTMLDialogElement>(null);
-  const conflicto = e.conflicto;
+  const [tab, setTab] = useState<Tab>("editar");
+  const [size, setSize] = useState<DeviceSize>("desktop");
+  const [email, setEmail] = useState<string | null>(null);
+  const [publishing, setPublishing] = useState<string[] | null>(null);
+  const notice = useRef<HTMLDialogElement>(null);
+  const conflict = e.conflict;
 
   // The conflict notice is modal: what happens to the draft must be chosen
   useEffect(() => {
-    const d = aviso.current;
-    if (conflicto && !d?.open) d?.showModal();
-    if (!conflicto && d?.open) d.close();
-  }, [conflicto]);
+    const d = notice.current;
+    if (conflict && !d?.open) d?.showModal();
+    if (!conflict && d?.open) d.close();
+  }, [conflict]);
 
   // ⌘Z / ⌘⇧Z (Ctrl on Windows) in the whole panel, except while typing in a field
   useEffect(() => {
-    const teclas = (ev: KeyboardEvent) => {
+    const keys = (ev: KeyboardEvent) => {
       const t = ev.target as HTMLElement;
       if (!(ev.metaKey || ev.ctrlKey) || t.isContentEditable) return;
       if (/INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
@@ -221,65 +220,65 @@ export function App() {
       if (k === "z" && !ev.shiftKey) undo();
       else redo();
     };
-    addEventListener("keydown", teclas);
-    return () => removeEventListener("keydown", teclas);
+    addEventListener("keydown", keys);
+    return () => removeEventListener("keydown", keys);
   }, []);
 
   useEffect(() => {
     void load();
     api
-      .yo()
-      .then((y) => setCorreo(y.correo))
+      .me()
+      .then((y) => setEmail(y.correo))
       .catch(() => {});
   }, []);
 
   // The chosen page: one of the site's or the header and footer of a brand
-  const pagina =
-    SELECTABLE().find((p) => p.ruta === e.ruta) ??
+  const page =
+    SELECTABLE().find((p) => p.route === e.route) ??
     SELECTABLE().find((p) => p.id === config().homeDocument)!;
-  const enMarco = isFrame(pagina.ruta);
+  const inFrame = isFrame(page.route);
   // What the button publishes: the document on screen and the global ones with changes
   const seo = config().modules.seo?.docId;
-  const actual = pestana === "seo" && seo ? seo : pagina.id;
-  const globales = config()
+  const current = tab === "seo" && seo ? seo : page.id;
+  const globals = config()
     .documents.map((d) => d.id)
-    .filter((id) => id !== actual && isGlobal(id) && e.pendientes.has(id));
-  const aPublicar = [
-    ...(e.pendientes.has(actual) ? [actual] : []),
-    ...(pestana === "seo" ? [] : globales),
+    .filter((id) => id !== current && isGlobal(id) && e.pending.has(id));
+  const toPublish = [
+    ...(e.pending.has(current) ? [current] : []),
+    ...(tab === "seo" ? [] : globals),
   ];
-  const errores = errorCount(aPublicar);
-  const etiqueta = e.pendientes.has(actual)
-    ? `Publicar ${pestana === "seo" ? "SEO" : pagina.nombre}`
-    : aPublicar.length
+  const errors = errorCount(toPublish);
+  const label = e.pending.has(current)
+    ? `Publicar ${tab === "seo" ? "SEO" : page.name}`
+    : toPublish.length
       ? "Publicar cambios"
-      : `Publicar ${pestana === "seo" ? "SEO" : pagina.nombre}`;
+      : `Publicar ${tab === "seo" ? "SEO" : page.name}`;
 
   /**
    * Goes to a document: its page in Editar (the header and footer have their own), the SEO tab or, for
    * the shared info, its dialog.
    */
-  const ir = (id: string) => {
-    if (id === seo) return setPestana("seo");
+  const go = (id: string) => {
+    if (id === seo) return setTab("seo");
     if (id === config().sharedInfo.docId) return showSharedInfo(true);
-    const ruta = routeOf(id);
-    if (ruta) selectRoute(ruta);
-    setPestana("editar");
+    const route = routeOf(id);
+    if (route) selectRoute(route);
+    setTab("editar");
   };
 
   // Show the header and the footer on the pages. Only a view setting: on the site they are always there;
   // in «Encabezado y pie de página», they always show. On a computer it goes with the sizes; on a phone,
   // with the actions (otherwise it took a whole row of the bar)
   // In the promotion preview, the page shows complete, as on the site
-  const marcoFijo = enMarco || pestana === "avisos";
-  const botonMarco = (
+  const fixedFrame = inFrame || tab === "avisos";
+  const frameButton = (
     <Tip
-      texto={
-        pestana === "avisos"
+      text={
+        tab === "avisos"
           ? "En la vista previa de los avisos se ve la página completa"
-          : enMarco
+          : inFrame
             ? "En esta página siempre se ven el encabezado y el pie"
-            : e.marco
+            : e.frame
               ? "Ocultar el encabezado y el pie en las páginas"
               : "Mostrar el encabezado y el pie en las páginas"
       }
@@ -287,12 +286,12 @@ export function App() {
       <button
         type="button"
         aria-label="Mostrar el encabezado y el pie en las páginas"
-        aria-pressed={marcoFijo || e.marco}
-        disabled={marcoFijo}
-        onClick={() => showFrame(!e.marco)}
+        aria-pressed={fixedFrame || e.frame}
+        disabled={fixedFrame}
+        onClick={() => showFrame(!e.frame)}
         className={cn(
           "grid h-9 w-10 place-items-center rounded-sm border border-panel-line disabled:opacity-40",
-          e.marco || marcoFijo
+          e.frame || fixedFrame
             ? "bg-panel-ink text-white"
             : "text-panel-gray hover:bg-panel-sheet hover:text-panel-ink",
         )}
@@ -316,26 +315,26 @@ export function App() {
           <label
             className={cn(
               "relative flex min-w-0 items-center",
-              (pestana === "seo" || pestana === "avisos") && "invisible",
+              (tab === "seo" || tab === "avisos") && "invisible",
             )}
           >
             <span className="sr-only">Página</span>
             <select
-              value={pagina.ruta}
+              value={page.route}
               onChange={(ev) => selectRoute(ev.target.value)}
               className="own-select h-9 min-w-0 max-w-40 appearance-none sm:max-w-56 truncate rounded-md bg-transparent py-1 pr-8 pl-2 text-base font-semibold hover:bg-panel-sheet"
             >
               <optgroup label="En todas las páginas">
                 {FRAMES().map((p) => (
-                  <option key={p.id} value={p.ruta}>
-                    {e.pendientes.has(p.id) ? `● ${p.nombre}` : p.nombre}
+                  <option key={p.id} value={p.route}>
+                    {e.pending.has(p.id) ? `● ${p.name}` : p.name}
                   </option>
                 ))}
               </optgroup>
               <optgroup label="Páginas">
                 {PAGES().map((p) => (
-                  <option key={p.id} value={p.ruta}>
-                    {e.pendientes.has(p.id) ? `● ${p.nombre}` : p.nombre}
+                  <option key={p.id} value={p.route}>
+                    {e.pending.has(p.id) ? `● ${p.name}` : p.name}
                   </option>
                 ))}
               </optgroup>
@@ -349,20 +348,20 @@ export function App() {
             aria-label="Secciones del panel"
             className="flex shrink-0 rounded-sm bg-panel-sheet p-0.5"
           >
-            {pestanas().map(([id, nombre]) => (
+            {tabs().map(([id, name]) => (
               <button
                 key={id}
                 type="button"
-                aria-current={pestana === id ? "page" : undefined}
-                onClick={() => setPestana(id)}
+                aria-current={tab === id ? "page" : undefined}
+                onClick={() => setTab(id)}
                 className={cn(
                   "h-8 rounded-[6px] px-2 text-sm sm:px-3",
-                  pestana === id
+                  tab === id
                     ? "bg-white font-semibold shadow-[0_1px_2px_rgb(28_36_48/0.12)]"
                     : "text-panel-gray hover:text-panel-ink",
                 )}
               >
-                {nombre}
+                {name}
               </button>
             ))}
           </nav>
@@ -373,7 +372,7 @@ export function App() {
           className={cn(
             // On a phone the canvas is already phone-sized: there is no need to choose
             "hidden items-center gap-2 md:flex",
-            pestana === "seo" && "invisible",
+            tab === "seo" && "invisible",
           )}
         >
           <div
@@ -381,65 +380,65 @@ export function App() {
             aria-label="Tamaño de pantalla"
             className="flex rounded-sm bg-panel-sheet p-0.5"
           >
-            {TAMANOS.map(({ id, nombre, Icono }) => (
+            {SIZES.map(({ id, name, Icon }) => (
               <Tip
                 key={id}
-                texto={`Ver en ${nombre.toLowerCase()} (${WIDTH[id]} px)`}
+                text={`Ver en ${name.toLowerCase()} (${WIDTH[id]} px)`}
               >
                 <button
                   type="button"
-                  aria-label={nombre}
-                  aria-pressed={tamano === id}
-                  onClick={() => setTamano(id)}
+                  aria-label={name}
+                  aria-pressed={size === id}
+                  onClick={() => setSize(id)}
                   className={cn(
                     "grid h-8 w-10 place-items-center rounded-[6px]",
-                    tamano === id
+                    size === id
                       ? "bg-white shadow-[0_1px_2px_rgb(28_36_48/0.12)]"
                       : "text-panel-gray hover:text-panel-ink",
                   )}
                 >
-                  <Icono aria-hidden className="size-4" />
+                  <Icon aria-hidden className="size-4" />
                 </button>
               </Tip>
             ))}
           </div>
-          {botonMarco}
+          {frameButton}
         </div>
 
         {/* What I do: shared info, undo, unpublished changes and Publicar */}
         <div className="flex w-full items-center justify-end gap-2 lg:w-auto">
-          {pestana !== "seo" && pestana !== "avisos" && (
-            <div className="md:hidden">{botonMarco}</div>
+          {tab !== "seo" && tab !== "avisos" && (
+            <div className="md:hidden">{frameButton}</div>
           )}
-          <Tip texto="Información compartida">
+          <Tip text="Información compartida">
             <button
               type="button"
               aria-label="Información compartida: teléfono, correo, Facebook…"
               onClick={() => showSharedInfo(true)}
-              className={cn(icono, "rounded-sm border border-panel-line")}
+              className={cn(icon, "rounded-sm border border-panel-line")}
             >
               <Braces className="size-4" aria-hidden />
             </button>
           </Tip>
           <div className="flex rounded-sm border border-panel-line">
-            <Tip texto="Deshacer (⌘Z)">
+            <Tip text="Deshacer (⌘Z)">
               <button
                 type="button"
                 aria-label="Deshacer"
-                disabled={!e.pasos.atras}
+                disabled={!e.steps.back}
                 onClick={undo}
-                className={icono}
+                className={icon}
               >
                 <Undo2 className="size-4" aria-hidden />
               </button>
             </Tip>
-            <Tip texto="Rehacer (⌘⇧Z)">
+            <Tip text="Rehacer (⌘⇧Z)">
               <button
                 type="button"
                 aria-label="Rehacer"
-                disabled={!e.pasos.adelante}
+                disabled={!e.steps.forward}
                 onClick={redo}
-                className={icono}
+                className={icon}
               >
                 <Redo2 className="size-4" aria-hidden />
               </button>
@@ -448,51 +447,51 @@ export function App() {
           {/* Fixed width: the status changing its text does not move the buttons on its left */}
           <div className="ml-auto flex w-12 justify-end lg:ml-0 xl:w-52">
             <UnpublishedChanges
-              ir={ir}
-              publicarSolo={(id) => setPublicando([id])}
+              go={go}
+              publishOnly={(id) => setPublishing([id])}
             />
           </div>
-          {errores > 0 ? (
+          {errors > 0 ? (
             // With errors nothing is published: the button goes to the first one
             <button
               type="button"
               onClick={() => {
-                const id = goToError(aPublicar);
-                if (id) ir(id);
+                const id = goToError(toPublish);
+                if (id) go(id);
               }}
               className={cn(
                 "h-9 w-32 truncate rounded-sm bg-panel-error px-3 text-sm font-medium text-white sm:w-48",
                 // The promotion is published from its tab
-                pestana === "avisos" && "invisible",
+                tab === "avisos" && "invisible",
               )}
             >
-              {errores === 1 ? "Corrige 1 campo" : `Corrige ${errores} campos`}
+              {errors === 1 ? "Corrige 1 campo" : `Corrige ${errors} campos`}
             </button>
           ) : (
             <button
               type="button"
-              disabled={!aPublicar.length || e.publicando || !e.cargado}
-              onClick={() => setPublicando(aPublicar)}
-              title={etiqueta}
+              disabled={!toPublish.length || e.publishing || !e.loaded}
+              onClick={() => setPublishing(toPublish)}
+              title={label}
               // Fixed width: the page's name changes, the buttons do not move
               className={cn(
                 "h-9 w-32 truncate rounded-sm bg-panel-ink px-3 text-sm font-medium text-white disabled:opacity-40 sm:w-48",
-                pestana === "avisos" && "invisible",
+                tab === "avisos" && "invisible",
               )}
             >
-              {e.publicando ? "Publicando…" : etiqueta}
+              {e.publishing ? "Publicando…" : label}
             </button>
           )}
-          <Cuenta correo={correo} />
+          <Account email={email} />
         </div>
       </header>
 
-      {e.aviso && (
+      {e.notice && (
         <div
           role="status"
           className="flex items-center justify-between gap-4 border-b border-panel-line bg-panel-highlight/40 px-4 py-2 text-sm"
         >
-          <span>{e.aviso}</span>
+          <span>{e.notice}</span>
           <button type="button" onClick={dismissNotice} className="underline">
             Cerrar
           </button>
@@ -502,35 +501,32 @@ export function App() {
       <SharedInfo />
 
       <PublishDialog
-        abierto={publicando !== null}
-        ids={publicando ?? []}
-        cerrar={() => setPublicando(null)}
+        open={publishing !== null}
+        ids={publishing ?? []}
+        close={() => setPublishing(null)}
       />
 
       <dialog
-        ref={aviso}
+        ref={notice}
         aria-labelledby="conflicto-titulo"
         // Escape does not close it: a choice must be made
         onCancel={(ev) => ev.preventDefault()}
         className="m-auto w-[min(30rem,calc(100%-2rem))] rounded-lg bg-white p-6 text-panel-ink backdrop:bg-panel-ink/40"
       >
-        {conflicto && (
+        {conflict && (
           <>
             <h2 id="conflicto-titulo" className="text-lg font-semibold">
-              «{documentName(conflicto.id)}» se publicó mientras la editabas
+              «{documentName(conflict.id)}» se publicó mientras la editabas
             </h2>
             <p className="mt-2 text-sm">
-              {conflicto.por === correo || !conflicto.por
+              {conflict.por === email || !conflict.por
                 ? "Se publicó desde otra sesión"
-                : `La publicó ${conflicto.por}`}
-              {conflicto.en &&
-                ` (${new Date(conflicto.en).toLocaleTimeString(
-                  config().locale,
-                  {
-                    hour: "numeric",
-                    minute: "2-digit",
-                  },
-                )})`}
+                : `La publicó ${conflict.por}`}
+              {conflict.en &&
+                ` (${new Date(conflict.en).toLocaleTimeString(config().locale, {
+                  hour: "numeric",
+                  minute: "2-digit",
+                })})`}
               . Tus cambios siguen guardados en este navegador.
             </p>
             <div className="mt-6 flex flex-wrap justify-end gap-2">
@@ -560,38 +556,38 @@ export function App() {
 
       {/* On phones and tablets, in a column: the settings go below the canvas and push it up */}
       <main className="flex min-h-0 flex-1 max-lg:flex-col">
-        {e.falloCarga && (
+        {e.loadFailed && (
           <p className="p-6 text-panel-error">
             No se pudo cargar el contenido. Vuelve a entrar o inténtalo más
             tarde.
           </p>
         )}
-        {!e.cargado && !e.falloCarga && (
+        {!e.loaded && !e.loadFailed && (
           <p className="p-6 text-panel-gray">Cargando…</p>
         )}
-        {e.cargado && pestana === "editar" && (
+        {e.loaded && tab === "editar" && (
           <>
             <div className="min-h-0 min-w-0 flex-1">
-              <Canvas tamano={tamano} />
+              <Canvas size={size} />
             </div>
             <Settings />
           </>
         )}
-        {e.cargado && pestana === "historial" && (
+        {e.loaded && tab === "historial" && (
           <div className="h-full min-w-0 flex-1">
-            <HistoryPanel id={pagina.id} tamano={tamano} />
+            <HistoryPanel id={page.id} size={size} />
           </div>
         )}
-        {e.cargado && pestana === "avisos" && (
+        {e.loaded && tab === "avisos" && (
           <>
             {/* The preview: the home page, as a visitor sees it, with the promotion on top */}
             <div className="min-h-0 min-w-0 flex-1">
-              <Canvas tamano={tamano} />
+              <Canvas size={size} />
             </div>
             <PromotionPanel />
           </>
         )}
-        {e.cargado && pestana === "seo" && (
+        {e.loaded && tab === "seo" && (
           <div className="h-full min-w-0 flex-1">
             <Seo />
           </div>

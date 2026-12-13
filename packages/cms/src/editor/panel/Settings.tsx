@@ -10,13 +10,10 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import {
-  CUSTOM_MESSAGE as PROPIO,
-  isCustomMessage as esPropio,
-} from "../../schema/fields.ts";
+import { CUSTOM_MESSAGE, isCustomMessage } from "../../schema/fields.ts";
 import { cn } from "../cn.ts";
 import { config } from "../config.ts";
-import type { Page as Pagina, Section as Seccion } from "../model.ts";
+import type { Page, Section } from "../model.ts";
 import { fieldLabel } from "../labels.ts";
 import { goTo, useEditor } from "../store.ts";
 import { getAt } from "../paths.ts";
@@ -27,7 +24,7 @@ import {
   isHidden,
   notApplicable,
   elementParts,
-  optionalParts as partesOpcionales,
+  optionalParts,
   idProblem,
   VARIANTS,
   variantOf,
@@ -39,7 +36,7 @@ import { ActionControl } from "./ActionControl.tsx";
 import { Segments } from "./Segments.tsx";
 import { CustomMessage } from "./CustomMessage.tsx";
 
-type Tipo =
+type Type =
   | "destino"
   | "mensaje"
   | "icono"
@@ -48,119 +45,119 @@ type Tipo =
   | "opcion"
   | "foto"
   | "ancho";
-type Ajuste = { ruta: string; tipo: Tipo };
+type Setting = { path: string; type: Type };
 
 /** Keys that never show: identifiers and design of the templates. */
-const NUNCA = () => new Set(config().sections.hiddenKeys);
+const NEVER = () => new Set(config().sections.hiddenKeys);
 
 /** Walks the section and gathers its settings, with the path relative to the section. */
-function recolectar(v: unknown, ruta: string, basica: boolean, out: Ajuste[]) {
+function collect(v: unknown, path: string, basic: boolean, out: Setting[]) {
   if (Array.isArray(v)) {
     v.forEach((x, i) =>
-      recolectar(x, ruta ? `${ruta}.${i}` : String(i), basica, out),
+      collect(x, path ? `${path}.${i}` : String(i), basic, out),
     );
     return out;
   }
   if (!v || typeof v !== "object") return out;
   for (const [k, x] of Object.entries(v)) {
-    if (NUNCA().has(k)) continue;
-    const r = ruta ? `${ruta}.${k}` : k;
+    if (NEVER().has(k)) continue;
+    const r = path ? `${path}.${k}` : k;
     if (k === "foto") {
       // The photo is chosen from the catalog; its description, separately
-      out.push({ ruta: typeof x === "string" ? r : `${r}.id`, tipo: "foto" });
-      if (typeof x === "object") recolectar(x, r, basica, out);
+      out.push({ path: typeof x === "string" ? r : `${r}.id`, type: "foto" });
+      if (typeof x === "object") collect(x, r, basic, out);
     } else if ((k === "destino" || k === "ruta") && typeof x === "string")
-      out.push({ ruta: r, tipo: "destino" });
+      out.push({ path: r, type: "destino" });
     else if (k === "mensaje" && typeof x === "string")
-      out.push({ ruta: r, tipo: "mensaje" });
+      out.push({ path: r, type: "mensaje" });
     else if (k === "icono" && typeof x === "string") {
-      if (basica) out.push({ ruta: r, tipo: "icono" });
-    } else if (k === "alt") out.push({ ruta: r, tipo: "alt" });
-    else if (typeof x === "boolean") out.push({ ruta: r, tipo: "opcion" });
-    else recolectar(x, r, basica, out);
+      if (basic) out.push({ path: r, type: "icono" });
+    } else if (k === "alt") out.push({ path: r, type: "alt" });
+    else if (typeof x === "boolean") out.push({ path: r, type: "opcion" });
+    else collect(x, r, basic, out);
   }
   return out;
 }
 
 /** Settings that are not in the content while they have their default value: the alignment. */
-function conExtras(tipo: string, ajustes: Ajuste[]): Ajuste[] {
-  return config().sections.withAlignment.includes(tipo)
-    ? [{ ruta: "alineacion", tipo: "alineacion" }, ...ajustes]
-    : ajustes;
+function withExtras(type: string, settings: Setting[]): Setting[] {
+  return config().sections.withAlignment.includes(type)
+    ? [{ path: "alineacion", type: "alineacion" }, ...settings]
+    : settings;
 }
 
 /** Name of each element of a list, in singular. */
-const UNO = () => config().labels.items;
+const ONE = () => config().labels.items;
 /** Name of a setting by its last key */
-const FINAL = () => config().labels.settings;
+const END = () => config().labels.settings;
 
 /** «items.2.icono» → «Elemento 3 · Ícono»; «boton.destino» → «Botón · Lleva a». */
-function nombreCampo(ruta: string, tipo?: Tipo) {
-  const p = ruta.split(".");
-  const partes: string[] = [];
+function fieldName(path: string, type?: Type) {
+  const p = path.split(".");
+  const parts: string[] = [];
   p.forEach((k, i) => {
     if (/^\d+$/.test(k)) return;
     const n = p[i + 1];
     if (n !== undefined && /^\d+$/.test(n))
-      partes.push(`${UNO()[k] ?? fieldLabel(k)} ${Number(n) + 1}`);
+      parts.push(`${ONE()[k] ?? fieldLabel(k)} ${Number(n) + 1}`);
     else if (i === p.length - 1)
-      partes.push(
-        tipo === "opcion" && config().labels.options[k]
+      parts.push(
+        type === "opcion" && config().labels.options[k]
           ? config().labels.options[k]
-          : (FINAL()[k] ?? fieldLabel(k)),
+          : (END()[k] ?? fieldLabel(k)),
       );
-    else partes.push(config().labels.parents[k] ?? fieldLabel(k));
+    else parts.push(config().labels.parents[k] ?? fieldLabel(k));
   });
-  return partes.join(" · ");
+  return parts.join(" · ");
 }
 
-const entrada =
+const entry =
   "w-full rounded-md border border-panel-line bg-white px-2 py-1.5 text-sm text-panel-ink";
 
-function Fila({
-  ajuste,
+function Row({
+  setting,
   docId,
   base,
-  pagina,
-  relativo,
+  page,
+  relative,
 }: {
-  ajuste: Ajuste;
+  setting: Setting;
   docId: string;
   base: string;
-  pagina: Pagina;
+  page: Page;
   /** In the view of an element (`items.2`), the labels go without its name */
-  relativo?: string;
+  relative?: string;
 }) {
   const e = useEditor();
   /** Name of the field; inside an element, without the element's name */
-  const nc = (r: string, t?: Tipo) =>
-    relativo && r.startsWith(`${relativo}.`)
-      ? nombreCampo(r.slice(relativo.length + 1), t)
-      : relativo === r
+  const nc = (r: string, t?: Type) =>
+    relative && r.startsWith(`${relative}.`)
+      ? fieldName(r.slice(relative.length + 1), t)
+      : relative === r
         ? ""
-        : nombreCampo(r, t);
+        : fieldName(r, t);
   const id = useId();
-  const ruta = `${base}.${ajuste.ruta}`;
-  const valor = getAt(e.docs[docId], ruta);
-  const cambiar = (v: unknown) =>
-    window.editor!.fijar(docId, ruta, v as string);
-  const error = e.errores[docId]
-    ?.filter((x) => x.ruta === ruta)
+  const path = `${base}.${setting.path}`;
+  const value = getAt(e.docs[docId], path);
+  const change = (v: unknown) =>
+    window.editor!.setValue(docId, path, v as string);
+  const error = e.errors[docId]
+    ?.filter((x) => x.ruta === path)
     .map((x) => x.mensaje)
     .join(" · ");
-  const titulo = nc(ajuste.ruta, ajuste.tipo);
+  const title = nc(setting.path, setting.type);
 
-  if (ajuste.tipo === "destino")
+  if (setting.type === "destino")
     return (
       <div>
         <ActionControl
-          etiqueta={titulo}
-          valor={String(valor)}
-          cambiar={cambiar}
-          paginaActual={pagina}
+          label={title}
+          value={String(value)}
+          change={change}
+          currentPage={page}
           // Service cards lead to a page; buttons can do any of the four things
-          tipos={
-            ajuste.ruta.endsWith(".ruta")
+          types={
+            setting.path.endsWith(".ruta")
               ? ["pagina"]
               : ["pagina", "seccion", "externo", "whatsapp", "contacto"]
           }
@@ -173,102 +170,100 @@ function Fila({
       </div>
     );
 
-  if (ajuste.tipo === "foto") {
-    const tipo = (getAt(e.docs[docId], base) as { tipo: string }).tipo;
+  if (setting.type === "foto") {
+    const type = (getAt(e.docs[docId], base) as { tipo: string }).tipo;
     return (
       <PhotoPicker
-        etiqueta={nc(ajuste.ruta.replace(/\.id$/, "")) || "Foto"}
-        valor={String(valor)}
-        tipo={tipo}
-        cambiar={cambiar}
+        label={nc(setting.path.replace(/\.id$/, "")) || "Foto"}
+        value={String(value)}
+        type={type}
+        change={change}
       />
     );
   }
 
-  if (ajuste.tipo === "ancho") {
+  if (setting.type === "ancho") {
     // How many grid columns the card spans: never more than the grid
-    const columnas = (getAt(e.docs[docId], base) as { columnas: number })
+    const columns = (getAt(e.docs[docId], base) as { columnas: number })
       .columnas;
-    const n = Math.min(Number(valor ?? 1), columnas);
+    const n = Math.min(Number(value ?? 1), columns);
     return (
       <Segments
-        etiqueta={
-          relativo
+        label={
+          relative
             ? "Columnas que ocupa"
-            : `${nc(ajuste.ruta.replace(/\.ancho$/, ""))}: columnas que ocupa`
+            : `${nc(setting.path.replace(/\.ancho$/, ""))}: columnas que ocupa`
         }
-        valor={String(n)}
-        cambiar={(v) => cambiar(v === "1" ? undefined : Number(v))}
-        opciones={Array.from({ length: columnas }, (_, i) => ({
-          valor: String(i + 1),
-          nombre: String(i + 1),
-          muestra: null,
+        value={String(n)}
+        change={(v) => change(v === "1" ? undefined : Number(v))}
+        options={Array.from({ length: columns }, (_, i) => ({
+          value: String(i + 1),
+          name: String(i + 1),
+          preview: null,
         }))}
       />
     );
   }
 
-  if (ajuste.tipo === "icono")
-    return (
-      <IconPicker etiqueta={titulo} valor={String(valor)} cambiar={cambiar} />
-    );
+  if (setting.type === "icono")
+    return <IconPicker label={title} value={String(value)} change={change} />;
 
-  if (ajuste.tipo === "alineacion")
+  if (setting.type === "alineacion")
     return (
       <Segments
-        etiqueta={titulo}
-        valor={(valor as string) ?? "izquierda"}
+        label={title}
+        value={(value as string) ?? "izquierda"}
         // On the left is the usual: the field is removed
-        cambiar={(v) => cambiar(v === "izquierda" ? undefined : v)}
-        opciones={[
+        change={(v) => change(v === "izquierda" ? undefined : v)}
+        options={[
           {
-            valor: "izquierda",
-            nombre: "Izquierda",
-            muestra: <AlignLeft aria-hidden className="size-4" />,
+            value: "izquierda",
+            name: "Izquierda",
+            preview: <AlignLeft aria-hidden className="size-4" />,
           },
           {
-            valor: "centro",
-            nombre: "Centro",
-            muestra: <AlignCenter aria-hidden className="size-4" />,
+            value: "centro",
+            name: "Centro",
+            preview: <AlignCenter aria-hidden className="size-4" />,
           },
         ]}
       />
     );
 
-  if (ajuste.tipo === "opcion")
+  if (setting.type === "opcion")
     return (
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
-          checked={valor === true}
-          onChange={(ev) => cambiar(ev.target.checked)}
+          checked={value === true}
+          onChange={(ev) => change(ev.target.checked)}
         />
-        {titulo}
+        {title}
       </label>
     );
 
-  const mensajes = (
+  const messages = (
     e.docs[config().sharedInfo.docId] as { mensajes?: Record<string, string> }
   )?.mensajes;
   return (
     <div>
       <label htmlFor={id} className="mb-1 block text-sm font-medium">
-        {titulo}
+        {title}
       </label>
-      {ajuste.tipo === "mensaje" && (
+      {setting.type === "mensaje" && (
         <>
           <select
             id={id}
-            value={esPropio(String(valor)) ? "propio" : String(valor)}
+            value={isCustomMessage(String(value)) ? "propio" : String(value)}
             onChange={(ev) =>
-              cambiar(
+              change(
                 ev.target.value === "propio"
                   ? // Starts with the text of the message it had, so it is not typed from scratch
-                    `${PROPIO}${mensajes?.[String(valor)] ?? mensajes?.[config().whatsappMessages.keys[0]] ?? ""}`
+                    `${CUSTOM_MESSAGE}${messages?.[String(value)] ?? messages?.[config().whatsappMessages.keys[0]] ?? ""}`
                   : ev.target.value,
               )
             }
-            className={entrada}
+            className={entry}
           >
             {config().whatsappMessages.keys.map((m) => (
               <option key={m} value={m}>
@@ -277,29 +272,29 @@ function Fila({
             ))}
             <option value="propio">Mensaje propio (solo este botón)</option>
           </select>
-          {esPropio(String(valor)) ? (
+          {isCustomMessage(String(value)) ? (
             <div className="mt-2">
               <CustomMessage
-                valor={String(valor).slice(PROPIO.length)}
-                cambiar={(texto) => cambiar(`${PROPIO}${texto}`)}
+                value={String(value).slice(CUSTOM_MESSAGE.length)}
+                change={(text) => change(`${CUSTOM_MESSAGE}${text}`)}
               />
             </div>
           ) : (
-            mensajes?.[String(valor)] && (
+            messages?.[String(value)] && (
               <p className="mt-1 text-xs text-panel-gray">
-                «{mensajes[String(valor)]}»
+                «{messages[String(value)]}»
               </p>
             )
           )}
         </>
       )}
-      {ajuste.tipo === "alt" && (
+      {setting.type === "alt" && (
         <textarea
           id={id}
           rows={2}
-          value={String(valor ?? "")}
-          onChange={(ev) => cambiar(ev.target.value)}
-          className={entrada}
+          value={String(value ?? "")}
+          onChange={(ev) => change(ev.target.value)}
+          className={entry}
         />
       )}
       {error && (
@@ -315,27 +310,25 @@ function Fila({
  * The section's identifier: it is its anchor (#id), where buttons scroll to. Changing it updates the
  * buttons and links that lead to it, in every document.
  */
-function IdSeccion({ docId, indice }: { docId: string; indice: number }) {
+function SectionId({ docId, index }: { docId: string; index: number }) {
   const e = useEditor();
   const id = useId();
-  const pagina = e.docs[docId] as Pagina;
-  const actual = pagina.secciones[indice].id;
-  const [valor, setValor] = useState(actual);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const page = e.docs[docId] as Page;
+  const current = page.secciones[index].id;
+  const [value, setValue] = useState(current);
+  const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
-    setValor(actual);
-    setAviso(null);
-  }, [actual, docId, indice]);
-  const otros = pagina.secciones
-    .filter((_, j) => j !== indice)
-    .map((s) => s.id);
-  const problema = valor === actual ? null : idProblem(valor, otros);
-  const guardar = () => {
-    if (valor === actual || problema) return;
-    const cambiados = window.editor!.renombrar(docId, indice, valor);
-    setAviso(
-      cambiados.length
-        ? `También se actualizaron los enlaces de: ${cambiados.map(documentName).join(", ")}.`
+    setValue(current);
+    setNotice(null);
+  }, [current, docId, index]);
+  const others = page.secciones.filter((_, j) => j !== index).map((s) => s.id);
+  const problem = value === current ? null : idProblem(value, others);
+  const save = () => {
+    if (value === current || problem) return;
+    const changed = window.editor!.rename(docId, index, value);
+    setNotice(
+      changed.length
+        ? `También se actualizaron los enlaces de: ${changed.map(documentName).join(", ")}.`
         : null,
     );
   };
@@ -350,22 +343,22 @@ function IdSeccion({ docId, indice }: { docId: string; indice: number }) {
         </span>
         <input
           id={id}
-          value={valor}
+          value={value}
           spellCheck={false}
-          aria-invalid={problema ? true : undefined}
+          aria-invalid={problem ? true : undefined}
           aria-describedby={`${id}-ayuda`}
-          onChange={(ev) => setValor(ev.target.value.trim().toLowerCase())}
-          onBlur={guardar}
+          onChange={(ev) => setValue(ev.target.value.trim().toLowerCase())}
+          onBlur={save}
           onKeyDown={(ev) => {
-            if (ev.key === "Enter") guardar();
-            if (ev.key === "Escape") setValor(actual);
+            if (ev.key === "Enter") save();
+            if (ev.key === "Escape") setValue(current);
           }}
           className="no-ring min-w-0 flex-1 bg-transparent py-1.5 pl-0.5 text-sm"
         />
       </div>
-      {problema ? (
+      {problem ? (
         <p role="alert" className="text-xs text-panel-error">
-          {problema}
+          {problem}
         </p>
       ) : (
         <p id={`${id}-ayuda`} className="text-xs text-panel-gray">
@@ -373,9 +366,9 @@ function IdSeccion({ docId, indice }: { docId: string; indice: number }) {
           actualizan los que ya llevan aquí.
         </p>
       )}
-      {aviso && (
+      {notice && (
         <p role="status" className="text-xs text-panel-gray">
-          {aviso}
+          {notice}
         </p>
       )}
     </div>
@@ -386,63 +379,63 @@ function IdSeccion({ docId, indice }: { docId: string; indice: number }) {
  * Optional parts («Mostrar»): unchecking hides the part on the site and keeps its text; «Quitar»
  * deletes it. A part the section does not have is added with an example text.
  */
-function Partes({ docId, indice }: { docId: string; indice: number }) {
+function Parts({ docId, index }: { docId: string; index: number }) {
   const e = useEditor();
-  const s = (e.docs[docId] as Pagina).secciones[indice];
-  const base = `secciones.${indice}`;
+  const s = (e.docs[docId] as Page).secciones[index];
+  const base = `secciones.${index}`;
   const p0 = window.editor!;
-  const partes = partesOpcionales(
+  const parts = optionalParts(
     s.tipo,
     variantOf(s),
-    p0.ejemploCompleto(s.tipo, variantOf(s)),
+    p0.fullExample(s.tipo, variantOf(s)),
   );
-  if (!partes.length) return null;
+  if (!parts.length) return null;
   const p = window.editor!;
-  const fijarOcultos = (l: string[]) =>
-    p.fijar(docId, `${base}.ocultos`, l.length ? l : undefined);
-  const ocultos = s.ocultos ?? [];
+  const setHidden = (l: string[]) =>
+    p.setValue(docId, `${base}.ocultos`, l.length ? l : undefined);
+  const hidden = s.ocultos ?? [];
   return (
     <fieldset className="mt-4 flex min-w-0 flex-col gap-1">
       <legend className="mb-1 text-sm font-medium">Mostrar</legend>
-      {partes.map((o) => {
-        const presente = getAt(s, o.campo) !== undefined;
-        const oculta = isHidden(s, o.campo);
+      {parts.map((o) => {
+        const present = getAt(s, o.field) !== undefined;
+        const isHiddenPart = isHidden(s, o.field);
         return (
-          <div key={o.campo} className="flex items-center gap-2 text-sm">
+          <div key={o.field} className="flex items-center gap-2 text-sm">
             <label className="flex flex-1 items-center gap-2 py-0.5">
               <input
                 type="checkbox"
-                checked={presente && !oculta}
+                checked={present && !isHiddenPart}
                 onChange={(ev) => {
-                  if (!ev.target.checked) fijarOcultos([...ocultos, o.campo]);
+                  if (!ev.target.checked) setHidden([...hidden, o.field]);
                   else {
-                    if (!presente)
-                      p.fijar(
+                    if (!present)
+                      p.setValue(
                         docId,
-                        `${base}.${o.campo}`,
-                        structuredClone(o.valor),
+                        `${base}.${o.field}`,
+                        structuredClone(o.value),
                       );
-                    if (oculta)
-                      fijarOcultos(ocultos.filter((c) => c !== o.campo));
+                    if (isHiddenPart)
+                      setHidden(hidden.filter((c) => c !== o.field));
                   }
                 }}
               />
-              {o.nombre}
-              {oculta && (
+              {o.name}
+              {isHiddenPart && (
                 <span className="text-xs text-panel-gray">
                   · oculto, sin borrar
                 </span>
               )}
             </label>
-            {presente && !o.fija && (
+            {present && !o.fixed && (
               <button
                 type="button"
-                aria-label={`Quitar ${o.nombre.toLowerCase()}`}
+                aria-label={`Quitar ${o.name.toLowerCase()}`}
                 title="Borra esta parte y su texto"
                 onClick={() => {
-                  p.fijar(docId, `${base}.${o.campo}`, undefined);
-                  if (oculta)
-                    fijarOcultos(ocultos.filter((c) => c !== o.campo));
+                  p.setValue(docId, `${base}.${o.field}`, undefined);
+                  if (isHiddenPart)
+                    setHidden(hidden.filter((c) => c !== o.field));
                 }}
                 className="rounded px-1.5 text-xs text-panel-gray hover:bg-panel-sheet hover:text-panel-ink"
               >
@@ -461,29 +454,29 @@ function Partes({ docId, indice }: { docId: string; indice: number }) {
  * many columns it has on a computer (Icon grid and Benefits) and the order of the photo (Cover, Photo
  * and text).
  */
-function Diseno({ docId, indice }: { docId: string; indice: number }) {
+function Design({ docId, index }: { docId: string; index: number }) {
   const e = useEditor();
-  const s = (e.docs[docId] as Pagina).secciones[indice];
-  const variantes = VARIANTS()[s.tipo];
+  const s = (e.docs[docId] as Page).secciones[index];
+  const variants = VARIANTS()[s.tipo];
   const p = window.editor!;
-  const base = `secciones.${indice}`;
-  const variante = variantOf(s);
+  const base = `secciones.${index}`;
+  const variant = variantOf(s);
   // How many columns on a computer (types that do not choose go in a row, as many as elements)
   const c = config().sections.columns[s.tipo];
-  const columnas = c
+  const columns = c
     ? {
-        valor: s.columnas ?? c.default,
-        opciones: c.options,
-        defecto: c.default,
+        value: s.columnas ?? c.default,
+        options: c.options,
+        defaultValue: c.default,
       }
     : null;
   // Order of the columns on a computer (on a phone, the content goes first)
-  const lado = config().sections.photoSide[s.tipo];
-  const orden = lado ? ((s.orden as string | undefined) ?? lado) : null;
-  if (!variantes && !columnas && !orden) return null;
+  const side = config().sections.photoSide[s.tipo];
+  const order = side ? ((s.orden as string | undefined) ?? side) : null;
+  if (!variants && !columns && !order) return null;
   return (
     <div className="mt-4 flex flex-col gap-4">
-      {variantes && (
+      {variants && (
         <div>
           <label
             htmlFor={`${base}-variante`}
@@ -493,62 +486,62 @@ function Diseno({ docId, indice }: { docId: string; indice: number }) {
           </label>
           <select
             id={`${base}-variante`}
-            value={variante}
+            value={variant}
             onChange={(ev) =>
-              p.fijar(
+              p.setValue(
                 docId,
                 base,
                 withVariant(
                   s,
                   ev.target.value,
-                  p.ejemplo(s.tipo, ev.target.value),
+                  p.example(s.tipo, ev.target.value),
                 ),
               )
             }
-            className={entrada}
+            className={entry}
           >
-            {variantes.map((v) => (
-              <option key={v.valor} value={v.valor}>
-                {v.nombre}
+            {variants.map((v) => (
+              <option key={v.value} value={v.value}>
+                {v.name}
               </option>
             ))}
           </select>
         </div>
       )}
-      {columnas && (
+      {columns && (
         <Segments
-          etiqueta="Columnas en computadora"
-          valor={String(columnas.valor)}
-          cambiar={(v) =>
-            p.fijar(
+          label="Columnas en computadora"
+          value={String(columns.value)}
+          change={(v) =>
+            p.setValue(
               docId,
               `${base}.columnas`,
               // The usual columns are not saved
-              Number(v) === columnas.defecto ? undefined : Number(v),
+              Number(v) === columns.defaultValue ? undefined : Number(v),
             )
           }
-          opciones={columnas.opciones.map((n) => ({
-            valor: String(n),
-            nombre: String(n),
-            muestra: null,
+          options={columns.options.map((n) => ({
+            value: String(n),
+            name: String(n),
+            preview: null,
           }))}
         />
       )}
-      {orden && (
+      {order && (
         <Segments
-          etiqueta="En computadora, a la izquierda"
-          valor={orden}
-          cambiar={(v) =>
-            p.fijar(
+          label="En computadora, a la izquierda"
+          value={order}
+          change={(v) =>
+            p.setValue(
               docId,
               `${base}.orden`,
               // Each section's usual order is not saved
-              v === lado ? undefined : v,
+              v === side ? undefined : v,
             )
           }
-          opciones={[
-            { valor: "contenido", nombre: "El texto", muestra: null },
-            { valor: "foto", nombre: "La foto", muestra: null },
+          options={[
+            { value: "contenido", name: "El texto", preview: null },
+            { value: "foto", name: "La foto", preview: null },
           ]}
         />
       )}
@@ -560,60 +553,58 @@ function Diseno({ docId, indice }: { docId: string; indice: number }) {
  * Optional texts of an element: the title of a card, the subtitle of each check. Each one with its
  * action, «Agregar subtítulo» (with an example text) or «Quitar subtítulo» (with its text).
  */
-function PartesElemento({
+function ElementParts({
   docId,
-  indice,
-  elemento,
+  index,
+  element,
 }: {
   docId: string;
-  indice: number;
-  elemento: string;
+  index: number;
+  element: string;
 }) {
   const e = useEditor();
-  const s = (e.docs[docId] as Pagina).secciones[indice];
-  const partes = elementParts(s, elemento);
-  if (!partes.length) return null;
-  const base = `secciones.${indice}`;
+  const s = (e.docs[docId] as Page).secciones[index];
+  const parts = elementParts(s, element);
+  if (!parts.length) return null;
+  const base = `secciones.${index}`;
   return (
     <div className="mt-4 flex min-w-0 flex-col">
       <h3 className="mb-1 text-sm font-medium">Textos opcionales</h3>
       <ul className="flex flex-col">
-        {partes.map((o) => {
-          const presente = getAt(s, o.campo) !== undefined;
-          const accion = `${presente ? "Quitar" : "Agregar"} ${o.nombre.toLowerCase()}`;
+        {parts.map((o) => {
+          const present = getAt(s, o.field) !== undefined;
+          const action = `${present ? "Quitar" : "Agregar"} ${o.name.toLowerCase()}`;
           // Of an element inside the element (a check): named by its text
-          const padre = o.campo.slice(0, o.campo.lastIndexOf("."));
-          const dueno =
-            padre !== elemento
-              ? textoDe(getAt(s, padre)) ||
-                nombreCampo(padre.slice(elemento.length + 1))
+          const parent = o.field.slice(0, o.field.lastIndexOf("."));
+          const owner =
+            parent !== element
+              ? textOf(getAt(s, parent)) ||
+                fieldName(parent.slice(element.length + 1))
               : null;
           return (
             <li
-              key={o.campo}
+              key={o.field}
               className="flex items-center gap-2 border-b border-panel-line py-1.5 text-sm last:border-b-0"
             >
-              <span className="min-w-0 flex-1 truncate">
-                {dueno ?? o.nombre}
-              </span>
+              <span className="min-w-0 flex-1 truncate">{owner ?? o.name}</span>
               <button
                 type="button"
-                aria-label={dueno ? `${accion}: ${dueno}` : accion}
+                aria-label={owner ? `${action}: ${owner}` : action}
                 onClick={() =>
-                  window.editor!.fijar(
+                  window.editor!.setValue(
                     docId,
-                    `${base}.${o.campo}`,
-                    presente ? undefined : structuredClone(o.valor),
+                    `${base}.${o.field}`,
+                    present ? undefined : structuredClone(o.value),
                   )
                 }
                 className={cn(
                   "shrink-0 rounded px-1.5 py-0.5 text-xs",
-                  presente
+                  present
                     ? "text-panel-gray hover:bg-panel-sheet hover:text-panel-ink"
                     : "font-medium text-panel-ink ring-1 ring-panel-line hover:bg-panel-sheet",
                 )}
               >
-                {presente ? accion : `＋ ${accion}`}
+                {present ? action : `＋ ${action}`}
               </button>
             </li>
           );
@@ -624,11 +615,11 @@ function PartesElemento({
 }
 
 /** Lists of elements with fields of a section (`items`, `preguntas`, `columnas`…). */
-const listasDe = (s: Seccion) =>
+const listsOf = (s: Section) =>
   Object.entries(s)
     .filter(
       ([k, v]) =>
-        !NUNCA().has(k) &&
+        !NEVER().has(k) &&
         Array.isArray(v) &&
         v.length > 0 &&
         v.every((x) => x && typeof x === "object" && !Array.isArray(x)),
@@ -639,47 +630,47 @@ const listasDe = (s: Seccion) =>
  * «＋ Agregar pregunta»: copies the last element of the list (to type on top), chooses it and scrolls
  * the page to it. It does not show in lists of a fixed size or when the maximum is reached.
  */
-function AgregarElemento({
+function AddElement({
   docId,
-  indice,
-  lista,
+  index,
+  list,
 }: {
   docId: string;
-  indice: number;
-  lista: string;
+  index: number;
+  list: string;
 }) {
   const e = useEditor();
-  const s = (e.docs[docId] as Pagina).secciones[indice];
-  const ruta = `secciones.${indice}.${lista}`;
-  const total = ((s as unknown as Record<string, unknown[]>)[lista] ?? [])
+  const s = (e.docs[docId] as Page).secciones[index];
+  const path = `secciones.${index}.${list}`;
+  const total = ((s as unknown as Record<string, unknown[]>)[list] ?? [])
     .length;
   const p = window.editor!;
-  const { fija, max } = p.limites(docId, ruta);
-  if (fija || !total) return null;
-  const nombre = (UNO()[lista] ?? "elemento").toLowerCase();
-  const lleno = total >= max;
+  const { fixed, max } = p.limits(docId, path);
+  if (fixed || !total) return null;
+  const name = (ONE()[list] ?? "elemento").toLowerCase();
+  const full = total >= max;
   return (
     <button
       type="button"
-      disabled={lleno}
+      disabled={full}
       onClick={() => {
-        p.duplicarItem(docId, ruta, total - 1);
+        p.duplicateItem(docId, path, total - 1);
         // The first text of the new element, to scroll the page to it
-        const nuevo = p.valor(docId, `${ruta}.${total}`) as Record<
+        const added = p.value(docId, `${path}.${total}`) as Record<
           string,
           unknown
         >;
-        const texto = Object.keys(nuevo ?? {}).find(
+        const text = Object.keys(added ?? {}).find(
           (k) =>
-            typeof nuevo[k] === "string" && !NUNCA().has(k) && k !== "icono",
+            typeof added[k] === "string" && !NEVER().has(k) && k !== "icono",
         );
-        goTo(docId, texto ? `${ruta}.${total}.${texto}` : ruta);
-        p.seleccionar({ docId, indice, elemento: `${lista}.${total}` });
+        goTo(docId, text ? `${path}.${total}.${text}` : path);
+        p.select({ docId, index, element: `${list}.${total}` });
       }}
       className="mt-2 w-full rounded-md border border-dashed border-panel-line px-3 py-1.5 text-sm font-medium hover:bg-panel-sheet disabled:cursor-default disabled:opacity-50"
     >
-      ＋ Agregar {nombre}
-      {lleno && (
+      ＋ Agregar {name}
+      {full && (
         <span className="font-normal text-panel-gray"> · máximo {max}</span>
       )}
     </button>
@@ -687,7 +678,7 @@ function AgregarElemento({
 }
 
 /** The text that names an element (its title, name, text or question), without the highlight. */
-function textoDe(v: unknown) {
+function textOf(v: unknown) {
   const x =
     v && typeof v === "object"
       ? ((v as Record<string, unknown>).titulo ??
@@ -699,92 +690,92 @@ function textoDe(v: unknown) {
 }
 
 /** Name of an element: «Elemento 2 · Confianza», «Botón». */
-function nombreElemento(s: Seccion, elemento: string) {
-  const v = getAt(s, elemento) as Record<string, unknown> | string | undefined;
-  const texto =
+function elementName(s: Section, element: string) {
+  const v = getAt(s, element) as Record<string, unknown> | string | undefined;
+  const text =
     v && typeof v === "object"
       ? (v.titulo ?? v.nombre ?? v.texto ?? v.pregunta)
       : undefined;
-  const nombre = nombreCampo(elemento);
-  return typeof texto === "string" && texto
-    ? `${nombre} · ${texto.replace(/\*\*/g, "")}`
-    : nombre;
+  const name = fieldName(element);
+  return typeof text === "string" && text
+    ? `${name} · ${text.replace(/\*\*/g, "")}`
+    : name;
 }
 
 export function Settings() {
   const e = useEditor();
-  const sel = e.seleccion;
+  const sel = e.selection;
   if (!sel) return null;
-  const { Region, Widget, sections: propios } = config().settings;
+  const { Region, Widget, sections: own } = config().settings;
   if ("region" in sel) return <Region docId={sel.docId} region={sel.region} />;
   if ("widget" in sel)
-    return <Widget docId={sel.docId} widget={sel.widget} tipo={sel.tipo} />;
-  const pagina = e.docs[sel.docId] as Pagina;
-  const s = pagina?.secciones?.[sel.indice];
+    return <Widget docId={sel.docId} widget={sel.widget} type={sel.type} />;
+  const page = e.docs[sel.docId] as Page;
+  const s = page?.secciones?.[sel.index];
   if (!s) return null;
-  const base = `secciones.${sel.indice}`;
+  const base = `secciones.${sel.index}`;
   // The type's own settings (the prices of a package, the date of a legal page)
-  const Propios = propios[s.tipo];
+  const Own = own[s.tipo];
   // Icons are chosen in basic types and in the cover
-  const conIconos = true;
+  const withIcons = true;
   // Without the fields that do not go with its variant (the photo of the final Call to action as a card).
   // Of Packages, only the prices (separately).
-  const soloPropios = config().sections.ownSettingsOnly.includes(s.tipo);
-  const ajustes = soloPropios
+  const ownOnly = config().sections.ownSettingsOnly.includes(s.tipo);
+  const settings = ownOnly
     ? []
-    : conExtras(s.tipo, recolectar(s, "", conIconos, [])).filter(
-        (a) => !notApplicable(s).includes(a.ruta.split(".")[0]),
+    : withExtras(s.tipo, collect(s, "", withIcons, [])).filter(
+        (a) => !notApplicable(s).includes(a.path.split(".")[0]),
       );
   // Cards that can span more than one column (Benefits)
   if (config().sections.itemWidth.includes(s.tipo))
     (s.items as unknown[]).forEach((_, i) =>
-      ajustes.push({ ruta: `items.${i}.ancho`, tipo: "ancho" }),
+      settings.push({ path: `items.${i}.ancho`, type: "ancho" }),
     );
   // Two levels: the section (the general settings and the list of its elements) and an element, only its own
-  const grupos = new Map<string, Ajuste[]>();
-  const generales: Ajuste[] = [];
+  const groups = new Map<string, Setting[]>();
+  const general: Setting[] = [];
   // Every element of the section's lists is in «Elementos», even without settings (a question): that
   // way all of them show and are added from here
-  const listas = soloPropios ? [] : listasDe(s);
-  for (const k of listas)
+  const lists = ownOnly ? [] : listsOf(s);
+  for (const k of lists)
     (s as unknown as Record<string, unknown[]>)[k].forEach((_, i) =>
-      grupos.set(`${k}.${i}`, []),
+      groups.set(`${k}.${i}`, []),
     );
-  for (const a of ajustes) {
-    const el = elementOf(a.ruta);
-    if (!el) generales.push(a);
-    else grupos.set(el, [...(grupos.get(el) ?? []), a]);
+  for (const a of settings) {
+    const el = elementOf(a.path);
+    if (!el) general.push(a);
+    else groups.set(el, [...(groups.get(el) ?? []), a]);
   }
   // An element inside another (a check of a card) opens the outer one: its settings are there
-  const elemento =
-    [...grupos.keys()].find(
-      (g) => sel.elemento === g || sel.elemento?.startsWith(`${g}.`),
+  const element =
+    [...groups.keys()].find(
+      (g) => sel.element === g || sel.element?.startsWith(`${g}.`),
     ) ?? null;
-  const prefijo = elemento ? `${base}.${elemento}` : base;
-  const errores = (e.errores[sel.docId] ?? []).filter(
-    (x) => x.ruta === prefijo || x.ruta.startsWith(`${prefijo}.`),
+  const prefix = element ? `${base}.${element}` : base;
+  const errors = (e.errors[sel.docId] ?? []).filter(
+    (x) => x.ruta === prefix || x.ruta.startsWith(`${prefix}.`),
   );
-  const volver = () =>
-    window.editor!.seleccionar({ docId: sel.docId, indice: sel.indice });
+  const back = () =>
+    window.editor!.select({ docId: sel.docId, index: sel.index });
 
   return (
     <SidePanel
-      etiqueta={elemento ? "Ajustes del elemento" : "Ajustes de la sección"}
+      label={element ? "Ajustes del elemento" : "Ajustes de la sección"}
     >
-      {elemento ? (
+      {element ? (
         <>
           <button
             type="button"
-            onClick={volver}
+            onClick={back}
             className="-ml-1 flex items-center gap-1 rounded px-1 text-sm text-panel-gray hover:bg-panel-sheet hover:text-panel-ink"
           >
             <ChevronLeft aria-hidden className="size-4" /> Volver a la sección
           </button>
           <h2 className="mt-2 text-base font-semibold">
-            {nombreElemento(s, elemento)}
+            {elementName(s, element)}
           </h2>
           <p className="text-sm text-panel-gray">
-            {config().sections.names[s.tipo]} › {nombreCampo(elemento)}
+            {config().sections.names[s.tipo]} › {fieldName(element)}
           </p>
         </>
       ) : (
@@ -796,23 +787,23 @@ export function Settings() {
         </>
       )}
 
-      {errores.length > 0 && (
+      {errors.length > 0 && (
         <div
           role="alert"
           className="mt-4 rounded-md border border-panel-error/40 bg-panel-error/5 p-3 text-sm"
         >
           <p className="font-medium text-panel-error">
-            {errores.length === 1
+            {errors.length === 1
               ? "1 campo por corregir"
-              : `${errores.length} campos por corregir`}
+              : `${errors.length} campos por corregir`}
           </p>
           <ul className="mt-1 space-y-1">
-            {errores.map((x) => (
+            {errors.map((x) => (
               <li key={x.ruta + x.mensaje}>
                 <span className="font-medium">
                   {x.ruta === base
                     ? "La sección"
-                    : nombreCampo(x.ruta.slice(base.length + 1))}
+                    : fieldName(x.ruta.slice(base.length + 1))}
                 </span>
                 : {x.mensaje}
               </li>
@@ -821,27 +812,23 @@ export function Settings() {
         </div>
       )}
 
-      {elemento ? (
+      {element ? (
         <>
-          <PartesElemento
-            docId={sel.docId}
-            indice={sel.indice}
-            elemento={elemento}
-          />
+          <ElementParts docId={sel.docId} index={sel.index} element={element} />
           <div className="mt-4 flex flex-col gap-4">
-            {grupos.get(elemento)!.map((a) => (
-              <Fila
-                key={a.ruta}
-                ajuste={a}
+            {groups.get(element)!.map((a) => (
+              <Row
+                key={a.path}
+                setting={a}
                 docId={sel.docId}
                 base={base}
-                pagina={pagina}
-                relativo={elemento}
+                page={page}
+                relative={element}
               />
             ))}
           </div>
-          {grupos.get(elemento)!.length === 0 &&
-            !elementParts(s, elemento).length && (
+          {groups.get(element)!.length === 0 &&
+            !elementParts(s, element).length && (
               <p className="mt-4 text-sm text-panel-gray">
                 Sus textos se escriben sobre la página. Para moverlo,
                 duplicarlo, ocultarlo o quitarlo, usa su barra en la página.
@@ -850,31 +837,31 @@ export function Settings() {
         </>
       ) : (
         <>
-          <IdSeccion docId={sel.docId} indice={sel.indice} />
-          <Diseno docId={sel.docId} indice={sel.indice} />
-          {Propios && <Propios docId={sel.docId} indice={sel.indice} />}
-          <Partes docId={sel.docId} indice={sel.indice} />
+          <SectionId docId={sel.docId} index={sel.index} />
+          <Design docId={sel.docId} index={sel.index} />
+          {Own && <Own docId={sel.docId} index={sel.index} />}
+          <Parts docId={sel.docId} index={sel.index} />
 
-          {generales.length > 0 && (
+          {general.length > 0 && (
             <div className="mt-4 flex flex-col gap-4">
-              {generales.map((a) => (
-                <Fila
-                  key={a.ruta}
-                  ajuste={a}
+              {general.map((a) => (
+                <Row
+                  key={a.path}
+                  setting={a}
                   docId={sel.docId}
                   base={base}
-                  pagina={pagina}
+                  page={page}
                 />
               ))}
             </div>
           )}
 
-          {grupos.size > 0 && (
+          {groups.size > 0 && (
             <nav aria-label="Elementos de la sección" className="mt-5">
               <h3 className="mb-1 text-sm font-medium">Elementos</h3>
               <ul className="flex flex-col rounded-md border border-panel-line">
-                {[...grupos].map(([el, lista]) => {
-                  const conError = (e.errores[sel.docId] ?? []).some((x) =>
+                {[...groups].map(([el, list]) => {
+                  const withError = (e.errors[sel.docId] ?? []).some((x) =>
                     x.ruta.startsWith(`${base}.${el}.`),
                   );
                   return (
@@ -885,30 +872,27 @@ export function Settings() {
                       <button
                         type="button"
                         onClick={() =>
-                          window.editor!.seleccionar({
+                          window.editor!.select({
                             docId: sel.docId,
-                            indice: sel.indice,
-                            elemento: el,
+                            index: sel.index,
+                            element: el,
                           })
                         }
                         className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-panel-sheet"
                       >
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium">
-                            {nombreElemento(s, el)}
+                            {elementName(s, el)}
                           </span>
                           <span className="block truncate text-xs text-panel-gray">
-                            {lista
+                            {list
                               .map((a) =>
-                                nombreCampo(
-                                  a.ruta.slice(el.length + 1),
-                                  a.tipo,
-                                ),
+                                fieldName(a.path.slice(el.length + 1), a.type),
                               )
                               .join(" · ")}
                           </span>
                         </span>
-                        {conError && (
+                        {withError && (
                           <span
                             aria-label="Tiene campos por corregir"
                             className="size-2 shrink-0 rounded-full bg-panel-error"
@@ -923,12 +907,12 @@ export function Settings() {
                   );
                 })}
               </ul>
-              {listas.map((k) => (
-                <AgregarElemento
+              {lists.map((k) => (
+                <AddElement
                   key={k}
                   docId={sel.docId}
-                  indice={sel.indice}
-                  lista={k}
+                  index={sel.index}
+                  list={k}
                 />
               ))}
             </nav>

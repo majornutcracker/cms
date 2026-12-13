@@ -139,15 +139,14 @@ export function createContentStore(options: ContentStoreOptions) {
         headers: { Accept: "application/json" },
       });
       if (!r.ok) return;
-      const { versiones = {}, sellos = {} } =
+      const { versiones: versions = {}, sellos: stamps = {} } =
         (await r.json()) as PublishedVersions;
       // The server rules: what is saved and no longer published as is (a new base, another branch) goes
       const stale = Object.keys(local).filter(
         (id) =>
-          !(versiones[id] > local[id].version) &&
+          !(versions[id] > local[id].version) &&
           !(
-            versiones[id] === local[id].version &&
-            sellos[id] === local[id].sello
+            versions[id] === local[id].version && stamps[id] === local[id].sello
           ),
       );
       if (stale.length) {
@@ -155,7 +154,7 @@ export function createContentStore(options: ContentStoreOptions) {
         saveLocal(local);
         notify();
       }
-      const newer = Object.entries(versiones).filter(
+      const newer = Object.entries(versions).filter(
         ([id, v]) =>
           id in copy && Number.isInteger(v) && v > currentVersion(id),
       );
@@ -165,13 +164,13 @@ export function createContentStore(options: ContentStoreOptions) {
           try {
             // The stamp goes in the URL: the response is cached forever by version and stamp
             const d = await fetch(
-              `${api}/${id}/${v}?s=${encodeURIComponent(sellos[id] ?? "")}`,
+              `${api}/${id}/${v}?s=${encodeURIComponent(stamps[id] ?? "")}`,
             );
             if (!d.ok) return null;
             // What was published with an older schema is brought to the current one
             const doc = migrate(id, await d.json());
             return isValid(id, doc)
-              ? ([id, { version: v, sello: sellos[id], doc }] as const)
+              ? ([id, { version: v, sello: stamps[id], doc }] as const)
               : null;
           } catch {
             return null;

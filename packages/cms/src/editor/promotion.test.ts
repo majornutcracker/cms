@@ -8,7 +8,7 @@ import {
 import type { PromotionState } from "./api.ts";
 
 const ID = "a".repeat(32);
-const promocion = {
+const promotion = {
   activa: true,
   indicador: "debajo" as const,
   automatico: true,
@@ -17,31 +17,31 @@ const promocion = {
     { tipo: "texto" as const, titulo: "Aviso", cuerpo: "Texto" },
   ],
 };
-const servidor: PromotionState = {
-  publicada: { promocion, en: "2026-12-02T10:00:00Z", por: "ana" },
+const server: PromotionState = {
+  publicada: { promocion: promotion, en: "2026-12-02T10:00:00Z", por: "ana" },
   edicion: null,
   imagenes: { [ID]: { tipo: "image/webp", datos: "AAAA" } },
 };
 
-describe("avisos en el panel", () => {
-  it("un lado sin nada se edita vacío", () => {
-    expect(fromServer(servidor, "edicion").elementos).toEqual([]);
+describe("promotion in the panel", () => {
+  it("an empty side is edited empty", () => {
+    expect(fromServer(server, "edicion").elementos).toEqual([]);
   });
-  it("traer lo publicado da el mismo contenido, aunque cada carga tenga otras claves", () => {
-    const a = fromServer(servidor, "publicada");
-    const b = fromServer(servidor, "publicada");
+  it("bringing the published one gives the same content, even if each load has other keys", () => {
+    const a = fromServer(server, "publicada");
+    const b = fromServer(server, "publicada");
     expect(sameContent(a, b)).toBe(true);
     b.elementos.reverse();
     expect(sameContent(a, b)).toBe(false);
   });
-  it("un antetítulo vacío no cuenta como cambio", () => {
-    const a = fromServer(servidor, "publicada");
-    const b = fromServer(servidor, "publicada");
+  it("an empty eyebrow does not count as a change", () => {
+    const a = fromServer(server, "publicada");
+    const b = fromServer(server, "publicada");
     Object.assign(b.elementos[1], { antetitulo: "" });
     expect(fingerprint(a)).toBe(fingerprint(b));
   });
-  it("una imagen que el servidor ya borró viaja otra vez con sus datos", () => {
-    const p = fromServer(servidor, "publicada");
+  it("an image the server already deleted travels again with its data", () => {
+    const p = fromServer(server, "publicada");
     expect(toRequest(p, true, new Set([ID])).elementos[0]).toMatchObject({
       id: ID,
     });
