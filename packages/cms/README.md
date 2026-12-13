@@ -11,9 +11,10 @@ building blocks, and mounts the API on its platform through an adapter (for Clou
 | `/site`            | What makes a site editable: `<E>`, `EditableRegion`, `useItems`, `useWidget`, the editing contexts and `createContentStore` (`pinDocuments` and sync with `/api/contenido/versiones`)                                |
 | `/editor`          | The whole content panel (`startPanel`), configured by the site with an `EditorConfig`, plus its logic modules                                                                                                        |
 | `/editor/canvas`   | The canvas shell (`startCanvas`): the iframe that paints the site's pages inside the panel                                                                                                                           |
-| `/editor/panel`    | Building blocks for a site's own settings: `SidePanel`, `TextField`, `ButtonEditor`, `CollapsibleCard`, `useEditor`, `showSharedInfo`                                                                                |
+| `/editor/panel`    | Building blocks for a site's own settings: `SidePanel`, `TextField`, `ButtonEditor`, `CollapsibleCard`, `showSharedInfo` and `useEditor` (a read-only view: documents, errors, selection and route)                  |
 | `/editor/tutorial` | The parser and search of the panel's guide (Markdown)                                                                                                                                                                |
-| `/styles.css`      | The panel's styles: `panel-*` tokens, page base and the phone type scale                                                                                                                                             |
+| `/styles.css`      | The panel's styles, precompiled: `panel-*` tokens, page base, the phone type scale and the editor's utilities                                                                                                        |
+| `/theme.css`       | The `panel-*` tokens and base as Tailwind 4 source, for a site's own settings components                                                                                                                             |
 
 ## Ports
 
@@ -96,12 +97,20 @@ startCanvas(config, {
 });
 ```
 
-The panel's stylesheet imports Tailwind and the package's styles, and scans the editor's sources:
+The panel's stylesheet comes precompiled: import it and the panel needs no Tailwind of its own.
+
+```css
+@import "@majornutcracker/cms/styles.css";
+```
+
+If the site writes its own settings components with Tailwind 4, build them with the panel's tokens
+(`bg-panel-sheet`, `text-panel-gray`…) from `theme.css`:
 
 ```css
 @import "tailwindcss";
+@import "@majornutcracker/cms/theme.css";
 @import "@majornutcracker/cms/styles.css";
-@source "<path to>/packages/cms/src/editor";
+@source "./cms"; /* the site's settings components */
 ```
 
 Plus Jakarta Sans (400, 500 and 600) is loaded by the client. The editor never imports from a site: a
@@ -119,9 +128,11 @@ value from the JSON schema. A widget needs its mark in the site (`useWidget`), i
 
 ## Language
 
-Identifiers, comments and this README are in English. What the people who edit see (labels, buttons,
-messages) is Spanish and stays as it is, and so are the data keys and the API bodies (the data contract
-above), the `data-ed-*` attributes the site and the canvas share and the canvas's `ed-*` classes.
+Identifiers, comments, the canvas's `ed-*` classes, the `data-ed-*` attributes the site and the canvas
+share (`data-ed-list`, `data-ed-index`, `data-ed-hidden`…) and this README are in English. What the
+people who edit see (labels, buttons, messages) is Spanish and stays as it is, and so is the data
+contract above: the data keys and the API bodies, the API routes (`/api/documentos`…), the document kinds
+(`pagina`, `layout`…), the destination prefixes (`whatsapp:`, `contacto:`) and the localStorage keys.
 
 ## Tests
 

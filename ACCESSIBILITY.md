@@ -1,54 +1,58 @@
 # Accessibility
 
-`<package>` is meant to be usable by everyone who uses the products built on it: people
+`@majornutcracker/cms` is meant to be usable by everyone who uses the products built on it: people
 using a screen reader, a keyboard, larger text or higher contrast. This page lists what
 the current version supports, what it does not yet, and how to report a barrier.
 
-The target is [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA on the web and the
-platform guidelines on iOS
-([Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/accessibility))
-and Android ([Android accessibility](https://developer.android.com/guide/topics/ui/accessibility)).
+The target is [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA. The package ships web UI only:
+the editing panel (`/editor`) and the marks it adds to a site's pages inside the panel's canvas. On the
+published site, `/site` adds nothing to the HTML: the site's own accessibility is the site's.
 
-<!-- TODO: keep only the platforms the project ships on. If it is at 0.x, say that the limitations below are known work. -->
+The package is at 0.x: the limitations below are known work, not decisions.
 
 ## What is supported
 
-<!-- TODO: one subsection per package, component or platform. State what was measured, not what is intended: contrast ratios, roles, keyboard behavior, font scaling. Delete the examples that do not apply. -->
+### Colors of the panel
 
-### Colors
+Measured contrast of the `panel-*` tokens (`src/editor/styles.css`):
 
-<!-- TODO: measured contrast of each text/background pair, per theme. -->
-
-| Pair                     | Light | Dark |
-| ------------------------ | ----- | ---- |
-| `onPrimary` on `primary` | 0:1   | 0:1  |
+| Pair                             | Ratio   |
+| -------------------------------- | ------- |
+| `panel-ink` on white             | 15.62:1 |
+| `panel-ink` on `panel-sheet`     | 13.67:1 |
+| `panel-gray` on white            | 5.83:1  |
+| `panel-gray` on `panel-sheet`    | 5.10:1  |
+| `panel-error` on white           | 5.45:1  |
+| `panel-error` on `panel-sheet`   | 4.77:1  |
+| `panel-ink` on `panel-highlight` | 10.78:1 |
 
 New color pairs must keep at least 4.5:1 for text and 3:1 for non-text UI (WCAG 1.4.3
 and 1.4.11).
 
-### `<Component>` on the web
+### Motion
 
-<!-- TODO: native element and role, keyboard activation, focus order and focus indicator, disabled state, which attributes pass through. -->
-
-### `<Component>` on iOS and Android
-
-<!-- TODO: accessibility role and label (what VoiceOver and TalkBack announce), disabled state, Dynamic Type (iOS) and font size setting (Android), touch target size. -->
+The panel's animations are turned off under `prefers-reduced-motion: reduce`, and the canvas paints the
+site without its entrance animations.
 
 ## Known limitations
 
-<!-- TODO: list every known gap with its workaround, if any. Common ones: focus indicator, text that does not follow the browser's font size, touch targets below 44 pt (iOS) / 48 dp (Android), faint borders, disabled-state contrast, animations without reduced-motion support. -->
-
-- **Reduced motion.** Any animation must respect `prefers-reduced-motion` and the
-  platform "reduce motion" setting.
+- **Focus indicator.** Inside the panel, focus is a 3 px `panel-highlight` outline, which reaches
+  1.45:1 against white and 1.27:1 against `panel-sheet` (below the 3:1 of WCAG 1.4.11). It is clear
+  next to dark elements, not on light backgrounds.
+- **Faint borders.** `panel-line` reaches 1.35:1 against white: it separates areas but does not
+  identify controls on its own.
+- **Not yet audited with assistive technology.** Keyboard and screen reader use of the panel (VoiceOver,
+  NVDA) and of the canvas has not been audited for this version.
+- **One language.** The panel's interface is in Spanish only.
 
 ## Reporting a barrier
 
-If something in `<package>` keeps you, or the people using your app, from completing a
+If something in `@majornutcracker/cms` keeps you, or the people using your app, from completing a
 task, open an issue with the
-[bug report form](https://github.com/<owner>/<repo>/issues/new?template=bug_report.yml)
+[bug report form](https://github.com/majornutcracker/cms/issues/new?template=bug_report.yml)
 and add the `accessibility` label. Please include the package and version, the platform
 and assistive technology (for example VoiceOver on iOS 26, NVDA with Firefox), what you
 expected and what happened.
 
 For questions or ideas, use
-[Discussions](https://github.com/<owner>/<repo>/discussions).
+[Discussions](https://github.com/majornutcracker/cms/discussions).

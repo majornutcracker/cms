@@ -1,11 +1,11 @@
 blank_issues_enabled: false
 contact_links:
   - name: Question or usage help
-    url: https://github.com/<owner>/<repo>/discussions
+    url: https://github.com/majornutcracker/cms/discussions
     about: Ask how to use the module, or discuss an idea before filing a request.
   - name: Documentation
-    url: https://developer.majornutcracker.com/docs/<repo>
+    url: https://developer.majornutcracker.com/docs/cms
     about: Full API reference and guides.
   - name: Report a security vulnerability
-    url: https://github.com/<owner>/<repo>/security/advisories/new
+    url: https://github.com/majornutcracker/cms/security/advisories/new
     about: Please report vulnerabilities privately, never as a public issue.

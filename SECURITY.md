@@ -2,17 +2,17 @@
 
 ## Supported versions
 
-Only the latest published minor release of `<package>` receives security fixes.
+Only the latest published minor release of `@majornutcracker/cms` receives security fixes.
 
 | Version | Supported |
 | ------- | --------- |
 | 0.1.x   | ✅        |
 
-<!-- TODO: if the project has no runtime dependencies, say so: alerts on dev tooling do not reach users. -->
+`@majornutcracker/cms-cloudflare` is covered by the same version: both packages are released
+together. Their only runtime dependency is `lucide-react` (icons of the panel); alerts on
+development tooling do not reach the people who install them.
 
 ## Verifying a release
-
-<!-- TODO: npm packages only; delete this section otherwise. -->
 
 Versions are published only by this repository's
 [`release.yml`](./.github/workflows/release.yml) workflow, through npm Trusted
@@ -34,7 +34,7 @@ provenance badge.
 Report privately through either channel:
 
 1. **GitHub Security Advisories** (preferred) — use
-   [Report a vulnerability](https://github.com/<owner>/<repo>/security/advisories/new)
+   [Report a vulnerability](https://github.com/majornutcracker/cms/security/advisories/new)
    on this repository. This keeps the report private until a fix is published.
 2. **Email** — <admin@majornutcracker.com> with `SECURITY` in the subject.
 
@@ -47,4 +47,18 @@ You can expect an acknowledgement within **7 days** and a status update within
 
 ## Scope notes
 
-<!-- TODO: what the project touches (permissions, network, storage, user data) and which reports are most welcome. -->
+The packages run in three places, and reports about any of them are welcome:
+
+- **The editor's API** (`/server`, mounted by `cms-cloudflare` as Pages Functions): it writes the
+  site's content. It trusts the identity port (Cloudflare Access in the adapter) for who is signed in,
+  checks that writes come from the panel itself (`Sec-Fetch-Site` / `Origin`), validates every document
+  against the site's schema and limits request sizes. Most valuable: anything that lets someone write
+  without a verified identity, bypass the origin check, store content that does not match its schema,
+  or read another deployment's data.
+- **The public read API**: serves published content, cached at the edge. Most valuable: anything that
+  exposes unpublished content or poisons the cache.
+- **The panel and the site SDK** in the browser: drafts live in `localStorage`; texts are rendered as
+  React text (limited Markdown, no HTML). Most valuable: script injection through content.
+
+Out of scope: the configuration of a deployment (Access policies, who is allowed in, D1 permissions),
+which belongs to each site.
