@@ -1,0 +1,41 @@
+{
+  "esquema": 1,
+  "secciones": [
+    {
+      "id": "portada",
+      "tipo": "portada",
+      "visible": true,
+      "antetitulo": "Abierto todos los días",
+      "titulo": "Café recién hecho en **tu barrio**",
+      "texto": "Granos de origen, pan del día y un rincón tranquilo para leer o trabajar.",
+      "boton": { "texto": "Conócenos", "destino": "/nosotros" }
+    },
+    {
+      "id": "carta",
+      "tipo": "lista",
+      "visible": true,
+      "titulo": "Lo que más piden",
+      "items": [
+        {
+          "titulo": "Café de filtro",
+          "texto": "Preparado al momento con el grano de la semana."
+        },
+        {
+          "titulo": "Tostadas",
+          "texto": "Pan de masa madre con aceite, tomate o mermelada casera."
+        },
+        {
+          "titulo": "Tarta del día",
+          "texto": "Una receta distinta cada día, mientras dure."
+        }
+      ]
+    },
+    {
+      "id": "visitanos",
+      "tipo": "texto",
+      "visible": true,
+      "titulo": "Visítanos",
+      "cuerpo": "Estamos en una calle cualquiera de una ciudad de ejemplo.\n\nPara reservas o encargos, escríbenos a {correo} o llama al {telefono}."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+# The editor's Cloudflare Pages project. In production it sits behind Cloudflare Access; its API
+# (functions/api) checks the Access token on every request and publishes to the D1 database the site
+# reads.
+name = "example-editor"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "example-cms"
+# Example id: the same database as the site's wrangler.toml (replace both with yours)
+database_id = "00000000-0000-4000-8000-000000000000"

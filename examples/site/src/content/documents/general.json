@@ -1,0 +1,11 @@
+{
+  "esquema": 1,
+  "contacto": {
+    "telefono": "+1 555 010 0199",
+    "whatsapp": "15550100199",
+    "correo": "hola@example.com"
+  },
+  "mensajes": {
+    "general": "¡Hola, Café de Ejemplo! Quiero hacer una consulta."
+  }
+}

@@ -1,0 +1,207 @@
+/* The example site's styles: plain CSS, no framework. The editor's canvas loads them too. */
+
+:root {
+  --ink: #2b1f18;
+  --muted: #5c4a3f;
+  --cream: #fbf7f1;
+  --paper: #ffffff;
+  --line: #e6dccf;
+  --accent: #a4461f;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  color: var(--ink);
+  background: var(--cream);
+  line-height: 1.6;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.2;
+  margin: 0;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.container {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+.narrow {
+  max-width: 44rem;
+}
+
+/* Hidden but read by screen readers (the editor's canvas uses it too) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -3rem;
+  padding: 0.5rem 1rem;
+  background: var(--paper);
+}
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* Header and footer */
+.header {
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+.brand {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+}
+.menu {
+  display: flex;
+  gap: 1.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.menu a {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+.menu a:hover {
+  color: var(--accent);
+}
+
+.footer {
+  margin-top: 4rem;
+  padding: 2rem 0;
+  background: var(--ink);
+  color: var(--cream);
+}
+.footer p {
+  margin: 0 0 0.5rem;
+}
+.small {
+  font-size: 0.875rem;
+  opacity: 0.85;
+}
+
+/* Sections */
+.hero {
+  padding: 5rem 0 4rem;
+}
+.hero h1 {
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  max-width: 40rem;
+}
+.eyebrow {
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.lead {
+  max-width: 36rem;
+  margin: 1.5rem 0 2rem;
+  font-size: 1.125rem;
+  color: var(--muted);
+}
+.highlight {
+  color: var(--accent);
+  font-weight: inherit;
+}
+.button {
+  display: inline-block;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  padding: 0.75rem 1.5rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.button:hover {
+  background: #8a3a19;
+}
+
+.section {
+  padding: 3rem 0;
+}
+.section h2 {
+  font-size: 2rem;
+  margin-bottom: 1.5rem;
+}
+.body p,
+.body ul {
+  margin: 0 0 1rem;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.card {
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--paper);
+}
+.card h3 {
+  font-size: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+.card p {
+  margin: 0;
+  color: var(--muted);
+}

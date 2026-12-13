@@ -9,6 +9,9 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev --filter=example-site",
+    "dev:editor": "turbo run dev --filter=example-editor",
+    "dev:site:api": "yarn workspace example-site dev:api",
+    "dev:editor:api": "yarn workspace example-editor dev:api",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",

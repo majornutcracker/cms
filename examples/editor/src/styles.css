@@ -1,0 +1,6 @@
+/* The panel's precompiled styles and its font (Plus Jakarta Sans 400, 500 and 600). No Tailwind
+   needed. */
+@import "@fontsource/plus-jakarta-sans/400.css";
+@import "@fontsource/plus-jakarta-sans/500.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@majornutcracker/cms/styles.css";

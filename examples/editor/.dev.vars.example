@@ -1,0 +1,14 @@
+# Copy to .dev.vars for `yarn dev:api` (never commit .dev.vars).
+
+# Local only: the email the editor shows as the signed-in person. Without it, local@localhost.
+DEV_EMAIL=you@example.com
+
+# Optional: deploy hook of the site's production branch, called after each publication so the site
+# is rebuilt with the published content. Without it, nothing is deployed.
+# DEPLOY_HOOK_URL=https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/<id>
+
+# Production (set them in the Pages project, not here): the Cloudflare Access team and the
+# Application Audience (AUD) tag of the editor's Access application. With both set, every request
+# needs a valid Access token, also locally.
+# ACCESS_TEAM_DOMAIN=your-team.cloudflareaccess.com
+# ACCESS_AUD=<aud tag>

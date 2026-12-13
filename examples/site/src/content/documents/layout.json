@@ -1,0 +1,12 @@
+{
+  "esquema": 1,
+  "nombre": "Café de Ejemplo",
+  "menu": [
+    { "texto": "Inicio", "ruta": "/" },
+    { "texto": "Nosotros", "ruta": "/nosotros" }
+  ],
+  "pie": {
+    "texto": "Llámanos al {telefono} o escríbenos a {correo}.",
+    "derechos": "Café de Ejemplo. Un sitio ficticio para probar el panel."
+  }
+}

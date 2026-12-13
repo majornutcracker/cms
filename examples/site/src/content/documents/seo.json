@@ -1,0 +1,18 @@
+{
+  "esquema": 1,
+  "sitio": { "url": "https://example.com" },
+  "noEncontrada": { "titulo": "Página no encontrada · Café de Ejemplo" },
+  "paginas": [
+    {
+      "ruta": "/",
+      "titulo": "Café de Ejemplo · Café y pan del día",
+      "descripcion": "Un café ficticio con granos de origen, pan del día y un rincón tranquilo. Sitio de ejemplo del panel de contenido."
+    },
+    {
+      "ruta": "/nosotros",
+      "nombre": "Nosotros",
+      "titulo": "Nosotros · Café de Ejemplo",
+      "descripcion": "La historia de Café de Ejemplo, un negocio ficticio para probar el panel de contenido."
+    }
+  ]
+}

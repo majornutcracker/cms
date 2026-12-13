@@ -1,0 +1,6 @@
+# The editor is private: out of search engines and never inside another site's frame
+/*
+  X-Robots-Tag: noindex, nofollow
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

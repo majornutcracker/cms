@@ -1,0 +1,28 @@
+{
+  "esquema": 1,
+  "secciones": [
+    {
+      "id": "nosotros",
+      "tipo": "texto",
+      "visible": true,
+      "titulo": "Nuestra historia",
+      "cuerpo": "Café de Ejemplo es un negocio ficticio: existe para mostrar cómo se edita un sitio con el panel de contenido.\n\nCada texto de esta página se puede cambiar desde el panel y publicar sin tocar el código."
+    },
+    {
+      "id": "valores",
+      "tipo": "lista",
+      "visible": true,
+      "titulo": "Lo que nos importa",
+      "items": [
+        {
+          "titulo": "Producto cercano",
+          "texto": "Trabajamos con proveedores de la zona."
+        },
+        {
+          "titulo": "Sin prisas",
+          "texto": "Una mesa es tuya el tiempo que la necesites."
+        }
+      ]
+    }
+  ]
+}

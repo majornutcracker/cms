@@ -1,0 +1,12 @@
+# The site's Cloudflare Pages project. It reads the content the editor publishes from the same D1
+# database (read only, through functions/api/contenido).
+name = "example-site"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "example-cms"
+# Example id: replace it with the id of your database (`wrangler d1 create example-cms`). The editor's
+# wrangler.toml uses the same one, so that both projects share the database (and, locally, its state).
+database_id = "00000000-0000-4000-8000-000000000000"
