@@ -1,0 +1,88 @@
+name: Release
+
+# Both packages are released together, with the same version (see docs/publishing.md): a tag
+# vX.Y.Z publishes @majornutcracker/cms first and then @majornutcracker/cms-cloudflare.
+on:
+  push:
+    tags: ["v*.*.*"] # also matches prereleases: v1.2.0-beta.1
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write # create the GitHub Release
+  id-token: write # npm trusted publishing (OIDC) and provenance
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      - name: Enable Yarn Classic
+        run: |
+          corepack enable
+          corepack prepare yarn@1.22.22 --activate
+
+      # The tag, both packages and the adapter's dependency on the core must agree.
+      - name: Check versions
+        id: version
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          CMS="$(node -p "require('./packages/cms/package.json').version")"
+          CF="$(node -p "require('./packages/cms-cloudflare/package.json').version")"
+          CF_DEV="$(node -p "require('./packages/cms-cloudflare/package.json').devDependencies['@majornutcracker/cms']")"
+          echo "Tag $TAG · cms $CMS · cms-cloudflare $CF (core $CF_DEV)"
+          STATUS=0
+          for V in "$CMS" "$CF" "$CF_DEV"; do
+            if [ "$V" != "$TAG" ]; then
+              echo "::error::Version drift: tag v$TAG, cms $CMS, cms-cloudflare $CF, its core $CF_DEV."
+              STATUS=1
+            fi
+          done
+          echo "version=$TAG" >> "$GITHUB_OUTPUT"
+          exit $STATUS
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - run: yarn lint
+      - run: yarn typecheck
+      - run: yarn test
+      - run: yarn build
+
+      # Publishing authenticates through npm trusted publishing (OIDC, using the `id-token: write`
+      # permission above); there is no npm token. It needs npm >= 11.5.1, and Node 22 bundles npm 10.
+      - name: Upgrade npm for trusted publishing
+        run: |
+          npm install --global npm@11
+          npm --version
+
+      # A prerelease (1.2.0-beta.1) needs an explicit dist-tag in npm 11, named after its identifier
+      # (beta), so it never becomes `latest`.
+      - name: Publish
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          TAG_ARGS=""
+          case "$VERSION" in
+            *-*) TAG_ARGS="--tag $(echo "${VERSION#*-}" | cut -d. -f1)" ;;
+          esac
+          for PKG in cms cms-cloudflare; do
+            (cd "packages/$PKG" && npm publish --access public --provenance $TAG_ARGS)
+          done
+
+      - name: Create GitHub Release
+        run: |
+          PRERELEASE=""
+          case "$GITHUB_REF_NAME" in *-*) PRERELEASE="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes $PRERELEASE
+        env:
+          GH_TOKEN: ${{ github.token }}
