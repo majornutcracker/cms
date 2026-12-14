@@ -61,7 +61,8 @@ export const inlineKind = (text: string): "tecla" | "codigo" | "boton" =>
 
 export function parseInline(text: string): Inline[] {
   const parts: Inline[] = [];
-  const re = /\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)/g;
+  // Brackets and parentheses never inside a link (see inline() in schema/text.ts): linear time
+  const re = /\*\*(.+?)\*\*|`([^`]+)`|\[([^[\]]+)\]\(([^()[\]\s]+)\)/g;
   let from = 0;
   for (const m of text.matchAll(re)) {
     if (m.index > from)

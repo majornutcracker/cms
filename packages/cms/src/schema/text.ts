@@ -41,7 +41,9 @@ export function highlights(text: string): Inline[] {
 /** One line with highlights and `[text](destination)` links. A link to a disallowed destination stays as text. */
 export function inline(text: string): Inline[] {
   const parts: Inline[] = [];
-  const re = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+  // The text never holds brackets and the destination never holds brackets or parentheses: every
+  // attempt stops at the next one, so a long run of «[» or «](» costs linear time, not quadratic
+  const re = /\[([^[\]]+)\]\(([^()[\]\s]+)\)/g;
   let from = 0;
   for (const m of text.matchAll(re)) {
     if (!LINK_DESTINATION.test(m[2])) continue;
@@ -70,4 +72,6 @@ export function blocks(body: string): Block[] {
 
 /** Text without marks, for attributes (alt, aria-label) and for counting characters. */
 export const plainText = (text: string) =>
-  text.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\*\*(.+?)\*\*/g, "$1");
+  text
+    .replace(/\[([^[\]]+)\]\([^()[\]\s]+\)/g, "$1")
+    .replace(/\*\*(.+?)\*\*/g, "$1");

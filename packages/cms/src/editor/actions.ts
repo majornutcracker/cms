@@ -97,7 +97,17 @@ export function normalizeUrl(v: string) {
   if (!t) return t;
   if (/^https:\/\//i.test(t)) return t;
   if (/^http:\/\//i.test(t)) return `https://${t.slice(7)}`;
-  if (/^[^\s/]+\.[^\s]+$/.test(t)) return `https://${t}`;
+  // Looks like a domain (example.com/path): no spaces, and a dot with something on both sides and no
+  // slash before it. Without a regex, which would backtrack on long runs of dots.
+  const dot = t.indexOf(".");
+  const slash = t.indexOf("/");
+  if (
+    !/\s/.test(t) &&
+    dot > 0 &&
+    dot < t.length - 1 &&
+    (slash === -1 || slash > dot)
+  )
+    return `https://${t}`;
   return t;
 }
 
