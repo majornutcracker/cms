@@ -307,7 +307,7 @@ export function App() {
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-panel-line bg-white px-3 py-2 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-4">
         {/* Where I am: the page and the tab */}
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <Logo className="hidden h-7 shrink-0 sm:block lg:hidden xl:block" />
+          <Logo className="hidden h-7 w-auto shrink-0 sm:block lg:hidden xl:block" />
           <span
             aria-hidden
             className="hidden h-6 w-px bg-panel-line sm:block lg:hidden xl:block"

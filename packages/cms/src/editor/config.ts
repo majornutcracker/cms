@@ -233,7 +233,7 @@ export interface EditorCopy {
 }
 
 export interface EditorConfig {
-  /** The organization: its logo in the bar and its name in the guide's title */
+  /** The organization: its logo in the bar (its height comes in `className`) and its name in the guide's title */
   brand: { name: string; Logo: ComponentType<{ className?: string }> };
   /** Prefix of the editor's keys in localStorage (drafts and preferences): never change it */
   storagePrefix: string;

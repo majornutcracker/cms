@@ -1,10 +1,12 @@
 /*
- * The panel's styles: its tokens (panel-*), the base of the page and a few rules of its own. Tailwind 4,
- * in the client's stylesheet:
+ * The panel's styles: its tokens (panel-*), the base of the page and a few rules of its own, as Tailwind 4
+ * source. The package ships it twice: precompiled with the editor's utilities (styles.css, all a client
+ * needs) and as is (theme.css), for a client that writes its own settings components with Tailwind:
  *   @import "tailwindcss";
+ *   @import "@majornutcracker/cms/theme.css";
  *   @import "@majornutcracker/cms/styles.css";
- *   @source "<path to>/packages/cms/src/editor";   (so that Tailwind makes the panel's classes)
- * Plus Jakarta Sans (400 and 500) is loaded by the client (@fontsource/plus-jakarta-sans).
+ *   @source "./cms";   (the client's own components)
+ * Plus Jakarta Sans (400, 500 and 600) is loaded by the client (@fontsource/plus-jakarta-sans).
  *
  * The panel's own voice, different from the site so they are never confused: sober ink, a grid sheet as
  * a worktable and a single strong color, highlighter yellow, for what is selected and for the focus.
