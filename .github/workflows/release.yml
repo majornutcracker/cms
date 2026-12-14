@@ -114,8 +114,9 @@ jobs:
           case "$VERSION" in
             *-*) TAG_ARGS="--tag $(echo "${VERSION#*-}" | cut -d. -f1)" ;;
           esac
-          npm publish "pack/majornutcracker-cms-$VERSION.tgz" --access public --provenance $TAG_ARGS
-          npm publish "pack/majornutcracker-cms-cloudflare-$VERSION.tgz" --access public --provenance $TAG_ARGS
+          # The ./ matters: without it npm reads pack/<file> as a GitHub repository (user/repo)
+          npm publish "./pack/majornutcracker-cms-$VERSION.tgz" --access public --provenance $TAG_ARGS
+          npm publish "./pack/majornutcracker-cms-cloudflare-$VERSION.tgz" --access public --provenance $TAG_ARGS
 
   release:
     name: GitHub Release
