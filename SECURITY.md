@@ -14,17 +14,17 @@ development tooling do not reach the people who install them.
 
 ## Verifying a release
 
-Versions are published only by this repository's
-[`release.yml`](./.github/workflows/release.yml) workflow, through npm Trusted
-Publishing (OIDC). The package refuses publishes made with an access token, and each
-version carries a provenance attestation linking it to the commit and workflow run that
-built it. To check the packages in your project:
+The first version of each package, 0.1.0, was published by hand by the maintainer, as npm requires
+before it can trust a workflow; it has no provenance. Every later version is published only by this
+repository's [`release.yml`](./.github/workflows/release.yml) workflow, through npm Trusted
+Publishing (OIDC): the packages refuse publishes made with an access token, and each version carries a
+provenance attestation linking it to the commit and workflow run that built it. To check the packages in your project:
 
 ```sh
 npm audit signatures
 ```
 
-On npmjs.com, a genuine version shows **GitHub Actions** as its publisher and a
+On npmjs.com, a genuine version after 0.1.0 shows **GitHub Actions** as its publisher and a
 provenance badge.
 
 ## Reporting a vulnerability

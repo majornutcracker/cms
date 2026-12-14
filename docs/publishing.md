@@ -28,9 +28,11 @@ change to stored data is breaking unless it ships its migration.
    git checkout main && git pull --ff-only
    git tag vX.Y.Z && git push origin vX.Y.Z
    ```
-4. [`release.yml`](../.github/workflows/release.yml) checks that the tag, both versions and the
-   adapter's core version agree, runs lint, typecheck, tests and build, publishes the core and then the
-   adapter with provenance, and creates the GitHub Release.
+4. [`release.yml`](../.github/workflows/release.yml) runs three jobs. `build` (read-only) checks that
+   the tag, both versions and the adapter's core version agree, runs lint, typecheck, tests and build,
+   and packs both tarballs. `publish` waits for approval in the `npm` environment and publishes the core
+   and then the adapter with provenance; it only has the OIDC token and never runs the project's code.
+   `release` creates the GitHub Release.
 
 A prerelease (`v0.2.0-beta.1`) is published under the dist-tag named after its identifier (`beta`), never
 `latest`.
@@ -43,9 +45,10 @@ a published version is never reused.
 
 The workflow has no npm token: npm trusts `release.yml` of this repository (OIDC). Each package has its
 own trusted publisher on npmjs.com (package → Settings → Trusted Publisher): GitHub Actions, owner
-`majornutcracker`, repository `cms`, workflow `release.yml`, no environment. Publishing access: "Require
-two-factor authentication and disallow tokens". Renaming the repository or the workflow breaks
-publishing until both trusted publishers are recreated.
+`majornutcracker`, repository `cms`, workflow `release.yml`, environment `npm`. On GitHub, the `npm`
+environment (Settings → Environments) requires a reviewer and only allows `v*` tags. Publishing access: "Require
+two-factor authentication and disallow tokens". Renaming the repository, the workflow or the
+environment breaks publishing until both trusted publishers are recreated.
 
 The **first** version of each package is published by hand (npm requires a package to exist before it
 can trust a workflow), from the tagged commit, core first:
@@ -56,8 +59,9 @@ yarn install --frozen-lockfile && yarn verify
 (cd packages/cms-cloudflare && npm publish)
 ```
 
-`publishConfig.access` makes them public; they have no provenance (npm only generates it in CI). Then
-add both trusted publishers.
+Remove `"private": true` from both packages in that first release's bump PR. `publishConfig.access`
+makes them public; they have no provenance (npm only generates it in CI). Then add both trusted
+publishers.
 
 Check a release: `npm view @majornutcracker/cms _npmUser --prefer-online` shows `GitHub Actions`, and
 `npm audit signatures` in a project that installs it verifies the provenance.
