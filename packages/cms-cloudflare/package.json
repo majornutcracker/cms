@@ -31,7 +31,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/majornutcracker/cms",
+    "url": "git+https://github.com/majornutcracker/cms.git",
     "directory": "packages/cms-cloudflare"
   },
   "homepage": "https://github.com/majornutcracker/cms/tree/main/packages/cms-cloudflare#readme",

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Both packages: the repository URL in `package.json` uses npm's canonical form
+  (`git+https://…/cms.git`), so publishing no longer corrects it.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added
