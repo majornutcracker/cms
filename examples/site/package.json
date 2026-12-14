@@ -14,8 +14,8 @@
     "clean": "rm -rf dist .turbo .wrangler"
   },
   "dependencies": {
-    "@majornutcracker/cms": "0.1.0",
-    "@majornutcracker/cms-cloudflare": "0.1.0",
+    "@majornutcracker/cms": "0.1.1",
+    "@majornutcracker/cms-cloudflare": "0.1.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.18.7",

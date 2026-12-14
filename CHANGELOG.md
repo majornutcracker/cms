@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-13
+
 ### Fixed
 
 - Both packages: the repository URL in `package.json` uses npm's canonical form
@@ -24,5 +26,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A minimal example site and its panel, and guides for integrating a site, configuration, Cloudflare and
   migrations.
 
-[unreleased]: https://github.com/majornutcracker/cms/compare/v0.1.0...HEAD
+[unreleased]: https://github.com/majornutcracker/cms/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/majornutcracker/cms/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/majornutcracker/cms/releases/tag/v0.1.0
