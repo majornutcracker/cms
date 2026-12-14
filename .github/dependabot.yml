@@ -8,7 +8,24 @@ updates:
     commit-message:
       prefix: "chore"
       include: scope
+    # Majors that need their own PR, not a bump: typescript-eslint does not support TypeScript 7 yet,
+    # ESLint 10 breaks eslint-plugin-react, and @types/node follows the major in .nvmrc
+    ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@eslint/js"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
+      # Security fixes in one PR: the lockfile is shared by the packages and the examples
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+      test:
+        patterns: ["vitest", "@vitest/*", "vite"]
       lint-and-format:
         patterns: ["eslint*", "@eslint/*", "typescript-eslint", "prettier*"]
       commits:

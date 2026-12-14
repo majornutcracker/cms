@@ -1,3 +1,4 @@
+/// <reference types="node" />
 /** A D1 database over in-memory SQLite (node:sqlite), with what the adapter uses: prepare, bind, all, first, run and batch. */
 import { DatabaseSync } from "node:sqlite";
 
