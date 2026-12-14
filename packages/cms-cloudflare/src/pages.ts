@@ -44,16 +44,21 @@ const paramsOf = (params: Record<string, string | string[]>) =>
 export function createPagesCms(config: CmsConfig) {
   const api = createCmsApi(config);
 
+  // Fails closed: without the middleware in front (no verified user), no handler runs
   const mount =
     (handler: Handler): PagesFunction<CmsEnv, string, CmsData> =>
     ({ request, env, data, params, waitUntil }) =>
-      handler(request, {
-        store: env.DB ? d1Store(env.DB) : null,
-        deployer: env.DEPLOY_HOOK_URL ? deployHook(env.DEPLOY_HOOK_URL) : null,
-        background: (task) => waitUntil(task),
-        user: data.user ?? "",
-        params: paramsOf(params),
-      });
+      !data.user
+        ? Response.json({ error: "unauthorized" }, { status: 401 })
+        : handler(request, {
+            store: env.DB ? d1Store(env.DB) : null,
+            deployer: env.DEPLOY_HOOK_URL
+              ? deployHook(env.DEPLOY_HOOK_URL)
+              : null,
+            background: (task) => waitUntil(task),
+            user: data.user,
+            params: paramsOf(params),
+          });
 
   const middleware: PagesFunction<CmsEnv, string, CmsData> = async ({
     request,

@@ -7,10 +7,18 @@ import { z } from "zod";
 import { schemaMessages as m } from "./messages.ts";
 import { plainText } from "./text.ts";
 
+/** Longest raw text a limit of `max` visible characters accepts: room for marks and link targets. */
+const hardCap = (max: number) => max * 4 + 500;
+
+/** Longest destination: a custom WhatsApp message and its prefix fit well inside. */
+const MAX_DESTINATION = 2048;
+
 /** One line of text (accepts `**highlight**`). The maximum is counted without the marks. */
 export const line = (max: number) =>
   z
     .string()
+    // A hard cap on the raw text (marks and link targets included) before any check that scans it
+    .max(hardCap(max), { abort: true, error: () => m().maxCharacters(max) })
     .trim()
     .min(1, { error: () => m().required })
     .refine((t) => plainText(t).length <= max, {
@@ -88,7 +96,8 @@ export function destination(options: {
     `${escape(CUSTOM_MESSAGE)}[\\s\\S]*`,
   ].join("|");
   const kinds = [
-    "\\/[\\w\\-/]*(#[\\w-]+)?",
+    // A page of the site; never `//host`, which browsers read as another site
+    "\\/(?!\\/)[\\w\\-/]*(#[\\w-]+)?",
     "#[\\w-]+",
     "https:\\/\\/[^\\s/]+\\.[^\\s]+",
     `whatsapp:(${whatsapp})`,
@@ -99,6 +108,10 @@ export function destination(options: {
   const prefix = `whatsapp:${CUSTOM_MESSAGE}`;
   return z
     .string()
+    .max(MAX_DESTINATION, {
+      abort: true,
+      error: () => m().invalidDestination,
+    })
     .regex(new RegExp(`^(${kinds.join("|")})$`), {
       error: () => m().invalidDestination,
     })

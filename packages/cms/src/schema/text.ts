@@ -21,7 +21,7 @@ export type Block =
  * (`whatsapp:<message>`).
  */
 export const LINK_DESTINATION =
-  /^(\/[\w\-/]*|#[\w-]+|https:\/\/\S+|mailto:\S+|tel:\+?[\d\s]+|whatsapp:[a-z]+)$/;
+  /^(\/(?!\/)[\w\-/]*|#[\w-]+|https:\/\/\S+|mailto:\S+|tel:\+?[\d\s]+|whatsapp:[a-z]+)$/;
 
 /** Splits `**highlighted**` text from the rest. An unclosed `**` stays as text. */
 export function highlights(text: string): Inline[] {

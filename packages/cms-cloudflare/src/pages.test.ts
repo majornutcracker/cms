@@ -23,7 +23,7 @@ describe("middleware", () => {
           method: "POST",
           headers,
         }),
-        env: {},
+        env: { DEV_EMAIL: "dev@example.com" },
         data: {},
         next: async () => {
           passed = true;
@@ -37,6 +37,33 @@ describe("middleware", () => {
     expect(passed).toBe(false);
     await call({ "Sec-Fetch-Site": "same-origin", ...json });
     expect(passed).toBe(true);
+  });
+
+  it("on localhost, only with DEV_EMAIL", async () => {
+    const r = await (
+      cms.middleware as unknown as (c: unknown) => Promise<Response>
+    )({
+      request: new Request("http://localhost/api/yo"),
+      env: {},
+      data: {},
+      next: async () => new Response(),
+    });
+    expect(r.status).toBe(401);
+  });
+
+  it("a handler without the middleware in front lets nobody in", async () => {
+    const r = await (
+      cms.documents.publish as unknown as (c: unknown) => Promise<Response>
+    )({
+      request: new Request("http://localhost/api/documentos/x/publicar", {
+        method: "POST",
+      }),
+      env: { DEV_EMAIL: "dev@example.com" },
+      data: {},
+      params: { id: "x" },
+      waitUntil: () => {},
+    });
+    expect(r.status).toBe(401);
   });
 
   it("outside localhost and without Access, nobody gets in", async () => {

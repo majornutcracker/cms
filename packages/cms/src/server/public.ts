@@ -5,6 +5,7 @@
  */
 import {
   currentElements,
+  imageIds,
   fromBase64,
   IMAGE_ID,
   IMAGE_TYPES,
@@ -29,8 +30,12 @@ export const CACHE_VERSIONS = "public, max-age=0, s-maxage=30";
  */
 export const CACHE_DOCUMENT =
   "public, max-age=31536000, s-maxage=300, immutable";
-/** An image never changes. */
-export const CACHE_IMMUTABLE = "public, max-age=31536000, immutable";
+/**
+ * An image never changes: the browser keeps it forever. The CDN only 5 minutes, so that an image taken
+ * off the site stops being served.
+ */
+export const CACHE_IMMUTABLE =
+  "public, max-age=31536000, s-maxage=300, immutable";
 
 const NONE: PublishedVersions = { esquema: 0, versiones: {}, sellos: {} };
 const NO_PROMOTION = { promocion: null };
@@ -123,6 +128,15 @@ export function createPublicApi(config: PublicConfig) {
     if (!IMAGE_ID.test(id)) return json(404, { error: "not_found" });
     if (!store) return json(503, { error: "unavailable" });
     try {
+      // Only the images of the published promotion: those being prepared in the editor are not public
+      const published = await store.promotion.readPublished();
+      if (
+        !published ||
+        !imageIds(normalizePromotion(JSON.parse(published.content))).includes(
+          id,
+        )
+      )
+        return json(404, { error: "not_found" });
       const row = await store.images.get(id);
       if (!row || !(IMAGE_TYPES as readonly string[]).includes(row.type))
         return json(404, { error: "not_found" });

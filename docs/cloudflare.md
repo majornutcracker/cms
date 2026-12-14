@@ -110,12 +110,21 @@ with a policy that allows the editors' emails. Copy its **Application Audience (
 The API does not rely on Access being in front: on every request it verifies the JWT Access adds
 (`Cf-Access-Jwt-Assertion`) against the team's public keys, its `aud`, its `iss` and its expiry. With
 `ACCESS_*` set, a request without a valid token gets 401. Without `ACCESS_*`, only `localhost` gets in
-(as `DEV_EMAIL`, or `local@localhost`); any other host is refused, so a deployment that forgot the
+(as `DEV_EMAIL`, and only if it is set); any other host is refused, so a deployment that forgot the
 variables is closed, not open.
 
 Everyone Access lets in can do everything (there are no roles yet).
 
-## 5. Deploy hook
+## 5. Headers of the panel
+
+The canvas runs the site's code on the panel's origin, next to the editor's session. Keep third-party
+scripts (analytics, chat widgets, tag managers) out of the canvas entry, and give the panel's project
+its own `_headers`: `X-Robots-Tag: noindex`, `X-Frame-Options: SAMEORIGIN` (the canvas is a
+same-origin frame; nothing else may frame the panel), `X-Content-Type-Options: nosniff` and HSTS (see
+[`examples/editor/public/_headers`](../examples/editor/public/_headers)). A Content Security Policy is
+recommended too; it depends on what the site loads.
+
+## 6. Deploy hook
 
 The site's HTML is prerendered at build time with what is published, so each publication (or restore)
 asks the site's project to build again. In the **site's** project: Settings → Builds → Deploy hooks →

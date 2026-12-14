@@ -5,8 +5,8 @@ Cloudflare adapter of `@majornutcracker/cms`.
 - `d1Store(db)`: the `Store` on D1, over the `cms_*` tables (`src/tables.ts`), created with
   `CREATE TABLE IF NOT EXISTS` by the editor's requests.
 - `accessIdentity(env)`: the `Identity` with Cloudflare Access (JWT in `Cf-Access-Jwt-Assertion`, checked
-  against the team's keys, `aud`, `iss` and expiry). On localhost without `ACCESS_*`, `DEV_EMAIL` or
-  `local@localhost`.
+  against the team's keys, `aud`, `iss` and expiry). On localhost without `ACCESS_*`, `DEV_EMAIL`, only
+  if it is set.
 - `deployHook(url)`: the `Deployer` with a Pages deploy hook (`DEPLOY_HOOK_URL`).
 - `withEdgeCache`: the public API in the CDN cache, as long as each response's `Cache-Control` says.
 - `createPagesCms(config)` and `createPagesPublicApi(config)`: the core's handlers as Pages Functions

@@ -4,8 +4,8 @@
  * header) with the team's public keys, and that it is for this application (aud), from this team
  * (iss) and not expired.
  *
- * Locally (localhost, without ACCESS_*), DEV_EMAIL is used. On any other host without ACCESS_*,
- * nobody gets in.
+ * Locally (localhost, without ACCESS_*), DEV_EMAIL is used, and only if it is set. On any other host
+ * without ACCESS_*, nobody gets in.
  */
 import type { Identity } from "@majornutcracker/cms/server";
 
@@ -63,12 +63,15 @@ async function verify(token: string, team: string, aud: string) {
     aud?: string | string[];
     iss?: string;
     exp?: number;
+    nbf?: number;
     email?: string;
   }>(p);
   const auds = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
   if (!auds.includes(aud)) return null;
   if (claims.iss !== `https://${team}`) return null;
   if (!claims.exp || claims.exp * 1000 < Date.now()) return null;
+  // Not valid yet (a minute of leeway for clock skew)
+  if (claims.nbf && claims.nbf * 1000 > Date.now() + 60_000) return null;
   return claims.email ?? null;
 }
 
@@ -85,8 +88,9 @@ export async function whoIs(request: Request, env: AccessEnv) {
       return null;
     }
   }
+  // Local development only when asked for (DEV_EMAIL in .dev.vars) and on localhost
   const local = hostname === "localhost" || hostname === "127.0.0.1";
-  return local ? (env.DEV_EMAIL ?? "local@localhost") : null;
+  return local && env.DEV_EMAIL ? env.DEV_EMAIL : null;
 }
 
 /** The core's `Identity` with Cloudflare Access. */

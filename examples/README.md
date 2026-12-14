@@ -11,8 +11,8 @@ It is two Cloudflare Pages projects that share one D1 database, as in production
 | `example-site`   | `site/`   | The site: Vite, React 19 and React Router. It reads its content with `createContentStore` (the build copy, then `GET /api/contenido/versiones`) and serves `createPagesPublicApi` (read only).   |
 | `example-editor` | `editor/` | The panel: `startPanel` in `index.html` and `startCanvas` in `lienzo.html`, which paints the site's pages with the site's own code (alias `@site` → `../site/src`). Its API is `createPagesCms`. |
 
-In production the editor sits behind Cloudflare Access; locally its API lets you in as `DEV_EMAIL` (or
-`local@localhost`).
+In production the editor sits behind Cloudflare Access; locally its API lets you in as `DEV_EMAIL`, which
+`.dev.vars` must set.
 
 ## What to look at
 

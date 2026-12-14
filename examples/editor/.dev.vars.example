@@ -1,6 +1,6 @@
 # Copy to .dev.vars for `yarn dev:api` (never commit .dev.vars).
 
-# Local only: the email the editor shows as the signed-in person. Without it, local@localhost.
+# Local only: the email the editor shows as the signed-in person. Without it, the local API lets nobody in.
 DEV_EMAIL=you@example.com
 
 # Optional: deploy hook of the site's production branch, called after each publication so the site

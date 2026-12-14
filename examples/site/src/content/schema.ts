@@ -113,7 +113,9 @@ export type General = z.infer<typeof general>;
 /** The SEO document, in the shape the editor's SEO tab reads. */
 export const seo = z.object({
   esquema: version,
-  sitio: z.object({ url: z.url() }),
+  sitio: z.object({
+    url: z.url({ protocol: /^https$/, hostname: z.regexes.domain }),
+  }),
   noEncontrada: z.object({ titulo: line(60) }),
   paginas: z
     .array(
