@@ -137,7 +137,7 @@ export function detectImageType(b: Uint8Array): ImageType | null {
 }
 
 /** Bytes of a base64 string (without the data: prefix). */
-export function fromBase64(data: string): Uint8Array {
+export function fromBase64(data: string): Uint8Array<ArrayBuffer> {
   const bin = atob(data);
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
