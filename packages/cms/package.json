@@ -1,6 +1,6 @@
 {
   "name": "@majornutcracker/cms",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Visual content editor for React sites: typed sections with zod, an in-place editing panel, publishing with history, and platform-agnostic API handlers.",
   "keywords": [
     "cms",
