@@ -72,7 +72,7 @@
     "@majornutcracker/cms": "0.1.0",
     "@types/node": "^22.15.0",
     "eslint": "^9.25.0",
-    "globals": "^16.0.0",
+    "globals": "^17.15.0",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.30.1",
     "vitest": "^4.1.12",
