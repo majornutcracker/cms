@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `@majornutcracker/cms`: `fromBase64` returns `Uint8Array<ArrayBuffer>`, so its bytes
+  are a valid `Response` body under TypeScript 5.9 and later.
+
 ## [0.1.1] - 2026-12-13
 
 ### Fixed
