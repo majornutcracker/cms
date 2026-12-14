@@ -14,44 +14,66 @@ change to stored data is breaking unless it ships its migration.
 
 ## Releasing
 
-1. **Bump PR** (`bump/vX.Y.Z`, commit `bump: vX.Y.Z`), with nothing else in it:
+Packages are published only from **GitHub Actions**, by the manual **Release** workflow
+([`release.yml`](../.github/workflows/release.yml)), and **always from `main`**: work reaches `main`
+through reviewed pull requests first, so what goes to npm is reviewed, CI-verified code. Nothing
+publishes on push, tag or pull request.
+
+1. Merge the `feat`/`fix` pull requests of the release. Each one notes its change under
+   `## [Unreleased]` in `CHANGELOG.md` and leaves the versions alone.
+2. **Bump PR** (`bump/vX.Y.Z`, commit `bump: vX.Y.Z`), with nothing else in it:
    - `version` in `packages/cms/package.json` and `packages/cms-cloudflare/package.json`;
    - the adapter's `devDependencies["@majornutcracker/cms"]` to `X.Y.Z`, and its `peerDependencies`
-     range if the minor changed (`^X.Y.0`);
+     range on a new minor (`^X.Y.0`);
+   - both packages in `examples/site` and `examples/editor` to `X.Y.Z`, so Yarn keeps linking the
+     workspace instead of installing the published version;
    - `CHANGELOG.md`: rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`, add a new empty
      `## [Unreleased]` above it and update the comparison links at the bottom;
    - the supported versions in `SECURITY.md` on a new minor;
    - `yarn install` so the lockfile follows.
-2. **Merge** it with CI green.
-3. **Tag the merge commit** and push the tag:
-   ```sh
-   git checkout main && git pull --ff-only
-   git tag vX.Y.Z && git push origin vX.Y.Z
-   ```
-4. [`release.yml`](../.github/workflows/release.yml) runs three jobs. `build` (read-only) checks that
-   the tag, both versions and the adapter's core version agree, runs lint, typecheck, tests and build,
-   and packs both tarballs. `publish` waits for approval in the `npm` environment and publishes the core
-   and then the adapter with provenance; it only has the OIDC token and never runs the project's code.
-   `release` creates the GitHub Release.
+3. Optionally, **dry-run** Release from the bump branch (Actions → Release → Run workflow, branch
+   `bump/vX.Y.Z`, `dry_run` ticked) to check the versions before merging.
+4. **Merge** the bump PR with CI green.
+5. **Run Release from `main`** (Actions → Release → Run workflow, branch `main`).
 
-A prerelease (`v0.2.0-beta.1`) is published under the dist-tag named after its identifier (`beta`), never
-`latest`.
+Each run installs, lints, typechecks, tests and builds, then runs
+[`scripts/publish-packages.mjs`](../scripts/publish-packages.mjs), which:
 
-If the workflow fails **before** publishing, delete the tag (`git push --delete origin vX.Y.Z`), fix it
-and tag again. If it published the core but not the adapter, fix it and release the next patch of both:
-a published version is never reused.
+1. refuses to publish when the two versions differ, when the adapter's core version or peer range
+   does not match, when an example pins another version, when `CHANGELOG.md` has no section for the
+   version, or when a README links outside its package (`](../`);
+2. publishes `@majornutcracker/cms` and then `@majornutcracker/cms-cloudflare` with provenance,
+   skipping a version already on npm;
+3. creates the GitHub Release `vX.Y.Z` on the commit it published from, with generated notes.
+
+A real publish from any branch other than `main` is rejected; a dry run is allowed from any branch and
+publishes nothing. A prerelease (`0.2.0-beta.1`) is published under the dist-tag named after its
+identifier (`beta`), never `latest`, and its GitHub Release is marked as a prerelease.
+
+If the run fails before publishing, fix it and run Release again. If it published the core but not
+the adapter, fix it and run it again: the core is skipped and the adapter is published. A published
+version is never reused, so a broken release is fixed with the next patch of both packages, and the
+broken one is deprecated (`npm deprecate <package>@X.Y.Z "Use X.Y.Z+1"`).
 
 ## Trusted Publishing
 
 The workflow has no npm token: npm trusts `release.yml` of this repository (OIDC). Each package has its
-own trusted publisher on npmjs.com (package → Settings → Trusted Publisher): GitHub Actions, owner
-`majornutcracker`, repository `cms`, workflow `release.yml`, environment `npm`. On GitHub, the `npm`
-environment (Settings → Environments) requires a reviewer and only allows `v*` tags. Publishing access: "Require
-two-factor authentication and disallow tokens". Renaming the repository, the workflow or the
-environment breaks publishing until both trusted publishers are recreated.
+own trusted publisher on npmjs.com (package → Settings → Trusted Publisher):
+
+| Field             | Value             |
+| ----------------- | ----------------- |
+| Provider          | GitHub Actions    |
+| Owner             | `majornutcracker` |
+| Repository        | `cms`             |
+| Workflow filename | `release.yml`     |
+| Environment       | _(empty)_         |
+
+Every field is case-sensitive, and a trusted publisher cannot be edited: delete it and create it again.
+Renaming the repository or the workflow breaks publishing until both are recreated. Publishing access:
+"Require two-factor authentication and disallow tokens".
 
 The **first** version of each package is published by hand (npm requires a package to exist before it
-can trust a workflow), from the tagged commit, core first:
+can trust a workflow), from the `main` commit being released, core first:
 
 ```sh
 yarn install --frozen-lockfile && yarn verify
