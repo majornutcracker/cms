@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-13
+
 ### Added
 
 - `@majornutcracker/cms`: schema building blocks (`/schema`), the editor's and the site's APIs as
@@ -17,4 +19,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A minimal example site and its panel, and guides for integrating a site, configuration, Cloudflare and
   migrations.
 
-[unreleased]: https://github.com/majornutcracker/cms/commits/main
+[unreleased]: https://github.com/majornutcracker/cms/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/majornutcracker/cms/releases/tag/v0.1.0

@@ -1,7 +1,6 @@
 {
   "name": "@majornutcracker/cms-cloudflare",
   "version": "0.1.0",
-  "private": true,
   "description": "Cloudflare adapter of @majornutcracker/cms: the content store on D1, sign-in with Cloudflare Access, rebuilds through a Pages deploy hook and ready-made Pages Functions handlers.",
   "keywords": [
     "cms",
