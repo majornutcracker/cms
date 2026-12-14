@@ -3,3 +3,5 @@
 
 # Release, CI, and versioning surface.
 /.github/workflows/ @majornutcracker @JoshuaPariona
+/scripts/ @majornutcracker @JoshuaPariona
+/docs/publishing.md @majornutcracker @JoshuaPariona

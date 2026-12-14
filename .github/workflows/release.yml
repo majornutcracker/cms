@@ -1,30 +1,40 @@
 name: Release
 
-# Both packages are released together, with the same version (see docs/publishing.md): a tag
-# vX.Y.Z publishes @majornutcracker/cms first and then @majornutcracker/cms-cloudflare.
-#
-# Three jobs, each with only the permissions it needs: `build` runs the project's code and its
-# dependencies with no write access and packs the tarballs; `publish` only uploads those tarballs to
-# npm (OIDC, behind the `npm` environment); `release` only creates the GitHub Release.
+# Manual (Actions → Release → Run workflow), like the other repositories of the organization:
+# nothing publishes on push, tag or PR. Both packages are released together, with the same version:
+# one run publishes @majornutcracker/cms and then @majornutcracker/cms-cloudflare, and creates the
+# GitHub Release vX.Y.Z (docs/publishing.md). Each package's npm trusted publisher points at
+# `release.yml`: renaming this file breaks publishing until both are recreated.
 on:
-  push:
-    tags: ["v*.*.*"] # also matches prereleases: v1.2.0-beta.1
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Check and log the publish without publishing to npm
+        type: boolean
+        default: false
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
-permissions: {}
+permissions:
+  contents: write # create the GitHub Release
+  id-token: write # npm trusted publishing (OIDC) and provenance
 
 jobs:
-  build:
-    name: Check and pack
+  publish:
+    name: Publish
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    outputs:
-      version: ${{ steps.version.outputs.version }}
+    timeout-minutes: 20
     steps:
+      - name: Enforce publishing from main
+        if: github.ref != 'refs/heads/main' && !inputs.dry_run
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          echo "::error::Real publishes run from main (got $REF). Merge the bump PR first, then run Release from main. Dry runs are allowed from any branch. See docs/publishing.md."
+          exit 1
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -38,25 +48,6 @@ jobs:
           corepack enable
           corepack prepare yarn@1.22.22 --activate
 
-      # The tag, both packages and the adapter's dependency on the core must agree.
-      - name: Check versions
-        id: version
-        run: |
-          TAG="${GITHUB_REF_NAME#v}"
-          CMS="$(node -p "require('./packages/cms/package.json').version")"
-          CF="$(node -p "require('./packages/cms-cloudflare/package.json').version")"
-          CF_DEV="$(node -p "require('./packages/cms-cloudflare/package.json').devDependencies['@majornutcracker/cms']")"
-          echo "Tag $TAG · cms $CMS · cms-cloudflare $CF (core $CF_DEV)"
-          STATUS=0
-          for V in "$CMS" "$CF" "$CF_DEV"; do
-            if [ "$V" != "$TAG" ]; then
-              echo "::error::Version drift: tag v$TAG, cms $CMS, cms-cloudflare $CF, its core $CF_DEV."
-              STATUS=1
-            fi
-          done
-          echo "version=$TAG" >> "$GITHUB_OUTPUT"
-          exit $STATUS
-
       - name: Install dependencies
         run: yarn install --frozen-lockfile
 
@@ -65,71 +56,18 @@ jobs:
       - run: yarn test
       - run: yarn build
 
-      - name: Pack
-        run: |
-          mkdir -p pack
-          for PKG in cms cms-cloudflare; do
-            (cd "packages/$PKG" && npm pack --pack-destination ../../pack)
-          done
-          ls -l pack
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: packages
-          path: pack/*.tgz
-          if-no-files-found: error
-          retention-days: 7
-
-  publish:
-    name: Publish to npm
-    needs: build
-    runs-on: ubuntu-latest
-    # npm trusts this workflow only through this environment (see docs/publishing.md)
-    environment: npm
-    permissions:
-      id-token: write # npm trusted publishing (OIDC) and provenance
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: packages
-          path: pack
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-
       # Trusted publishing needs npm >= 11.5.1, and Node 22 bundles npm 10.
       - name: Install npm
         run: |
           npm install --global npm@11.21.3
           npm --version
 
-      # A prerelease (1.2.0-beta.1) needs an explicit dist-tag in npm 11, named after its identifier
-      # (beta), so it never becomes `latest`. The core goes first: the adapter depends on it.
+      # Version-consistency gate, publish (core first) and GitHub Release live in the script.
       - name: Publish
         env:
-          VERSION: ${{ needs.build.outputs.version }}
-        run: |
-          TAG_ARGS=""
-          case "$VERSION" in
-            *-*) TAG_ARGS="--tag $(echo "${VERSION#*-}" | cut -d. -f1)" ;;
-          esac
-          # The ./ matters: without it npm reads pack/<file> as a GitHub repository (user/repo)
-          npm publish "./pack/majornutcracker-cms-$VERSION.tgz" --access public --provenance $TAG_ARGS
-          npm publish "./pack/majornutcracker-cms-cloudflare-$VERSION.tgz" --access public --provenance $TAG_ARGS
-
-  release:
-    name: GitHub Release
-    needs: publish
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Create GitHub Release
-        env:
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+          CREATE_GITHUB_RELEASE: ${{ inputs.dry_run && 'false' || 'true' }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          PRERELEASE=""
-          case "$GITHUB_REF_NAME" in *-*) PRERELEASE="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes $PRERELEASE
+          GITHUB_SHA: ${{ github.sha }}
+        run: node ./scripts/publish-packages.mjs
