@@ -264,9 +264,8 @@ export function SharedInfo() {
   const values = valuesOf(e.docs[GENERAL()]);
   // The information (to edit it) or its history, in the same dialog
   const [showHistory, setShowHistory] = useState(false);
-  useEffect(() => {
-    if (!e.sharedInfo) setShowHistory(false);
-  }, [e.sharedInfo]);
+  // Closing the dialog also closes its history (adjusted during the render, not in an effect)
+  if (!e.sharedInfo && showHistory) setShowHistory(false);
   return (
     <dialog
       ref={ref}

@@ -30,14 +30,17 @@ export function PublishDialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [marked, setMarked] = useState<string[]>([]);
+  // On opening all are checked (adjusted during the render: ids changes identity on each render)
+  const [wasOpen, setWasOpen] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setMarked(ids);
+  }
   useEffect(() => {
     const d = ref.current;
     if (open) {
-      setMarked(ids);
       if (!d?.open) d?.showModal();
     } else if (d?.open) d.close();
-    // On opening all are checked; ids changes identity on each render
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const seo = config().modules.seo?.docId;
   const withSeo = !!seo && marked.includes(seo);

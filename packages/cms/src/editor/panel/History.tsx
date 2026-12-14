@@ -143,17 +143,29 @@ export function HistoryPanel({ id, size }: { id: string; size: DeviceSize }) {
   const [busy, setBusy] = useState(false);
   const view = e.view?.docId === docId ? e.view : null;
 
-  const read = useCallback(() => {
+  const fetchVersions = useCallback(
+    () =>
+      api
+        .history(docId)
+        .then(setVersions)
+        .catch(() => setVersions([])),
+    [docId],
+  );
+  /** Reloads the timeline (after restoring) */
+  const read = () => {
     setVersions(null);
-    api
-      .history(docId)
-      .then(setVersions)
-      .catch(() => setVersions([]));
-  }, [docId]);
+    fetchVersions();
+  };
+  // Another document: its timeline starts empty (adjusted during the render, not in an effect)
+  const [shownDoc, setShownDoc] = useState(docId);
+  if (shownDoc !== docId) {
+    setShownDoc(docId);
+    setVersions(null);
+  }
   useEffect(() => {
-    read();
+    fetchVersions();
     viewVersion(null);
-  }, [read]);
+  }, [fetchVersions]);
   // If something is published (here, in another tab or by someone else), the timeline updates
   const published = e.details[docId]?.publicado?.version;
   useEffect(() => {

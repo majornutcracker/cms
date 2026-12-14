@@ -91,6 +91,12 @@ const inProgress: Record<Side, EditablePromotion | null> & {
   base: { edicion: null, publicada: null },
 };
 
+/** Remembers what the server sent: the latest state and, for the given environments, their base. */
+function rememberServer(r: PromotionState, sides: readonly Side[]) {
+  for (const e of sides) inProgress.base[e] = r[e]?.en ?? null;
+  inProgress.server = r;
+}
+
 /** What is being sent to the server */
 type Operation = PromotionAction | "quitar";
 
@@ -355,13 +361,12 @@ export function PromotionPanel() {
     setSides((l) => ({ ...l, [e]: value }));
   /** What the server answered: replaces the given environments and those without unsaved changes */
   const receive = (r: PromotionState, replaced: Side[]) => {
-    for (const { id } of SIDES)
-      if (replaced.includes(id) || !withChanges(id)) {
-        inProgress.base[id] = r[id]?.en ?? null;
-        setSideContent(id, fromServer(r, id));
-      }
+    const taken = SIDES.map((s) => s.id).filter(
+      (id) => replaced.includes(id) || !withChanges(id),
+    );
+    for (const id of taken) setSideContent(id, fromServer(r, id));
     setServer(r);
-    inProgress.server = r;
+    rememberServer(r, taken);
   };
   /** Someone else changed what was going to be replaced (409): it is not overwritten without asking. */
   const askConflict = (c: Partial<Conflict>) => {
