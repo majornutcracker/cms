@@ -3,7 +3,7 @@
  * bar to move, duplicate or remove it. The site marks each element with `data-ed-list` and
  * `data-ed-index` (useItems).
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const bridge = () => window.parent.editor!;
 
@@ -109,9 +109,12 @@ export function ItemControls() {
     null,
   );
   const current = useRef<Item | null>(null);
-  current.current = item;
   const pinnedRef = useRef(pinned);
-  pinnedRef.current = pinned;
+  // The latest values for the listeners below, updated once React commits (never during the render)
+  useLayoutEffect(() => {
+    current.current = item;
+    pinnedRef.current = pinned;
+  });
   const bar = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

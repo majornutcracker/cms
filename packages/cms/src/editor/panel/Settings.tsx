@@ -3,7 +3,7 @@
  * not visible text (where a button leads, which WhatsApp message it sends, the icon of an element of a
  * basic type, the description of a photo) and the fields to fix.
  */
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import {
   AlignCenter,
   AlignLeft,
@@ -317,10 +317,14 @@ function SectionId({ docId, index }: { docId: string; index: number }) {
   const current = page.secciones[index].id;
   const [value, setValue] = useState(current);
   const [notice, setNotice] = useState<string | null>(null);
-  useEffect(() => {
+  // Another section, or its id changed elsewhere: start again (adjusted during the render)
+  const section = `${docId}|${index}|${current}`;
+  const [shown, setShown] = useState(section);
+  if (shown !== section) {
+    setShown(section);
     setValue(current);
     setNotice(null);
-  }, [current, docId, index]);
+  }
   const others = page.secciones.filter((_, j) => j !== index).map((s) => s.id);
   const problem = value === current ? null : idProblem(value, others);
   const save = () => {

@@ -81,7 +81,10 @@ export function EditableText({
   // Inside a <button> (the FAQ) the browser does not let anyone type: the field floats on top
   const [floating, setFloating] = useState<CSSProperties | null>(null);
   const floatingRef = useRef(false);
-  floatingRef.current = !!floating;
+  // For the listeners below, updated once React commits (never during the render)
+  useLayoutEffect(() => {
+    floatingRef.current = !!floating;
+  });
   const ref = useRef<HTMLElement>(null);
   const view = useRef<HTMLElement>(null);
   /**
