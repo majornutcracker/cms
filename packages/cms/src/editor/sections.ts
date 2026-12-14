@@ -69,7 +69,8 @@ export const toId = (text: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    // The line above leaves no two hyphens together: at most one at each end
+    .replace(/^-|-$/g, "");
 
 /** A new id, readable and unique on the page: «texto», «texto-2»… */
 export function newId(type: string, taken: string[]) {
