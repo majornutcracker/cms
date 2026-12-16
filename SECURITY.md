@@ -36,7 +36,7 @@ Report privately through either channel:
 1. **GitHub Security Advisories** (preferred) — use
    [Report a vulnerability](https://github.com/majornutcracker/cms/security/advisories/new)
    on this repository. This keeps the report private until a fix is published.
-2. **Email** — <admin@majornutcracker.com> with `SECURITY` in the subject.
+2. **Email** — <support@majornutcracker.com> with `SECURITY` in the subject.
 
 Please include the affected version, a description of the issue and its impact, and a
 minimal reproduction if you have one.
