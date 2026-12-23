@@ -24,7 +24,7 @@
     "publishing",
     "majornutcracker"
   ],
-  "author": "Majornutcracker <admin@majornutcracker.com> (https://github.com/majornutcracker)",
+  "author": "Majornutcracker <dev@majornutcracker.com> (https://github.com/majornutcracker)",
   "license": "FSL-1.1-MIT",
   "bugs": {
     "url": "https://github.com/majornutcracker/cms/issues"
@@ -51,6 +51,7 @@
   "files": [
     "dist",
     "src",
+    "CHANGELOG.md",
     "!src/**/*.test.ts",
     "!src/**/*.test-support.ts"
   ],
@@ -68,7 +69,7 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261120.1",
     "@eslint/js": "^9.25.0",
-    "@majornutcracker/cms": "0.1.2",
+    "@majornutcracker/cms": "*",
     "@types/node": "^22.15.0",
     "eslint": "^9.25.0",
     "globals": "^17.15.0",

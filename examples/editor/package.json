@@ -15,8 +15,8 @@
   },
   "dependencies": {
     "@fontsource/plus-jakarta-sans": "^5.2.5",
-    "@majornutcracker/cms": "0.1.2",
-    "@majornutcracker/cms-cloudflare": "0.1.2",
+    "@majornutcracker/cms": "*",
+    "@majornutcracker/cms-cloudflare": "*",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.18.7",

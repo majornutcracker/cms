@@ -97,8 +97,8 @@ Subject rules: keep it short and do **not** start it with a capital / Title Case
 1. Fork and branch off `main` (e.g. `feat/my-change`).
 2. Make your change and keep the docs up to date.
 3. Run the checks above.
-4. Update [`CHANGELOG.md`](./CHANGELOG.md) under `## [Unreleased]` (if the project keeps
-   one).
+4. Update the `CHANGELOG.md` of the package you changed (`packages/<package>/CHANGELOG.md`) under
+   `## [Unreleased]`.
 5. Open the PR with a clear description of the change and how you tested it.
 
 Do not bump the version in a feature PR — releases are cut separately.
