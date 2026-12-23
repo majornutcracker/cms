@@ -1,7 +1,8 @@
 /**
  * The panel's configuration: what the editor of @majornutcracker/cms needs to know about the site.
  * The panel (main.tsx) and the canvas (canvas/main.tsx) both use it. The labels are what the people
- * who edit see, in Spanish.
+ * who edit see, in Spanish. What this site does not use (icons, photos, variants, promotion…) is left
+ * out: it has a default.
  */
 import type { EditorConfig, Page } from "@majornutcracker/cms/editor";
 import { toJsonSchema } from "@majornutcracker/cms/schema";
@@ -18,19 +19,14 @@ import favicon from "@site/../public/favicon.svg";
 import { brand } from "./brand.tsx";
 import { RegionSettings, WidgetSettings } from "./settings.tsx";
 
-/** Section fields that are not parts the editor offers to show or hide. */
-const NOT_PARTS = ["id", "tipo", "visible", "ocultos"];
-
 export const config: EditorConfig = {
   brand,
   // The drafts of the people who edit live under this prefix: never change it once in use
   storagePrefix: "example-cms:",
-  locale: "es",
   timeZone: "UTC",
   documents: DOCUMENTS.map((d) => ({ ...d })),
   schemaOf,
   migrate,
-  homeDocument: "home",
   frames: [
     {
       id: "layout",
@@ -39,7 +35,6 @@ export const config: EditorConfig = {
       brand: "cafe",
     },
   ],
-  notDestinations: [],
   sharedInfo: {
     docId: "general",
     variables: VARIABLES,
@@ -50,14 +45,9 @@ export const config: EditorConfig = {
     names: { general: "General" },
   },
   contacts: { "contacto:correo": "Escribir al correo" },
-  anchorReferences: [],
   sections: {
     names: { portada: "Portada", texto: "Texto", lista: "Lista" },
     jsonSchema: (type) => toJsonSchema(sectionSchema(type as SectionType)),
-    basic: ["portada", "texto", "lista"],
-    fixedOnPage: [],
-    defaultVariant: {},
-    variants: {},
     gallery: [
       {
         group: "Secciones",
@@ -102,27 +92,12 @@ export const config: EditorConfig = {
       antetitulo: "Antetítulo",
       boton: { texto: "Ver más", destino: "/" },
     },
-    // Required by the editor; no section of this site has a WhatsApp button field (`mensaje`)
-    whatsappButton: { texto: "Escríbenos", mensaje: "general" },
-    notParts: NOT_PARTS,
-    notWithVariant: {},
-    fixedParts: {},
-    completeOnVariant: {},
     models: { home: INITIAL.home as Page, about: INITIAL.about as Page },
-    hiddenKeys: NOT_PARTS,
-    withAlignment: [],
-    columns: {},
-    photoSide: {},
-    itemWidth: [],
-    ownSettingsOnly: [],
   },
   widgets: {
     names: { menu: "Botón del menú" },
     // The menu is a list of buttons: they are added, moved and removed in the canvas
     lists: { menu: "menu" },
-    newInList: () => ({ texto: "Nuevo enlace", ruta: "/" }),
-    footerTypes: [],
-    hosts: {},
   },
   labels: {
     fields: {
@@ -141,13 +116,8 @@ export const config: EditorConfig = {
     },
     items: { items: "Tarjeta", menu: "Botón" },
     settings: { destino: "Lleva a", ruta: "Lleva a" },
-    parents: {},
-    options: {},
     changes: { ocultos: "Partes ocultas" },
   },
-  // This site has no icons nor photos to choose: empty catalogs
-  icons: { files: {}, catalog: [], fromSite: (key) => key },
-  photos: { keys: [], src: () => "", fits: () => false },
   modules: {
     seo: {
       docId: "seo",
@@ -156,11 +126,10 @@ export const config: EditorConfig = {
       shareImage: favicon,
     },
   },
-  settings: { Region: RegionSettings, Widget: WidgetSettings, sections: {} },
+  settings: { Region: RegionSettings, Widget: WidgetSettings },
   copy: {
     customMessageExample: "Por ejemplo: ¡Hola! Quiero reservar una mesa.",
     externalLinkExample: "example.com/carta",
     searchExamples: "«café de especialidad», «desayunos»…",
-    timeZoneName: "UTC",
   },
 };

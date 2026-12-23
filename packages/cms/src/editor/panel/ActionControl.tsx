@@ -13,7 +13,7 @@ import {
   Mail,
   MessageCircle,
 } from "lucide-react";
-import { CUSTOM_MESSAGE } from "../../schema/fields.ts";
+import { CUSTOM_MESSAGE } from "../../schema/custom-message.ts";
 import { config } from "../config.ts";
 import type { Page } from "../model.ts";
 import { cn } from "../cn.ts";
@@ -73,6 +73,12 @@ const row =
   "flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-panel-sheet has-[:checked]:bg-panel-highlight/40";
 const entry =
   "w-full rounded-md border border-panel-line bg-white px-2 py-1.5 text-sm text-panel-ink";
+
+/** The usual one of the options, or the first the site has. */
+const usual = (keys: readonly string[], wanted: string) =>
+  keys.includes(wanted) ? wanted : (keys[0] ?? wanted);
+const firstContact = () => usual(Object.keys(CONTACTS()), "contacto:correo");
+const firstMessage = () => usual(config().whatsappMessages.keys, "general");
 
 /** List of radio options in rows (pages, sections, messages). */
 function Rows({
@@ -179,10 +185,20 @@ export function ActionControl({
     else if (t === "externo") {
       setExternal("");
       change("https://");
-    } else if (t === "contacto") change("contacto:correo");
-    else change("whatsapp:general");
+    } else if (t === "contacto") change(firstContact());
+    else change(`whatsapp:${firstMessage()}`);
   };
-  const options = [...types, ...(dropdown ? (["desplegable"] as const) : [])];
+  // Without contacts or shared messages in the configuration, there is nothing to choose there
+  const offered = types.filter(
+    (t) =>
+      t === type ||
+      (t === "contacto"
+        ? Object.keys(CONTACTS()).length > 0
+        : t === "whatsapp"
+          ? config().whatsappMessages.keys.length > 0
+          : true),
+  );
+  const options = [...offered, ...(dropdown ? (["desplegable"] as const) : [])];
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-3">

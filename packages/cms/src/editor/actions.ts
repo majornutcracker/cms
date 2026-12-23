@@ -2,7 +2,10 @@
  * Actions of the buttons (the `destino` schema): what kind of destination it is, the sections it can
  * scroll down to and whether the destination still exists.
  */
-import { CUSTOM_MESSAGE, MAX_CUSTOM_MESSAGE } from "../schema/fields.ts";
+import {
+  CUSTOM_MESSAGE,
+  MAX_CUSTOM_MESSAGE,
+} from "../schema/custom-message.ts";
 import { config } from "./config.ts";
 import { PAGES } from "./documents.ts";
 import type { Page } from "./model.ts";

@@ -21,7 +21,7 @@ export function PromotionPreview({
   const elements = preview.play
     ? preview.elements.filter((e) => !isExpired(e, config().timeZone))
     : preview.elements;
-  if (!elements.length) return null;
+  if (!PromotionDialog || !elements.length) return null;
   return (
     <PromotionDialog
       // Again: starts over at the chosen element

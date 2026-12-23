@@ -78,3 +78,22 @@ describe("middleware", () => {
     expect(r.status).toBe(401);
   });
 });
+
+describe("without the promotion module", () => {
+  it("its routes do not exist", async () => {
+    const { promotion } = createPagesCms({
+      documents: [],
+      schemaVersion: 1,
+      migrate: (_id, doc) => doc,
+    });
+    for (const f of [promotion.get, promotion.save, promotion.remove]) {
+      const r = await (f as unknown as (c: unknown) => Promise<Response>)({
+        request: new Request("http://localhost/api/promocion"),
+        env: {},
+        data: { user: "ana@test" },
+        params: {},
+      });
+      expect(r.status).toBe(404);
+    }
+  });
+});

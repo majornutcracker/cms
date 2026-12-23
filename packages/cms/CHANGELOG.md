@@ -7,14 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `/site`: `<EditablePage>` paints the sections of a page, on the site and in the canvas, and
+  `publishedSection` returns a section without what is hidden. They replace the code each site had to
+  write around `EditingContext`, which keeps working.
+- `/editor`: `resolveConfig` and the `ResolvedEditorConfig` type (the configuration with its defaults).
+
 ### Changed
 
+- `EditorConfig`: only `brand`, `storagePrefix`, `timeZone`, `documents`, `schemaOf`, `migrate` and
+  `sections` (`names`, `jsonSchema`, `gallery`) are required. Without `sharedInfo`, the panel has no
+  «Información compartida» button; without `contacts` or `whatsappMessages`, buttons do not offer them.
+- `CmsConfig.promotion`, `CanvasConfig.Frame` and `CanvasConfig.PromotionDialog` are optional. The canvas
+  fails at start if `frames` or the promotion module are configured without theirs.
+- `config()` returns a `ResolvedEditorConfig`.
 - `ImageStore.get` may return an image's bytes (`Uint8Array` or `ReadableStream`) instead of base64, so
   a store on object storage serves it without decoding it.
 - Each package has its own version and changelog. Until 0.1.2, `@majornutcracker/cms` and
   `@majornutcracker/cms-cloudflare` were released together.
 - The `author` contact in `package.json` is `dev@majornutcracker.com`.
 - `CHANGELOG.md` ships with the package.
+
+### Fixed
+
+- A site that takes helpers from `/schema` (`isCustomMessage`, `CUSTOM_MESSAGE`) no longer ships zod in
+  its bundle: about 80 KB less in the example.
+- A button changed to WhatsApp or to a contact starts with an option the site has, not always with
+  `general` and `contacto:correo`.
 
 ## [0.1.2] - 2026-12-14
 

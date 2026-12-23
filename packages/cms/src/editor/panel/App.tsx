@@ -410,16 +410,18 @@ export function App() {
           {tab !== "seo" && tab !== "avisos" && (
             <div className="md:hidden">{frameButton}</div>
           )}
-          <Tip text="Información compartida">
-            <button
-              type="button"
-              aria-label="Información compartida: teléfono, correo, Facebook…"
-              onClick={() => showSharedInfo(true)}
-              className={cn(icon, "rounded-sm border border-panel-line")}
-            >
-              <Braces className="size-4" aria-hidden />
-            </button>
-          </Tip>
+          {config().sharedInfo.docId && (
+            <Tip text="Información compartida">
+              <button
+                type="button"
+                aria-label="Información compartida: teléfono, correo, Facebook…"
+                onClick={() => showSharedInfo(true)}
+                className={cn(icon, "rounded-sm border border-panel-line")}
+              >
+                <Braces className="size-4" aria-hidden />
+              </button>
+            </Tip>
+          )}
           <div className="flex rounded-sm border border-panel-line">
             <Tip text="Deshacer (⌘Z)">
               <button

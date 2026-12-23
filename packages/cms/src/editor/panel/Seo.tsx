@@ -196,6 +196,7 @@ function CopyUrl({ address, page }: { address: string; page: string }) {
 
 /** What impact changing these texts has and when it does pay off, for people who edit without knowing SEO. */
 function Tips() {
+  const { searchExamples } = config().copy;
   return (
     <section
       aria-labelledby="seo-consejos"
@@ -216,7 +217,7 @@ function Tips() {
                 El título es lo que más pesa
               </strong>{" "}
               {/* A single text: split in several, the browser draws it slightly differently */}
-              {`para que te encuentren. Si quitas las palabras que la gente busca (${config().copy.searchExamples}), la página puede bajar en Google, y recuperar el puesto toma semanas.`}
+              {`para que te encuentren. Si quitas las palabras que la gente busca${searchExamples && ` (${searchExamples})`}, la página puede bajar en Google, y recuperar el puesto toma semanas.`}
             </li>
             <li>
               La descripción no cambia el puesto, pero es lo que convence de
