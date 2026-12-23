@@ -22,5 +22,5 @@ you could not verify.
 
 - [ ] `yarn lint`, `yarn typecheck`, and `yarn test` all pass.
 - [ ] Docs are updated for any public change (README, `docs/`, JSDoc).
-- [ ] `CHANGELOG.md` updated under `## [Unreleased]` (if the project keeps one).
+- [ ] `CHANGELOG.md` of the changed package updated under `## [Unreleased]`.
 - [ ] I did **not** bump the version — releases are cut separately.

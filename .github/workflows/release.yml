@@ -1,6 +1,11 @@
 name: Release
 
 # Manual (Actions → Release → Run workflow), like the other repositories of the organization:
+# nothing publishes on push, tag or PR. One package per run, the core first when both change
+# (docs/publishing.md); each run creates the GitHub Release <package>@<version>. Every package's npm
+# trusted publisher points at `release.yml`: renaming this file breaks publishing until each one is
+# recreated on npmjs.com.
+on:
 # nothing publishes on push, tag or PR. Both packages are released together, with the same version:
 # one run publishes @majornutcracker/cms and then @majornutcracker/cms-cloudflare, and creates the
 # GitHub Release vX.Y.Z (docs/publishing.md). Each package's npm trusted publisher points at
@@ -8,13 +13,19 @@ name: Release
 on:
   workflow_dispatch:
     inputs:
+      package:
+        description: Package to publish
+        type: choice
+        options:
+          - cms
+          - cms-cloudflare
       dry_run:
         description: Check and log the publish without publishing to npm
         type: boolean
         default: false
 
 concurrency:
-  group: release
+  group: release-${{ inputs.package }}
   cancel-in-progress: false
 
 permissions:
@@ -23,7 +34,7 @@ permissions:
 
 jobs:
   publish:
-    name: Publish
+    name: Publish ${{ inputs.package }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -62,12 +73,13 @@ jobs:
           npm install --global npm@11.21.3
           npm --version
 
-      # Version-consistency gate, publish (core first) and GitHub Release live in the script.
+      # Version-consistency gate, publish and GitHub Release live in the script.
       - name: Publish
         env:
+          PACKAGE: ${{ inputs.package }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
           CREATE_GITHUB_RELEASE: ${{ inputs.dry_run && 'false' || 'true' }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           GITHUB_SHA: ${{ github.sha }}
-        run: node ./scripts/publish-packages.mjs
+        run: node ./scripts/publish-package.mjs "packages/$PACKAGE"

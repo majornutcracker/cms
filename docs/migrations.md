@@ -57,4 +57,4 @@ Changes that old documents still satisfy (a new optional field, a longer limit) 
 The adapter creates its tables with `CREATE TABLE IF NOT EXISTS` on the panel's first request (see
 [cloudflare.md](./cloudflare.md#1-d1)). Their names and columns are part of the stored data: a release
 that ever needs to change them will ship a migration that recognizes an existing database and upgrades
-it in place, and will say so in the [changelog](../CHANGELOG.md).
+it in place, and will say so in the [changelog](../packages/cms/CHANGELOG.md).

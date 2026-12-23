@@ -2,14 +2,15 @@
 
 ## Supported versions
 
-Only the latest published minor release of `@majornutcracker/cms` receives security fixes.
+Only the latest published minor release receives security fixes. Both packages share it:
+`@majornutcracker/cms-cloudflare` 0.1.x goes with `@majornutcracker/cms` 0.1.x, and each one releases
+its own patches.
 
 | Version | Supported |
 | ------- | --------- |
 | 0.1.x   | ✅        |
 
-`@majornutcracker/cms-cloudflare` is covered by the same version: both packages are released
-together. Their only runtime dependency is `lucide-react` (icons of the panel); alerts on
+The packages' only runtime dependency is `lucide-react` (icons of the panel); alerts on
 development tooling do not reach the people who install them.
 
 ## Verifying a release
@@ -43,7 +44,7 @@ minimal reproduction if you have one.
 
 You can expect an acknowledgement within **7 days** and a status update within
 **30 days**. Once a fix ships, you will be credited in the advisory and the
-[CHANGELOG](./CHANGELOG.md) unless you prefer to stay anonymous.
+package's changelog unless you prefer to stay anonymous.
 
 ## Scope notes
 

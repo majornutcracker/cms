@@ -75,6 +75,7 @@
   "files": [
     "dist",
     "src",
+    "CHANGELOG.md",
     "!src/**/*.test.ts",
     "!src/**/*.test.tsx",
     "!src/**/fixtures"

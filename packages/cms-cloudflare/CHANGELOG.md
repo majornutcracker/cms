@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to `@majornutcracker/cms-cloudflare` are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Changed
+
+- Each package has its own version and changelog. Until 0.1.2, `@majornutcracker/cms` and
+  `@majornutcracker/cms-cloudflare` were released together.
+- The `author` contact in `package.json` is `dev@majornutcracker.com`.
+- `CHANGELOG.md` ships with the package.
+
+## [0.1.2] - 2026-12-14
+
+No changes: released with `@majornutcracker/cms` 0.1.2.
+
+## [0.1.1] - 2026-12-13
+
+### Fixed
+
+- The repository URL in `package.json` uses npm's canonical form (`git+https://…/cms.git`), so
+  publishing no longer corrects it.
+
+## [0.1.0] - 2026-12-13
+
+### Added
+
+- The store on D1, identity with Cloudflare Access, rebuilds with a Pages deploy hook, the edge cache
+  of the public API and Pages Functions handlers.
+
+[unreleased]: https://github.com/majornutcracker/cms/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/majornutcracker/cms/compare/v0.1.1...v0.1.2
+[0.1.1]: https://github.com/majornutcracker/cms/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/majornutcracker/cms/releases/tag/v0.1.0
