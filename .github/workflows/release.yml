@@ -6,11 +6,6 @@ name: Release
 # trusted publisher points at `release.yml`: renaming this file breaks publishing until each one is
 # recreated on npmjs.com.
 on:
-# nothing publishes on push, tag or PR. Both packages are released together, with the same version:
-# one run publishes @majornutcracker/cms and then @majornutcracker/cms-cloudflare, and creates the
-# GitHub Release vX.Y.Z (docs/publishing.md). Each package's npm trusted publisher points at
-# `release.yml`: renaming this file breaks publishing until both are recreated.
-on:
   workflow_dispatch:
     inputs:
       package:
