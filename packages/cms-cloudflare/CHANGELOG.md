@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Optional R2 storage for the promotion's images: bind a bucket as `BUCKET` in the site's and the
+  panel's projects. Without it they stay in D1, as before; images already in D1 keep working.
+
 ### Changed
 
 - Each package has its own version and changelog. Until 0.1.2, `@majornutcracker/cms` and

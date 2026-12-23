@@ -13,7 +13,7 @@ each publication.
                              │ binding DB                  │ binding DB   │ DEPLOY_HOOK_URL
                              ▼                             ▼              ▼
                        ┌────────────────────────────────────────┐   rebuild of the site
-                       │ D1: cms_* tables                        │   (prerendered HTML)
+                       │ D1: cms_* tables (and R2, optional)     │   (prerendered HTML)
                        └────────────────────────────────────────┘
 ```
 
@@ -43,6 +43,33 @@ definition is in [`packages/cms-cloudflare/src/tables.ts`](../packages/cms-cloud
 table and column names are stored data and never change.
 
 The site's project only reads (`SELECT`). The panel's project writes.
+
+### Images in R2 (optional)
+
+The images of the promotion module (up to 1 MB each) are kept in D1, in base64: a site needs nothing
+else. To keep them out of the database, create an R2 bucket and bind it as `BUCKET` in **both**
+projects (Settings → Bindings → R2 bucket, or `wrangler.toml`):
+
+```sh
+npx wrangler r2 bucket create my-site-cms
+```
+
+```toml
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "my-site-cms"
+```
+
+- **Bind it in the site's project first**, then in the panel's: from then on the panel stores new images
+  in R2, and the site answers 503 for them if it has no bucket.
+- Images already in D1 stay there and keep working; they go when a new promotion replaces them. There is
+  nothing to migrate.
+- D1 still keeps a row per image (`cms_imagen`, with `datos` empty); the bytes are the object
+  `cms/imagen/<id>`. An image that neither the draft nor the published promotion uses is deleted from
+  both.
+- **Keep the bucket private** (no `r2.dev` address nor custom domain). The site serves the images through
+  `functions/api/promocion/imagen/[id].ts`, only those of the published promotion.
+- To stop using R2, publish and save the promotion without those images before removing the bindings.
 
 ## 2. The site's project
 
@@ -138,6 +165,9 @@ project. Without it, publishing still works and the browser catches up on load, 
 cp .dev.vars.example .dev.vars          # DEV_EMAIL=you@example.com
 npx wrangler@4 pages dev dist --d1 DB --persist-to ../../.wrangler/state --port 8789
 ```
+
+With R2, add `--r2 BUCKET` (or the binding in `wrangler.toml`): Wrangler keeps a local bucket next to the
+local D1.
 
 Give both projects the same `--persist-to` so they share the local D1, and different `--port` and
 `--inspector-port` values so two `wrangler pages dev` can run at once. Wrangler only rebuilds the

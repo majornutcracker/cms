@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `ImageStore.get` may return an image's bytes (`Uint8Array` or `ReadableStream`) instead of base64, so
+  a store on object storage serves it without decoding it.
 - Each package has its own version and changelog. Until 0.1.2, `@majornutcracker/cms` and
   `@majornutcracker/cms-cloudflare` were released together.
 - The `author` contact in `package.json` is `dev@majornutcracker.com`.

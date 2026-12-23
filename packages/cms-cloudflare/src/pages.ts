@@ -20,6 +20,8 @@ import { deployHook } from "./deploy-hook.ts";
 export interface CmsEnv extends AccessEnv {
   /** The D1 database with the cms_ tables (shared with the site) */
   DB?: D1Database;
+  /** Optional: the R2 bucket of the promotion's images (without it, they are kept in D1) */
+  BUCKET?: R2Bucket;
   /** Deploy hook of the site's production branch: called after each publication */
   DEPLOY_HOOK_URL?: string;
 }
@@ -27,6 +29,8 @@ export interface CmsEnv extends AccessEnv {
 /** Bindings of the site's Pages project that the public API uses. */
 export interface PublicEnv {
   DB?: D1Database;
+  /** The editor's bucket, if it has one */
+  BUCKET?: R2Bucket;
 }
 
 /** What the middleware leaves for the handlers. */
@@ -51,7 +55,7 @@ export function createPagesCms(config: CmsConfig) {
       !data.user
         ? Response.json({ error: "unauthorized" }, { status: 401 })
         : handler(request, {
-            store: env.DB ? d1Store(env.DB) : null,
+            store: env.DB ? d1Store(env.DB, env.BUCKET) : null,
             deployer: env.DEPLOY_HOOK_URL
               ? deployHook(env.DEPLOY_HOOK_URL)
               : null,
@@ -100,7 +104,7 @@ export function createPagesPublicApi(config: PublicConfig) {
     ({ request, env, params, waitUntil }) =>
       withEdgeCache(request, waitUntil, () =>
         handler(request, {
-          store: env.DB ? d1Store(env.DB) : null,
+          store: env.DB ? d1Store(env.DB, env.BUCKET) : null,
           params: paramsOf(params),
         }),
       );
