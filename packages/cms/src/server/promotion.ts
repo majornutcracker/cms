@@ -106,7 +106,14 @@ function conflict(request: Request, current: Sides, replaces: SideName[]) {
   });
 }
 
-export function promotionHandlers(config: CmsConfig) {
+export function promotionHandlers(
+  config: CmsConfig,
+): Record<"get" | "save" | "remove", Handler> {
+  const schemas = config.promotion;
+  if (!schemas) {
+    const off: Handler = async () => json(404, { error: "not_found" });
+    return { get: off, save: off, remove: off };
+  }
   const messages = { ...SPANISH_SERVER_MESSAGES, ...config.messages };
   const invalid = (path: string, message: string) =>
     json(400, {
@@ -140,7 +147,7 @@ export function promotionHandlers(config: CmsConfig) {
     const action = body?.accion as PromotionAction;
     if (!PROMOTION_ACTIONS.includes(action))
       return json(400, { error: "accion" });
-    const r = config.promotion.submission.safeParse(body?.promocion);
+    const r = schemas.submission.safeParse(body?.promocion);
     if (!r.success)
       return json(400, {
         error: "invalid",

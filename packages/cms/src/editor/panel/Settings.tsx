@@ -10,7 +10,10 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import { CUSTOM_MESSAGE, isCustomMessage } from "../../schema/fields.ts";
+import {
+  CUSTOM_MESSAGE,
+  isCustomMessage,
+} from "../../schema/custom-message.ts";
 import { cn } from "../cn.ts";
 import { config } from "../config.ts";
 import type { Page, Section } from "../model.ts";

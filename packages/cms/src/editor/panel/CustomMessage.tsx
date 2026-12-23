@@ -3,7 +3,7 @@
  * shared messages of «Información compartida»).
  */
 import { useId } from "react";
-import { MAX_CUSTOM_MESSAGE } from "../../schema/fields.ts";
+import { MAX_CUSTOM_MESSAGE } from "../../schema/custom-message.ts";
 import { config } from "../config.ts";
 import { cn } from "../cn.ts";
 

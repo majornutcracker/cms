@@ -108,7 +108,11 @@ function Canvas() {
           {/* The promotion popup does not show in the canvas (it shows in the Avisos tab) */}
           <PromotionContext.Provider value={false}>
             <Screen key={route} route={route}>
-              {isFrame(route) ? <FramePage route={route} /> : <SiteRoutes />}
+              {FramePage && isFrame(route) ? (
+                <FramePage route={route} />
+              ) : (
+                <SiteRoutes />
+              )}
               {preview && <PromotionPreview preview={preview} />}
             </Screen>
           </PromotionContext.Provider>
@@ -128,6 +132,13 @@ function Canvas() {
  * the mouse and paints the page. `config` is the panel's same one; `canvas`, what the canvas takes from the site's code.
  */
 export function startCanvas(config: EditorConfig, canvas: CanvasConfig) {
+  // What one configuration turns on, the other must be able to paint
+  if (config.frames?.length && !canvas.Frame)
+    throw new Error("startCanvas: `frames` needs the canvas's `Frame`");
+  if (config.modules?.promotion && !canvas.PromotionDialog)
+    throw new Error(
+      "startCanvas: the promotion module needs `PromotionDialog`",
+    );
   configureEditor(config);
   setCanvasConfig(canvas);
   // Undo and redo also with the focus in the canvas (not while typing: there it undoes the text)

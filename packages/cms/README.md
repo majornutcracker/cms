@@ -8,7 +8,7 @@ building blocks, and mounts the API on its platform through an adapter (for Clou
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/schema`          | zod building blocks (`line`, `body`, `key`, `icon`, `photo`, `sectionFields`, `destination`, `button`, `whatsappMessage`), text with highlights and limited Markdown, variables, migrations, dates and the promotion |
 | `/server`          | The editor's API (`createCmsApi`) and the site's read API (`createPublicApi`) as `Request → Response` handlers over ports                                                                                            |
-| `/site`            | What makes a site editable: `<E>`, `EditableRegion`, `useItems`, `useWidget`, the editing contexts and `createContentStore` (`pinDocuments` and sync with `/api/contenido/versiones`)                                |
+| `/site`            | What makes a site editable: `<EditablePage>`, `<E>`, `EditableRegion`, `useItems`, `useWidget`, the editing contexts and `createContentStore` (`pinDocuments` and sync with `/api/contenido/versiones`)              |
 | `/editor`          | The whole content panel (`startPanel`), configured by the site with an `EditorConfig`, plus its logic modules                                                                                                        |
 | `/editor/canvas`   | The canvas shell (`startCanvas`): the iframe that paints the site's pages inside the panel                                                                                                                           |
 | `/editor/panel`    | Building blocks for a site's own settings: `SidePanel`, `TextField`, `ButtonEditor`, `CollapsibleCard`, `showSharedInfo` and `useEditor` (a read-only view: documents, errors, selection and route)                  |
@@ -29,7 +29,7 @@ The handlers only see these interfaces (`src/server/ports.ts`):
 ## Configuration
 
 `createCmsApi(config: CmsConfig)` takes the site's documents (id, name, kind, route, zod schema and initial
-content), its schema version, its `migrate` function, an optional `beforePublish` and the promotion
+content), its schema version, its `migrate` function, an optional `beforePublish` and, if it uses the promotion module, its
 schemas built with the site's destinations (`createPromotionSchemas`). `createPublicApi({ timeZone })`
 only needs the site's time zone.
 
@@ -46,6 +46,9 @@ A site renders its sections with its own components and marks what can be edited
 these marks add nothing to the HTML: the hooks only act under an `EditingContext` provider, which only the
 editor's canvas sets.
 
+- `<EditablePage docId sections>`: the sections of a page, with a function that paints each one. On the
+  site, the visible ones without their hidden parts (`publishedSection`); in the canvas, all of them,
+  selectable. `recover` (the store's `discardDownloaded`) goes back to the build's copy if one breaks.
 - `<E c="field">`: an editable text, with the field's path relative to its section (`titulo`,
   `` `items.${i}.texto` ``).
 - `useItems()`: `{...item("items", i)}` on each element of a list (move, duplicate, hide, remove).
@@ -66,7 +69,8 @@ use: the drafts of the people who edit live under it), locale and time zone, doc
 types (names, JSON schemas, gallery, variants, examples, optional and fixed parts, layout options),
 widgets, labels, icons, photos, optional modules (`promotion`, `seo`, `tutorial`), the site's own
 settings components (`settings.Region`, `settings.Widget`, `settings.sections`) and the example texts
-(`copy`).
+(`copy`). Only the brand, `storagePrefix`, time zone, documents, schemas, `migrate` and the section types
+are required.
 
 A client app needs two entries:
 
@@ -91,10 +95,10 @@ startCanvas(config, {
   Router, // a MemoryRouter at `route`
   Routes, // the site's routes
   pinDocuments, // from the site's content store
-  Frame, // a header-and-footer page
   SectionPreview, // a section alone (gallery thumbnails)
   Empty, // a page without sections
-  PromotionDialog, // the site's promotion popup
+  Frame, // a header-and-footer page (only with `frames`)
+  PromotionDialog, // the site's promotion popup (only with the promotion module)
 });
 ```
 

@@ -27,8 +27,11 @@ export interface CmsConfig {
   migrate: (id: string, doc: unknown) => unknown;
   /** Changes a document right before it is published (for example, the date of the legal pages) */
   beforePublish?: (id: string, doc: unknown) => unknown;
-  /** Promotion schemas, built with the site's destinations (`createPromotionSchemas`) */
-  promotion: PromotionSchemas;
+  /**
+   * Schemas of the promotion module («Avisos»), built with the site's destinations
+   * (`createPromotionSchemas`). Without them, its routes answer 404
+   */
+  promotion?: PromotionSchemas;
   messages?: Partial<ServerMessages>;
 }
 

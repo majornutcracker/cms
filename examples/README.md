@@ -19,8 +19,7 @@ In production the editor sits behind Cloudflare Access; locally its API lets you
 - `site/src/content/`: the documents (`documents/*.json`, their build copy), their zod schemas
   (`schema.ts`), the variables of the shared information (`variables.ts`) and the content store
   (`store.ts`). The editor and its API import them from here.
-- `site/src/components/DocumentPage.tsx`: a page built from its document, with the editor's wrapper
-  around each section when it is painted in the canvas.
+- `site/src/components/DocumentPage.tsx`: a page built from its document, with `EditablePage`.
 - `site/src/components/Layout.tsx`: the header and the footer as `EditableRegion`s, the menu buttons as
   widgets (`useWidget`).
 - `site/src/sections/`: three section types, with `<E>` on every editable text and `useItems` on the

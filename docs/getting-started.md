@@ -98,10 +98,25 @@ In each section component ([`examples/site/src/sections`](../examples/site/src/s
 - in the header and footer, spread `widget(path, type)` from `useWidget()` on each widget (a menu
   button), and wrap the region in `<EditableRegion docId region>`.
 
-On the published site these add nothing to the HTML. In the canvas, the page component wraps each
-section in the editor's `Wrapper` with its `EditBase`
-([`DocumentPage.tsx`](../examples/site/src/components/DocumentPage.tsx)); outside the canvas it renders
-only visible sections, without their hidden parts.
+And paint each page with `EditablePage`
+([`DocumentPage.tsx`](../examples/site/src/components/DocumentPage.tsx)):
+
+```tsx
+<EditablePage
+  docId={id}
+  sections={page(id).secciones}
+  recover={store.discardDownloaded}
+>
+  {(section) => <SectionView section={section} />}
+</EditablePage>
+```
+
+On the site it paints the visible sections, without their hidden parts; in the canvas, all of them, each
+one selectable. On the published site none of this adds anything to the HTML.
+
+The site does not need zod in its bundle: import from your schema module only types (`import type`), and
+take `createMigration`, the text and variable helpers and `isCustomMessage` from
+`@majornutcracker/cms/schema`; the bundler leaves the schemas out.
 
 ## 5. The panel app
 
@@ -124,16 +139,16 @@ startCanvas(config, {
   Router,
   Routes,
   pinDocuments,
-  Frame,
   SectionPreview,
   Empty,
-  PromotionDialog,
+  Frame, // only with `frames`
+  PromotionDialog, // only with the promotion module
 });
 ```
 
 `@site` is an alias to the site's `src`: the canvas paints the site with its own components and styles.
-`cms.config.ts` is the `EditorConfig` — documents, section types, labels, widgets, modules; see
-[configuration.md](./configuration.md).
+`cms.config.ts` is the `EditorConfig` — documents, section types, labels, widgets, modules; only a few
+fields are required, see [configuration.md](./configuration.md).
 
 ## 6. The APIs
 

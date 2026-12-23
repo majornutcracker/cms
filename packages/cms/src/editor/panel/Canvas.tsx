@@ -116,7 +116,7 @@ export function Canvas({ size }: { size: DeviceSize }) {
       >
         <iframe
           title="Página que se está editando"
-          src={config().canvasUrl ?? "/lienzo.html"}
+          src={config().canvasUrl}
           style={{
             width: mobile ? "100%" : width,
             height: mobile ? "100%" : height,

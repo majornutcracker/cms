@@ -13,18 +13,23 @@ Texts in these objects are what editors see, in the site's language (the panel's
 
 ## `EditorConfig`
 
-Definition: [`packages/cms/src/editor/config.ts`](../packages/cms/src/editor/config.ts). A complete
+Definition: [`packages/cms/src/editor/config.ts`](../packages/cms/src/editor/config.ts). A small
 example: [`examples/editor/src/cms.config.ts`](../examples/editor/src/cms.config.ts).
+
+**Required**: `brand`, `storagePrefix`, `timeZone`, `documents`, `schemaOf`, `migrate` and, in
+`sections`, `names`, `jsonSchema` and `gallery`. The rest is optional: a site declares what it uses, and
+the panel leaves out what it does not (without `sharedInfo` there is no «Información compartida»
+button; without `contacts` or `whatsappMessages`, buttons do not offer them).
 
 | Field                | What it is                                                                                                                                                |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `brand`              | `{ name, Logo }`: the logo in the panel's bar and the name in the guide                                                                                   |
 | `storagePrefix`      | Prefix of the panel's `localStorage` keys (drafts). **Never change it once people edit**: their drafts live under it                                      |
-| `locale`, `timeZone` | Dates and numbers in the panel                                                                                                                            |
+| `locale`, `timeZone` | Dates and numbers in the panel. `locale` is `es` by default                                                                                               |
 | `documents`          | `{ id, name, kind, route }` of every document                                                                                                             |
 | `schemaOf(id)`       | The zod schema of a document: the panel validates drafts with it, as the API does when publishing                                                         |
 | `migrate(id, doc)`   | Brings an older document to the current schema ([migrations.md](./migrations.md))                                                                         |
-| `homeDocument`       | The page the panel opens                                                                                                                                  |
+| `homeDocument`       | The page the panel opens. Default: the first page of `documents`                                                                                          |
 | `canvasUrl`          | The canvas page (the HTML entry that calls `startCanvas`). Default `/lienzo.html`                                                                         |
 | `frames`             | Header-and-footer pages: `{ id, name, route, brand }` per layout document. `route` is a canvas route (`/_marco/<brand>`) that `CanvasConfig.Frame` paints |
 | `notDestinations`    | Pages a button cannot lead to (a 404 page)                                                                                                                |
@@ -60,7 +65,9 @@ example: [`examples/editor/src/cms.config.ts`](../examples/editor/src/cms.config
 | `withAlignment`, `columns`, `photoSide`, `itemWidth` | Layout options per type                                                                                             |
 | `ownSettingsOnly`                                    | Types whose settings are only the site's own (`settings.sections`)                                                  |
 
-Many of these are empty for a simple site (`{}` or `[]`), as in the example.
+Defaults: `basic` is the types in `examples`; `notParts` and `hiddenKeys` are the section's identity and
+visibility (`id`, `tipo`, `visible`, `ocultos`; and `variante` in `notParts`); `whatsappButton` uses the
+first shared message; the others are empty.
 
 ### Settings components
 
@@ -87,23 +94,23 @@ What the canvas needs from the site's code ([`examples/editor/src/canvas/main.ts
 | `Router`          | A router at a route (a `MemoryRouter`), around the page                   |
 | `Routes`          | The site's routes                                                         |
 | `pinDocuments`    | The site store's `pinDocuments`: paints the pages with the panel's drafts |
-| `Frame`           | A header-and-footer page, for a `frames` route                            |
+| `Frame`           | A header-and-footer page. Only with `frames`                              |
 | `SectionPreview`  | A section alone, for the gallery's thumbnails                             |
 | `Empty`           | A page without sections, with a button that opens the gallery (`onAdd`)   |
-| `PromotionDialog` | The site's popup, for the promotion module (`() => null` without it)      |
+| `PromotionDialog` | The site's popup. Only with the promotion module                          |
 
 ## `CmsConfig` and `PublicConfig`
 
 Definition: [`packages/cms/src/server/config.ts`](../packages/cms/src/server/config.ts).
 
-| Field                   | What it is                                                                                                               |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `documents`             | `{ id, name, kind, route, schema, initial }`: the zod schema validates a publication; `initial` is the repository's copy |
-| `schemaVersion`         | The current version of the documents' structure                                                                          |
-| `migrate`               | The same function as the panel's                                                                                         |
-| `beforePublish`         | Optional: changes a document right before it is stored (a date)                                                          |
-| `promotion`             | The promotion's schemas (`createPromotionSchemas(destination)`)                                                          |
-| `messages`              | Optional: replaces the API's messages (Spanish by default)                                                               |
-| `PublicConfig.timeZone` | The site's time zone: a promotion element shows until the end of its last day there                                      |
+| Field                   | What it is                                                                                                                 |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `documents`             | `{ id, name, kind, route, schema, initial }`: the zod schema validates a publication; `initial` is the repository's copy   |
+| `schemaVersion`         | The current version of the documents' structure                                                                            |
+| `migrate`               | The same function as the panel's                                                                                           |
+| `beforePublish`         | Optional: changes a document right before it is stored (a date)                                                            |
+| `promotion`             | Optional: the schemas of the promotion module (`createPromotionSchemas(destination)`). Without them, its routes answer 404 |
+| `messages`              | Optional: replaces the API's messages (Spanish by default)                                                                 |
+| `PublicConfig.timeZone` | The site's time zone: a promotion element shows until the end of its last day there                                        |
 
 Validation messages of the schema building blocks can be replaced with `setSchemaMessages`.

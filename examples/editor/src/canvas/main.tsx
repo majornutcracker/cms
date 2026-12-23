@@ -27,6 +27,4 @@ startCanvas(config, {
     </MemoryRouter>
   ),
   Empty,
-  // This example has no promotion popup («Avisos»)
-  PromotionDialog: () => null,
 });

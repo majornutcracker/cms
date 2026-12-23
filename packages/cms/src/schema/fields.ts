@@ -4,6 +4,12 @@
  * are part of the stored data and of the editor's contract: they stay as they are.
  */
 import { z } from "zod";
+import {
+  CUSTOM_MESSAGE,
+  type CustomMessage,
+  customMessageProblem,
+  isCustomMessage,
+} from "./custom-message.ts";
 import { schemaMessages as m } from "./messages.ts";
 import { plainText } from "./text.ts";
 
@@ -47,24 +53,6 @@ export const sectionFields = {
   /** Optional fields hidden on the site, which keep their content («antetitulo», «boton») */
   ocultos: z.array(z.string()).optional(),
 };
-
-/**
- * A WhatsApp button sends one of the site's shared messages (by name) or its own: «texto:» followed by
- * the message.
- */
-export const CUSTOM_MESSAGE = "texto:";
-export const MAX_CUSTOM_MESSAGE = 400;
-export type CustomMessage = `texto:${string}`;
-export const isCustomMessage = (message: string): message is CustomMessage =>
-  message.startsWith(CUSTOM_MESSAGE);
-
-/** What is wrong with a custom message (empty or too long), or null. */
-export const customMessageProblem = (text: string) =>
-  !text.trim()
-    ? m().emptyCustomMessage
-    : text.length > MAX_CUSTOM_MESSAGE
-      ? m().maxCharacters(MAX_CUSTOM_MESSAGE)
-      : null;
 
 /** The WhatsApp message of a button: one of `messages` or a custom one. */
 export function whatsappMessage<const M extends string>(
