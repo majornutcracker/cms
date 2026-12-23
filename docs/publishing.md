@@ -5,28 +5,52 @@ own: a fix in the adapter does not release the core, and the other way round.
 
 ## Versioning
 
-[SemVer](https://semver.org/). While at 0.x, a minor (0.2.0) may break the API and a patch (0.1.1) does
-not. What counts as the API: the exports of every subpath, `EditorConfig`, `CmsConfig`, `CanvasConfig`,
-the `/editor/panel` building blocks, the CSS entry points, and the **stored data** (document keys, API
-bodies and routes, `cms_*` tables, the `data-ed-*` attributes and `ed-*` classes a site may style). A
-change to stored data is breaking unless it ships its migration.
+[SemVer](https://semver.org/), with one shared line for the core and its adapters. What counts as the
+API: the exports of every subpath, `EditorConfig`, `CmsConfig`, `CanvasConfig`, the `/editor/panel`
+building blocks, the CSS entry points, and the **stored data** (document keys, API bodies and routes,
+`cms_*` tables, the `data-ed-*` attributes and `ed-*` classes a site may style). A change to stored data
+is breaking unless it ships its migration.
 
 | Package                           | Role                                                                 |
 | --------------------------------- | -------------------------------------------------------------------- |
 | `@majornutcracker/cms`            | The core. Owns **minor** and **major**                               |
 | `@majornutcracker/cms-cloudflare` | Adapter. Same `major.minor` as the core; its **patches** are its own |
 
-- **Patch**: only the package that changed. The other one stays as it is.
-- **Minor or major**: the core moves, and every adapter moves with it to the same `x.y.0`, with its
-  peer range on the new line. So any `0.2.x` adapter works with any `0.2.x` core from its peer range on.
-- An adapter that needs something new from the core waits for the core's release: it raises the start
-  of its peer range (`^0.2.3`) and says so in its changelog.
+**Keep the core and its adapters on the same `major.minor`.** The core knows nothing about its adapters,
+and each adapter only needs the core (its peer dependency), so the code would allow separate lines. We
+share one for the people who install them: the same first two numbers mean «these go together», without
+a compatibility table. The patch may differ. The Release workflow refuses to publish packages on
+different lines.
 
-| Change                | `cms`             | `cms-cloudflare`  |
-| --------------------- | ----------------- | ----------------- |
-| Fix in the adapter    | `0.2.0`           | `0.2.0` → `0.2.1` |
-| Fix in the core       | `0.2.0` → `0.2.1` | `0.2.1`           |
-| New minor of the core | `0.2.1` → `0.3.0` | `0.2.1` → `0.3.0` |
+To choose the number, ask whether a site that already uses the package has to change anything to update:
+
+| The change                                                              | While at 0.x                | From 1.0 on                 | Who moves            |
+| ----------------------------------------------------------------------- | --------------------------- | --------------------------- | -------------------- |
+| Small or medium, breaks nothing: a fix, an optional setting             | **patch** `0.2.0` → `0.2.1` | **patch** `1.2.0` → `1.2.1` | Only the package     |
+| Large, breaks nothing: a new module, a new area of the API              | **minor** `0.2.1` → `0.3.0` | **minor** `1.2.1` → `1.3.0` | All, patch back to 0 |
+| May break a site: API, configuration or stored data without a migration | **minor** `0.2.1` → `0.3.0` | **major** `1.2.1` → `2.0.0` | All, patch back to 0 |
+
+- When in doubt whether something breaks, treat it as breaking. npm installs the patches of a `^0.2.0`
+  range by itself, and from 1.0 on the minors too, so neither may ever break a site.
+- Only the core starts a minor or major. A change like that in an adapter takes the core with it, and an
+  adapter without changes moves too: its changelog says «No changes: released with `@majornutcracker/cms`
+  X.Y.0».
+- On a minor or major, every adapter's peer range moves to the new line (`^0.3.0`). So any `0.2.x` adapter
+  works with any `0.2.x` core from the start of its peer range on.
+- An adapter that needs something new from a core patch waits for that release, raises the start of its
+  peer range (`^0.2.3`) and says so in its changelog.
+- SemVer reserves the patch for fixes. Here it also carries small compatible additions, so that one
+  package can release them without moving the others.
+
+For example:
+
+| Release                      | `cms`       | `cms-cloudflare` |
+| ---------------------------- | ----------- | ---------------- |
+| Start                        | `0.2.0`     | `0.2.0`          |
+| Fix in the adapter           | `0.2.0`     | **`0.2.1`**      |
+| Optional setting in the core | **`0.2.1`** | `0.2.1`          |
+| Another fix in the core      | **`0.2.2`** | `0.2.1`          |
+| Change that may break a site | **`0.3.0`** | **`0.3.0`**      |
 
 Inside the repository, the adapter's `devDependencies` and the examples ask for the packages with `*`,
 so Yarn always links the workspace. What a site gets is the adapter's `peerDependencies` range.
