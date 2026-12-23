@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
 ### Added
 
 - Optional R2 storage for the promotion's images: bind a bucket as `BUCKET` in the site's and the
@@ -37,7 +39,8 @@ No changes: released with `@majornutcracker/cms` 0.1.2.
 - The store on D1, identity with Cloudflare Access, rebuilds with a Pages deploy hook, the edge cache
   of the public API and Pages Functions handlers.
 
-[unreleased]: https://github.com/majornutcracker/cms/compare/v0.1.2...HEAD
+[unreleased]: https://github.com/majornutcracker/cms/compare/@majornutcracker/cms-cloudflare@0.2.0...HEAD
+[0.2.0]: https://github.com/majornutcracker/cms/compare/v0.1.2...@majornutcracker/cms-cloudflare@0.2.0
 [0.1.2]: https://github.com/majornutcracker/cms/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/majornutcracker/cms/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/majornutcracker/cms/releases/tag/v0.1.0
