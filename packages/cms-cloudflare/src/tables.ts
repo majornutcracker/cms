@@ -6,7 +6,8 @@
  * - cms_documento: the published version of each document (what the site reads).
  * - cms_historial: every published version, the current one included, up to HISTORY_MAX per document.
  * - cms_promocion, cms_promocion_edicion and cms_imagen: the published promotion, the one being prepared
- *   in the editor (the site does not read it) and the images of both (base64), without history.
+ *   in the editor (the site does not read it) and the images of both, without history. The data of an
+ *   image is base64 text, or empty when its bytes are in R2 (r2-images.ts).
  * - cms_registro: who changed the promotion and when.
  *
  * Drafts are not in D1: the editor keeps them in the browser, per document. The cms_borrador table
@@ -46,7 +47,7 @@ export const TABLES = [
     guardado_en TEXT NOT NULL,
     guardado_por TEXT NOT NULL
   )`,
-  // Its images, in base64, one per row. Those neither side uses any more are deleted
+  // Its images, one per row: base64, or empty if the bytes are in R2. Those neither side uses any more are deleted
   `CREATE TABLE IF NOT EXISTS cms_imagen (
     id TEXT PRIMARY KEY,
     tipo TEXT NOT NULL,

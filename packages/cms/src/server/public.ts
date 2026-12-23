@@ -120,7 +120,7 @@ export function createPublicApi(config: PublicConfig) {
   };
 
   /**
-   * GET /api/promocion/imagen/<id> · One image of the promotion, in binary (stored in base64). The id
+   * GET /api/promocion/imagen/<id> · One image of the promotion, in binary (the store may keep it in base64). The id
    * is random and never changes image: browsers and the CDN keep it forever.
    */
   const image: PublicHandler = async (_request, { store, params }) => {
@@ -140,7 +140,9 @@ export function createPublicApi(config: PublicConfig) {
       const row = await store.images.get(id);
       if (!row || !(IMAGE_TYPES as readonly string[]).includes(row.type))
         return json(404, { error: "not_found" });
-      return new Response(fromBase64(row.data), {
+      const bytes =
+        typeof row.data === "string" ? fromBase64(row.data) : row.data;
+      return new Response(bytes, {
         headers: {
           "Content-Type": row.type,
           "Cache-Control": CACHE_IMMUTABLE,

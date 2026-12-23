@@ -113,6 +113,12 @@ export interface PromotionStore {
   readPublished(): Promise<{ content: string; stamp: string } | null>;
 }
 
+/**
+ * An image's data: base64 text, or its bytes. A store that keeps bytes (object storage) returns them as
+ * they are, so that serving an image does not decode it.
+ */
+export type StoredImageData = string | Uint8Array<ArrayBuffer> | ReadableStream;
+
 /** Images of the promotion. Writing them goes with `PromotionChange`, in the same write. */
 export interface ImageStore {
   /** Which of these ids exist. */
@@ -120,7 +126,7 @@ export interface ImageStore {
   /** These images, with their data (base64). */
   getMany(ids: string[]): Promise<{ id: string; type: string; data: string }[]>;
   /** One image, for the site. */
-  get(id: string): Promise<{ type: string; data: string } | null>;
+  get(id: string): Promise<{ type: string; data: StoredImageData } | null>;
 }
 
 /** Everything the API stores. */

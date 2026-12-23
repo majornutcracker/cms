@@ -1,8 +1,10 @@
 /**
  * The core's `Store` on D1 (SQLite), over the cms_ tables. The editor's operations create the tables if
- * the database is new; the site's never do (without tables, it has nothing published).
+ * the database is new; the site's never do (without tables, it has nothing published). With a bucket,
+ * the bytes of the images go to R2 (r2-images.ts); those already in D1 stay there and keep working.
  */
 import type { Store } from "@majornutcracker/cms/server";
+import { IN_BUCKET, r2Images } from "./r2-images.ts";
 import {
   SQL_IMAGE,
   SQL_PROMOTION,
@@ -20,7 +22,8 @@ const noTables = (e: unknown) => String(e).includes("no such table");
 const placeholders = (values: unknown[]) =>
   values.map((_, i) => `?${i + 1}`).join(",");
 
-export function d1Store(db: D1Database): Store {
+export function d1Store(db: D1Database, bucket?: R2Bucket): Store {
+  const objects = r2Images(bucket);
   let ready: Promise<unknown> | undefined;
   /** Creates the tables (once per store, that is, per request). */
   const ensure = () =>
@@ -214,11 +217,23 @@ export function d1Store(db: D1Database): Store {
       },
 
       async write({ addImages, published, draft, keepImages, log }) {
-        await db.batch([
+        // First the new bytes and at the end the deleted ones: an image D1 knows always has its object
+        const dataOf = await objects.put(addImages);
+        const removeUnused = keepImages.length
+          ? db
+              .prepare(
+                `DELETE FROM cms_imagen WHERE id NOT IN (${placeholders(keepImages)}) RETURNING id, datos = '' AS en_r2`,
+              )
+              .bind(...keepImages)
+          : db.prepare(
+              "DELETE FROM cms_imagen RETURNING id, datos = '' AS en_r2",
+            );
+        const [removed] = await db.batch<{ id: string; en_r2: number }>([
+          removeUnused,
           ...addImages.map((i) =>
             db
               .prepare("INSERT INTO cms_imagen VALUES (?1, ?2, ?3, ?4, ?5)")
-              .bind(i.id, i.type, i.data, i.bytes, i.createdAt),
+              .bind(i.id, i.type, dataOf(i), i.bytes, i.createdAt),
           ),
           ...(published === null
             ? [db.prepare("DELETE FROM cms_promocion WHERE id = 1")]
@@ -247,13 +262,6 @@ export function d1Store(db: D1Database): Store {
                   .bind(draft.content, draft.at, draft.by),
               ]
             : []),
-          keepImages.length
-            ? db
-                .prepare(
-                  `DELETE FROM cms_imagen WHERE id NOT IN (${placeholders(keepImages)})`,
-                )
-                .bind(...keepImages)
-            : db.prepare("DELETE FROM cms_imagen"),
           db
             .prepare(
               "INSERT INTO cms_registro (en, por, accion) VALUES (?1, ?2, ?3)",
@@ -265,6 +273,9 @@ export function d1Store(db: D1Database): Store {
             )
             .bind(log.keep),
         ]);
+        await objects.remove(
+          removed.results.filter((r) => r.en_r2).map((r) => r.id),
+        );
       },
 
       async readPublished() {
@@ -299,7 +310,16 @@ export function d1Store(db: D1Database): Store {
           )
           .bind(...ids)
           .all<{ id: string; tipo: string; datos: string }>();
-        return results.map((r) => ({ id: r.id, type: r.tipo, data: r.datos }));
+        const images = await Promise.all(
+          results.map(async (r) => ({
+            id: r.id,
+            type: r.tipo,
+            data: r.datos === IN_BUCKET ? await objects.base64(r.id) : r.datos,
+          })),
+        );
+        return images.flatMap(({ data, ...i }) =>
+          data === null ? [] : [{ ...i, data }],
+        );
       },
 
       async get(id) {
@@ -307,7 +327,9 @@ export function d1Store(db: D1Database): Store {
           .prepare(SQL_IMAGE)
           .bind(id)
           .first<{ tipo: string; datos: string }>();
-        return r ? { type: r.tipo, data: r.datos } : null;
+        if (!r) return null;
+        const data = r.datos === IN_BUCKET ? await objects.stream(id) : r.datos;
+        return data === null ? null : { type: r.tipo, data };
       },
     },
   };

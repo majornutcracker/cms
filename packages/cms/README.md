@@ -20,7 +20,8 @@ building blocks, and mounts the API on its platform through an adapter (for Clou
 
 The handlers only see these interfaces (`src/server/ports.ts`):
 
-- `Store`: documents, promotion and images (`images`, a sub-interface so they can move to object storage).
+- `Store`: documents, promotion and images (`images`: base64, or bytes from
+  object storage).
 - `Identity`: `whoIs(request) → email | null`.
 - `Deployer`: `deploy()`, to rebuild the site after a publication.
 - `Background`: keeps a task running after the response (`waitUntil` on Workers).
