@@ -11,9 +11,9 @@ const ICONS = () => config().icons.files;
 const ICON_CATALOG = () => config().icons.catalog;
 const fromCatalog = (key: string) => config().icons.fromSite(key);
 
-/** The icon's drawing as a mask, in the text color. */
-function Glyph({ key, className }: { key: string; className?: string }) {
-  const url = ICONS()[key];
+/** The icon's drawing as a mask, in the text color. (`key` would not do as a prop: React keeps it.) */
+function Glyph({ icon, className }: { icon: string; className?: string }) {
+  const url = ICONS()[icon];
   if (!url) return <span className={className} />;
   return (
     <span
@@ -81,7 +81,7 @@ export function IconPicker({
         onClick={() => setOpen((a) => !a)}
         className="flex h-9 w-full items-center gap-2 rounded-md border border-panel-line bg-white px-2 text-sm"
       >
-        <Glyph key={value} className="size-5 text-panel-ink" />
+        <Glyph icon={value} className="size-5 text-panel-ink" />
         <span className="flex-1 truncate text-left">
           {current?.name ?? value}
         </span>
@@ -121,7 +121,7 @@ export function IconPicker({
                             : "hover:bg-panel-sheet",
                         )}
                       >
-                        <Glyph key={i.key} className="size-5" />
+                        <Glyph icon={i.key} className="size-5" />
                         {i.name}
                       </button>
                     ))}
