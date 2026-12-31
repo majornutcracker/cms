@@ -1,12 +1,18 @@
 /**
  * The panel's «Tutorial» page (/tutorial, opened from the account menu): the site's guide with a
  * search box, its keywords per topic and an index. It uses the panel's voice: the grid sheet as the
- * background, a white sheet to read on and the highlighter yellow for what is found and the topic on screen.
+ * background, a white sheet to read on and the highlighter violet for what is found and the topic on screen.
  * A topic with a video (`videos` of the guide, by topic id, with its poster) shows it below the title.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Printer, Search, X } from "lucide-react";
+import {
+  Button,
+  ButtonLink,
+  TextField,
+} from "@majornutcracker/design-system-react";
+import { IconPrinter, IconSearch } from "@tabler/icons-react";
 import { cn } from "../cn.ts";
+import { BrandLogo, PanelTheme, PoweredBy } from "../PanelTheme.tsx";
 import type { EditorConfig, TutorialContent } from "../config.ts";
 import {
   search,
@@ -115,7 +121,7 @@ function Video({ id, title }: { id: string; title: string }) {
 
 /** The highlighter's stroke: the lower half of the line, like underlining in a notebook */
 const HIGHLIGHT =
-  "rounded-[2px] bg-[linear-gradient(transparent_42%,var(--color-panel-highlight)_42%)] text-inherit";
+  "rounded-[2px] bg-transparent bg-[linear-gradient(transparent_42%,var(--panel-highlighter)_42%)] text-inherit";
 
 function Highlight({ text, words }: { text: string; words: string[] }) {
   return highlight(text, words).map((t, i) =>
@@ -143,7 +149,7 @@ function InlineParts({ parts }: { parts: Inline[] }) {
         return (
           <span
             key={i}
-            className="whitespace-nowrap rounded-[5px] border border-panel-line bg-white px-1.5 py-px text-[0.875em] font-medium text-panel-ink shadow-[0_1px_0_var(--color-panel-line)]"
+            className="whitespace-nowrap rounded-sm border border-panel-line bg-panel-bg px-1.5 py-px text-[0.875em] font-medium text-panel-ink shadow-[0_1px_0_var(--mn-border)]"
           >
             {p.text}
           </span>
@@ -152,7 +158,7 @@ function InlineParts({ parts }: { parts: Inline[] }) {
         return (
           <kbd
             key={i}
-            className="whitespace-nowrap rounded-[5px] border border-b-2 border-panel-line bg-panel-sheet px-1.5 font-panel text-[0.85em] font-medium text-panel-ink"
+            className="whitespace-nowrap rounded-sm border border-b-2 border-panel-line bg-panel-sheet px-1.5 font-panel text-[0.85em] font-medium text-panel-ink"
           >
             {p.text}
           </kbd>
@@ -161,7 +167,7 @@ function InlineParts({ parts }: { parts: Inline[] }) {
         return (
           <code
             key={i}
-            className="whitespace-pre-wrap rounded-[5px] bg-panel-sheet px-1.5 py-px font-mono text-[0.85em] text-panel-ink"
+            className="whitespace-pre-wrap rounded-sm bg-panel-sheet px-1.5 py-px font-mono text-[0.85em] text-panel-ink"
           >
             {p.text}
           </code>
@@ -223,7 +229,7 @@ function Blocks({ blocks }: { blocks: Block[] }) {
           <li key={j} className="flex gap-3">
             <span
               aria-hidden
-              className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-panel-ink text-xs font-semibold text-white tabular-nums"
+              className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-panel-ink text-xs font-semibold text-panel-bg tabular-nums"
             >
               {j + 1}
             </span>
@@ -308,7 +314,6 @@ function Index({
 }
 
 export function Tutorial() {
-  const { Logo } = BRAND;
   const [query, setQuery] = useState("");
   const [active, setActive] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
@@ -407,22 +412,19 @@ export function Tutorial() {
   );
 
   return (
-    <div className="panel min-h-dvh font-panel text-panel-ink panel-paper print:bg-none print:bg-white">
-      <header className="border-b border-panel-line bg-white print:hidden">
+    <PanelTheme className="panel-paper min-h-dvh print:bg-panel-bg print:bg-none">
+      <header className="border-b border-panel-line bg-panel-bg print:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <Logo className="h-7 shrink-0" />
+            <BrandLogo brand={BRAND} />
             <span aria-hidden className="h-6 w-px bg-panel-line" />
             <span className="truncate text-base font-semibold">
               Guía del panel
             </span>
           </div>
-          <a
-            href="/"
-            className="h-9 shrink-0 content-center rounded-md border border-panel-line px-3 text-sm font-medium hover:bg-panel-sheet"
-          >
+          <ButtonLink href="/" variant="secondary" className="shrink-0">
             Ir al panel
-          </a>
+          </ButtonLink>
         </div>
       </header>
 
@@ -435,7 +437,7 @@ export function Tutorial() {
           />
         </aside>
 
-        <main className="min-w-0 rounded-xl border border-panel-line bg-white shadow-[0_1px_2px_rgb(28_36_48/0.06)] print:border-0 print:shadow-none">
+        <main className="min-w-0 rounded-xl border border-panel-line bg-panel-bg shadow-xs print:border-0 print:shadow-none">
           <div className="px-5 pt-8 sm:px-10 sm:pt-10">
             <h1 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.01em] sm:text-[2rem]">
               {GUIDE.title}
@@ -448,54 +450,27 @@ export function Tutorial() {
           {/* The search box goes along with the reading: it stays above the sheet when scrolling */}
           <div
             role="search"
-            className="sticky top-0 z-10 border-b border-panel-line bg-white/95 px-5 py-4 backdrop-blur-sm sm:px-10 print:hidden"
+            className="sticky top-0 z-10 border-b border-panel-line bg-panel-bg/95 px-5 py-4 backdrop-blur-sm sm:px-10 print:hidden"
           >
-            <label htmlFor="buscar-guia" className="sr-only">
-              Buscar en la guía
-            </label>
-            <div className="relative">
-              <Search
-                aria-hidden
-                className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-panel-gray"
-              />
-              <input
-                ref={field}
-                id="buscar-guia"
-                type="search"
-                value={query}
-                onChange={(ev) => setQuery(ev.target.value)}
-                onKeyDown={(ev) => {
-                  if (ev.key === "Escape") setQuery("");
-                  if (ev.key === "Enter" && results[0]) go(results[0].topic.id);
-                }}
-                placeholder="¿Qué quieres hacer? Por ejemplo: publicar, poner un aviso"
-                autoComplete="off"
-                aria-describedby="buscar-ayuda"
-                className="h-12 w-full rounded-lg border border-panel-line bg-panel-sheet/60 pr-20 pl-11 text-base placeholder:text-panel-gray focus:border-panel-ink focus:bg-white [&::-webkit-search-cancel-button]:hidden"
-              />
-              <span className="absolute top-1/2 right-3 flex -translate-y-1/2 items-center gap-1">
-                {query ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setQuery("");
-                      field.current?.focus();
-                    }}
-                    aria-label="Borrar la búsqueda"
-                    className="grid size-8 place-items-center rounded-md text-panel-gray hover:bg-panel-sheet hover:text-panel-ink"
-                  >
-                    <X aria-hidden className="size-4" />
-                  </button>
-                ) : (
-                  <kbd
-                    aria-hidden
-                    className="hidden rounded-[5px] border border-b-2 border-panel-line bg-white px-1.5 text-xs text-panel-gray sm:block"
-                  >
-                    /
-                  </kbd>
-                )}
-              </span>
-            </div>
+            <TextField
+              ref={field}
+              size="lg"
+              type="search"
+              label="Buscar en la guía"
+              hideLabel
+              startIcon={<IconSearch />}
+              value={query}
+              onChange={(ev) => setQuery(ev.target.value)}
+              onClear={() => setQuery("")}
+              clearLabel="Borrar la búsqueda"
+              onKeyDown={(ev) => {
+                if (ev.key === "Escape") setQuery("");
+                if (ev.key === "Enter" && results[0]) go(results[0].topic.id);
+              }}
+              placeholder="¿Qué quieres hacer? Por ejemplo: publicar, poner un aviso"
+              autoComplete="off"
+              aria-describedby="buscar-ayuda"
+            />
             <p id="buscar-ayuda" className="sr-only">
               Escribe palabras; Enter abre el primer resultado y Esc borra la
               búsqueda.
@@ -577,14 +552,14 @@ export function Tutorial() {
                 <p className="mt-4 text-sm text-panel-gray">
                   O busca una palabra: {suggestions}
                 </p>
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  startIcon={<IconPrinter />}
                   onClick={() => print()}
-                  className="mt-4 inline-flex h-9 items-center gap-2 rounded-md border border-panel-line px-3 text-sm font-medium hover:bg-panel-sheet"
+                  className="mt-4"
                 >
-                  <Printer aria-hidden className="size-4" />
                   Imprimir o guardar en PDF
-                </button>
+                </Button>
                 <details className="mt-6 rounded-lg border border-panel-line lg:hidden">
                   <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">
                     Todos los temas
@@ -615,7 +590,7 @@ export function Tutorial() {
                       aria-labelledby={`t-${t.id}`}
                       className={cn(
                         "-mx-3 mt-6 scroll-mt-28 rounded-lg px-3 py-3 outline-none transition-colors duration-700 motion-reduce:transition-none print:break-inside-avoid",
-                        flash === t.id && "bg-panel-highlight/25",
+                        flash === t.id && "bg-panel-tint",
                       )}
                     >
                       <h3
@@ -648,6 +623,12 @@ export function Tutorial() {
           )}
         </main>
       </div>
-    </div>
+
+      <footer className="border-t border-panel-line bg-panel-bg print:hidden">
+        <div className="mx-auto flex max-w-6xl justify-end px-4 py-3">
+          <PoweredBy />
+        </div>
+      </footer>
+    </PanelTheme>
   );
 }

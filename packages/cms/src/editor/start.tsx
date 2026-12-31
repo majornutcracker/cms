@@ -9,6 +9,7 @@ import {
   type EditorConfig,
   type TutorialContent,
 } from "./config.ts";
+import { installTheme } from "./theme.ts";
 
 export interface PanelEntry {
   /** The organization: its logo and its name (the same as in the configuration) */
@@ -20,6 +21,7 @@ export interface PanelEntry {
 }
 
 export function startPanel({ brand, tutorial, load }: PanelEntry) {
+  installTheme();
   // /tutorial is the panel's guide (it opens from the account menu)
   const inTutorial =
     !!tutorial && location.pathname.replace(/\/+$/, "") === "/tutorial";

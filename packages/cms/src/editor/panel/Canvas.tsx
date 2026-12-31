@@ -60,9 +60,10 @@ export function Canvas({ size }: { size: DeviceSize }) {
     };
   }, []);
 
-  // On a phone, no margin and at the real width
+  // On a phone, at the real width
   const mobile = useOnPhone();
-  const margin = mobile ? 0 : 48;
+  // The box's padding is already out: only the frame of a device needs more room
+  const margin = HEIGHT[size] === null || mobile ? 0 : 48;
   const available = {
     width: box$.width - margin,
     height: box$.height - margin,
@@ -98,12 +99,12 @@ export function Canvas({ size }: { size: DeviceSize }) {
           Tablet and phone have a light frame, like the edge of the device's screen */}
       <div
         className={cn(
-          "mx-auto shrink-0 overflow-hidden bg-white shadow-[0_2px_12px_rgb(28_36_48/0.12)]",
+          "mx-auto shrink-0 overflow-hidden bg-white shadow-(--mn-shadow-md)",
           mobile
             ? "rounded-md"
             : device
               ? cn(
-                  "box-content border-[6px] border-white ring-1 ring-panel-line",
+                  "box-content border-[6px] border-panel-bg ring-1 ring-panel-line",
                   size === "phone" ? "rounded-[2rem]" : "rounded-[1.5rem]",
                 )
               : "rounded-md",

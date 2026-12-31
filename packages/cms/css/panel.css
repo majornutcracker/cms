@@ -4,5 +4,8 @@
  * Tailwind of its own.
  */
 @import "tailwindcss";
+/* Inside `components`: a layer of its own would come after `utilities` in a client that also imports
+   Tailwind, and the utilities could not adjust a component. */
+@import "@majornutcracker/design-system-react/styles.css" layer(components);
 @import "../src/editor/styles.css";
 @source "../src/editor";

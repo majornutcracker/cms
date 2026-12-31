@@ -279,7 +279,7 @@ export function ItemControls() {
   };
   return (
     <>
-      {/* The chosen element already has its yellow outline: the dotted one is for the others */}
+      {/* The chosen element already has its violet outline: the dotted one is for the others */}
       {!chosenOnPage && (
         <div
           className="ed-item-frame"

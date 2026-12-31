@@ -18,19 +18,34 @@
  * Images are prepared in the browser (images.ts) and travel as base64 when saving. What is edited
  * without saving is kept when switching tab or environment (in memory).
  */
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
-  ArrowDown,
-  ArrowUp,
-  CalendarX,
-  ChevronDown,
-  Copy,
-  Eye,
-  ImagePlus,
-  TextQuote,
-  Trash2,
-  Undo2,
-} from "lucide-react";
+  Badge,
+  Button,
+  Checkbox,
+  CollapsibleItem,
+  CollapsibleList,
+  Dialog,
+  EmptyState,
+  FieldError,
+  FileButton,
+  IconButton,
+  InfoTip,
+  Segment,
+  SegmentedControl,
+  TextArea,
+  TextField,
+} from "@majornutcracker/design-system-react";
+import {
+  IconArrowBackUp,
+  IconArrowDown,
+  IconArrowUp,
+  IconBlockquote,
+  IconCopy,
+  IconEye,
+  IconPhotoPlus,
+  IconTrash,
+} from "@tabler/icons-react";
 import {
   isCurrent,
   MAX_ELEMENTS,
@@ -63,10 +78,8 @@ import {
 } from "../promotion.ts";
 import { openPromotionPreview, setPromotionPreview } from "../store.ts";
 import { formatBytes, prepareImage } from "../images.ts";
-import { Help } from "./Help.tsx";
 import { ActionControl } from "./ActionControl.tsx";
 import { SidePanel } from "./SidePanel.tsx";
-import { Segments } from "./Segments.tsx";
 
 type Side = "edicion" | "publicada";
 const SIDES: { id: Side; name: string }[] = [
@@ -139,16 +152,7 @@ const expiredOf = (l: { hasta?: string }[]) =>
 const nameOf = (e: EditableElement, n: number) =>
   e.tipo === "imagen" ? `Imagen ${n + 1}` : `Aviso ${n + 1}`;
 
-const entry =
-  "w-full rounded-md border border-panel-line bg-white px-2 py-1.5 text-sm text-panel-ink";
-const link =
-  "flex items-center gap-1 rounded text-xs text-panel-gray underline-offset-2 hover:text-panel-ink hover:underline disabled:opacity-40";
-
 const buttons = "mt-2 grid grid-cols-2 gap-2 lg:grid-cols-1";
-const primary =
-  "h-9 truncate rounded-sm bg-panel-ink px-3 text-sm font-medium text-white disabled:opacity-40";
-const secondary =
-  "h-9 truncate rounded-sm border border-panel-line px-3 text-sm font-medium hover:bg-panel-sheet disabled:opacity-40";
 
 /** A question before something that cannot be undone. */
 type Question = {
@@ -164,69 +168,34 @@ function Confirm({
   question: Question | null;
   close: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const id = useId();
-  useEffect(() => {
-    const d = ref.current;
-    if (question && !d?.open) d?.showModal();
-    else if (!question && d?.open) d.close();
-  }, [question]);
   return (
-    <dialog
-      ref={ref}
-      // Esc. Without onClose: its event comes late, and would close a question opened right after
-      onCancel={(ev) => {
-        ev.preventDefault();
-        close();
-      }}
-      aria-labelledby={id}
-      className="m-auto w-[min(32rem,calc(100%-2rem))] rounded-lg bg-white p-6 text-panel-ink backdrop:bg-panel-ink/40"
-    >
-      {question && (
+    <Dialog
+      open={!!question}
+      onClose={close}
+      title={question?.title}
+      bodyTone="primary"
+      actions={
         <>
-          <h2 id={id} className="text-lg font-semibold">
-            {question.title}
-          </h2>
-          <div className="mt-2 flex flex-col gap-2 text-sm text-panel-gray">
-            {question.text}
-          </div>
-          <div
-            className={cn(
-              "mt-6 flex justify-end gap-2",
-              // Three buttons do not fit in a phone's row
-              question.actions.length > 1 ? "max-sm:flex-col" : "flex-wrap",
-            )}
-          >
-            <button
-              type="button"
-              autoFocus
-              onClick={close}
-              className="h-9 rounded-md px-4 text-sm hover:bg-panel-sheet"
+          <Button variant="ghost" onClick={close}>
+            Cancelar
+          </Button>
+          {question?.actions.map((a) => (
+            <Button
+              key={a.name}
+              variant={a.danger ? "danger" : "primary"}
+              onClick={() => {
+                close();
+                a.run();
+              }}
             >
-              Cancelar
-            </button>
-            {question.actions.map((a) => (
-              <button
-                key={a.name}
-                type="button"
-                onClick={() => {
-                  close();
-                  a.run();
-                }}
-                className={cn(
-                  "h-9 rounded-md px-4 text-sm font-medium",
-                  a.danger
-                    ? "border border-panel-error text-panel-error hover:bg-panel-sheet"
-                    : "bg-panel-ink text-white",
-                )}
-              >
-                {a.name}
-              </button>
-            ))}
-          </div>
+              {a.name}
+            </Button>
+          ))}
         </>
-      )}
-    </dialog>
+      }
+    >
+      <div className="flex flex-col gap-2 text-sm">{question?.text}</div>
+    </Dialog>
   );
 }
 
@@ -246,7 +215,6 @@ export function PromotionPanel() {
   /** The open element (one at a time), by its key */
   const [open, setOpen] = useState<string | null>(null);
   const [question, setQuestion] = useState<Question | null>(null);
-  const file = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     api
@@ -306,14 +274,16 @@ export function PromotionPanel() {
     return () => removeEventListener("beforeunload", f);
   }, [anyChange]);
 
-  const panel = (content: ReactNode) => (
+  const panel = (content: ReactNode, footer?: ReactNode) => (
     <SidePanel
       label="Avisos"
+      // The title goes with the environment, pinned while the content scrolls
+      hideLabel
       closable={false}
-      // On a phone, taller for the canvas: the preview needs the screen
-      sheetHeight="max-h-[42dvh]"
-      // In a column: the buttons go to the bottom even with little content
-      className="flex flex-col lg:w-96 [&>*]:shrink-0"
+      // On a phone, lower than the others: the preview needs the screen
+      sheetHeight="42dvh"
+      width={384}
+      footer={footer}
     >
       {content}
     </SidePanel>
@@ -458,9 +428,8 @@ export function PromotionPanel() {
   };
   const free = MAX_ELEMENTS - p.elementos.length;
 
-  const addImages = async (files: FileList | null) => {
-    if (!files?.length) return;
-    const chosen = [...files].slice(0, free);
+  const addImages = async (files: File[]) => {
+    const chosen = files.slice(0, free);
     const before = p.elementos.length;
     setProcessing(true);
     setNotice(
@@ -487,7 +456,6 @@ export function PromotionPanel() {
       }
     }
     setProcessing(false);
-    if (file.current) file.current.value = "";
     if (!added.length) return;
     change((x) => ({ ...x, elementos: [...x.elementos, ...added] }));
     setOpen(added[0].key);
@@ -742,52 +710,34 @@ export function PromotionPanel() {
     <>
       {/* Pinned at the top of the panel, like the buttons below: the title and which environment I am in
           (what I prepare or what is on the site). On a phone they go in a row, to leave room for the content */}
-      <div className="sticky -top-6 z-10 -mx-4 -mt-6 flex items-center gap-3 border-b border-panel-line bg-white px-4 pt-6 pb-3 lg:-top-4 lg:-mt-4 lg:block lg:pt-4">
-        {/* The handle of the sheet (SidePanel), also when scrolling */}
-        <span
-          aria-hidden
-          className="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-panel-line lg:hidden"
-        />
+      <div className="sticky -top-4 z-10 -mx-4 -mt-4 flex items-center gap-3 border-b border-panel-line bg-(--mn-surface-raised) p-4 pb-3 lg:flex-col lg:items-stretch">
         <div className="flex items-center gap-1">
           <h2 className="text-base font-semibold">Avisos</h2>
-          <Help
-            over="Avisos"
-            text="Se muestra una sola vez, hasta que el usuario lo cierre, y no sale en las páginas legales."
-          />
+          <InfoTip about="Avisos">
+            Se muestra una sola vez, hasta que el usuario lo cierre, y no sale
+            en las páginas legales.
+          </InfoTip>
         </div>
-        <div
-          role="group"
-          aria-label="Entorno"
-          className="flex flex-1 gap-1 rounded-sm bg-panel-sheet p-0.5 lg:mt-3 lg:flex-none"
+        <SegmentedControl
+          label="Entorno"
+          hideLabel
+          size="sm"
+          block
+          className="flex-1 lg:flex-none"
+          value={side}
+          // With something in progress it does not switch: the result belongs to the environment where it started
+          disabled={busy}
+          onValueChange={(v) => goTo(v as Side)}
         >
           {SIDES.map(({ id, name }) => (
-            <button
+            <Segment
               key={id}
-              type="button"
-              aria-pressed={side === id}
-              // With something in progress it does not switch: the result belongs to the environment where it started
-              disabled={busy}
-              onClick={() => side !== id && goTo(id)}
-              className={cn(
-                "flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[6px] text-sm",
-                side === id
-                  ? "bg-white font-medium shadow-[0_1px_2px_rgb(28_36_48/0.12)]"
-                  : "text-panel-gray hover:text-panel-ink",
-              )}
-            >
-              {name}
-              {withChanges(id) && (
-                <>
-                  <span
-                    aria-hidden
-                    className="size-2 rounded-full bg-panel-highlight ring-1 ring-panel-ink/30"
-                  />
-                  <span className="sr-only">, con cambios</span>
-                </>
-              )}
-            </button>
+              value={id}
+              label={name}
+              mark={withChanges(id) ? "Con cambios" : undefined}
+            />
           ))}
-        </div>
+        </SegmentedControl>
       </div>
       <p className="mt-3 text-xs text-panel-gray">
         {inDraft
@@ -796,27 +746,34 @@ export function PromotionPanel() {
       </p>
 
       {publishedEmpty ? (
-        <div className="mt-5 rounded-md border border-dashed border-panel-line p-4 text-center">
-          <p className="text-sm">No hay avisos publicados.</p>
-          <button
-            type="button"
-            onClick={() => goTo("edicion")}
-            className="mt-3 h-9 rounded-sm border border-panel-line px-4 text-sm font-medium hover:bg-panel-sheet"
-          >
-            Ir a Edición
-          </button>
-        </div>
+        <EmptyState
+          size="sm"
+          className="mt-5"
+          titleAs="h3"
+          title="No hay avisos publicados"
+          action={
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => goTo("edicion")}
+            >
+              Ir a Edición
+            </Button>
+          }
+        />
       ) : (
         <>
           {!!p.elementos.length && (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
+              block
+              startIcon={<IconEye />}
               onClick={() => openPromotionPreview(0, true)}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-md border border-panel-line px-3 py-1.5 text-sm font-medium hover:bg-panel-sheet"
+              className="mt-3"
             >
-              <Eye aria-hidden className="size-4" />
               Ver como un visitante
-            </button>
+            </Button>
           )}
 
           {/* Carousel: only with more than one element */}
@@ -826,34 +783,37 @@ export function PromotionPanel() {
                 Carrusel
               </h3>
               <div className="mt-2">
-                <Segments
+                <SegmentedControl
+                  size="sm"
+                  block
                   label="Flechas y puntos"
-                  help="Con «Sobre el aviso», en cada imagen puedes elegir si van oscuros o claros, para que se vean sobre ella."
+                  info="Con «Sobre el aviso», en cada imagen puedes elegir si van oscuros o claros, para que se vean sobre ella."
                   value={p.indicador}
-                  change={(indicator) =>
-                    change((x) => ({ ...x, indicador: indicator }))
+                  onValueChange={(v) =>
+                    change((x) => ({
+                      ...x,
+                      indicador: v as EditablePromotion["indicador"],
+                    }))
                   }
-                  options={[
-                    { value: "debajo", name: "Debajo del aviso" },
-                    { value: "flotante", name: "Sobre el aviso" },
-                  ]}
-                />
+                >
+                  <Segment value="debajo" label="Debajo del aviso" />
+                  <Segment value="flotante" label="Sobre el aviso" />
+                </SegmentedControl>
               </div>
               <div className="mt-3 flex items-center gap-1">
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={p.automatico}
-                    onChange={(ev) =>
-                      change((x) => ({ ...x, automatico: ev.target.checked }))
-                    }
-                  />
-                  Pasar solo, cada {SECONDS_PER_ELEMENT} segundos
-                </label>
-                <Help
-                  over="Pasar solo"
-                  text="Tiene botón de pausa y se detiene al pasar el mouse o al moverlo a mano. Con «reducir movimiento» activado en el dispositivo, no pasa solo."
+                <Checkbox
+                  size="sm"
+                  checked={p.automatico}
+                  onChange={(ev) =>
+                    change((x) => ({ ...x, automatico: ev.target.checked }))
+                  }
+                  label={`Pasar solo, cada ${SECONDS_PER_ELEMENT} segundos`}
                 />
+                <InfoTip about="Pasar solo">
+                  Tiene botón de pausa y se detiene al pasar el mouse o al
+                  moverlo a mano. Con «reducir movimiento» activado en el
+                  dispositivo, no pasa solo.
+                </InfoTip>
               </div>
             </section>
           )}
@@ -863,12 +823,8 @@ export function PromotionPanel() {
             <h3 id="avisos-elementos" className="text-sm font-medium">
               Elementos ({p.elementos.length} de {MAX_ELEMENTS})
             </h3>
-            {errorOf("elementos") && (
-              <p role="alert" className="mt-1 text-xs text-panel-error">
-                {errorOf("elementos")}
-              </p>
-            )}
-            <ol className="mt-2 flex flex-col gap-2">
+            <FieldError>{errorOf("elementos")}</FieldError>
+            <CollapsibleList className="mt-2">
               {p.elementos.map((el, n) => (
                 <Element
                   key={el.key}
@@ -893,35 +849,28 @@ export function PromotionPanel() {
                   }}
                 />
               ))}
-            </ol>
+            </CollapsibleList>
             <div className="mt-2 grid grid-cols-2 gap-2">
-              <label
-                className={cn(
-                  "flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-panel-line px-2 py-2.5 text-sm font-medium hover:bg-panel-sheet",
-                  (!free || processing) && "pointer-events-none opacity-50",
-                )}
+              <FileButton
+                wrap
+                accept="image/png,image/jpeg,image/webp"
+                multiple
+                loading={processing}
+                disabled={!free}
+                startIcon={<IconPhotoPlus />}
+                onFiles={(files) => void addImages(files)}
               >
-                <ImagePlus aria-hidden className="size-4 shrink-0" />
                 {processing ? "Preparando…" : "Agregar imagen"}
-                <input
-                  ref={file}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  multiple
-                  disabled={!free || processing}
-                  onChange={(ev) => void addImages(ev.target.files)}
-                  className="sr-only"
-                />
-              </label>
-              <button
-                type="button"
+              </FileButton>
+              <Button
+                variant="dashed"
+                wrap
                 onClick={addText}
                 disabled={!free || processing}
-                className="flex items-center justify-center gap-2 rounded-md border border-dashed border-panel-line px-2 py-2.5 text-sm font-medium hover:bg-panel-sheet disabled:opacity-50"
+                startIcon={<IconBlockquote />}
               >
-                <TextQuote aria-hidden className="size-4 shrink-0" />
                 Agregar aviso escrito
-              </button>
+              </Button>
             </div>
             <p className="mt-1 text-xs text-panel-gray">
               {free
@@ -932,106 +881,96 @@ export function PromotionPanel() {
         </>
       )}
 
-      {/* Buttons: pinned to the bottom of the panel (the only scroll is the panel's); the space above
-          separates them from the content when there is no room to spare */}
-      <div aria-hidden className="h-5" />
-      <div className="sticky -bottom-4 -mx-4 mt-auto -mb-4 border-t border-panel-line bg-white px-4 py-3">
-        <div role="status" className="text-sm">
-          <p className="font-medium">
-            {inDraft
-              ? changes
-                ? "Cambios sin guardar"
-                : !serverSide
-                  ? "Edición vacía"
-                  : same
-                    ? "Igual a lo publicado"
-                    : "Guardado, sin publicar"
-              : !published
-                ? "Sin avisos en el sitio"
-                : changes
-                  ? "Cambios sin publicar"
-                  : onSite
-                    ? "En el sitio"
-                    : "Publicado, pero todos los elementos vencieron"}
-          </p>
-          {serverSide && (
-            <p className="text-xs text-panel-gray">
-              {`${inDraft ? "Guardado" : "Publicado"}: ${relativeTime(serverSide.en)}, por ${serverSide.por}`}
-            </p>
-          )}
-          {notice && <p className="mt-1 text-xs">{notice}</p>}
-        </div>
-        {(changes || inDraft) && (
-          <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
-            {inDraft && (
-              <button
-                type="button"
-                onClick={bringPublished}
-                // Always in view; with nothing published, or if it is already the same, there is nothing to bring
-                disabled={!published || same || busy}
-                className={link}
-              >
-                <Copy aria-hidden className="size-3.5" />
-                Traer lo publicado
-              </button>
-            )}
-            {changes && (
-              <button
-                type="button"
-                onClick={discard}
-                disabled={busy}
-                className={link}
-              >
-                <Undo2 aria-hidden className="size-3.5" />
-                Descartar cambios
-              </button>
-            )}
-          </div>
-        )}
-        {/* In a column; on a phone, in a row: the sheet is low and they would cover the options */}
-        {inDraft ? (
-          <div className={buttons}>
-            <button
-              type="button"
-              onClick={publish}
-              disabled={same || busy}
-              className={primary}
-            >
-              {sending === "publicar" ? "Publicando…" : "Publicar"}
-            </button>
-            <button
-              type="button"
-              onClick={() => void send("guardar")}
-              disabled={!changes || busy}
-              className={secondary}
-            >
-              {sending === "guardar" ? "Guardando…" : "Guardar"}
-            </button>
-          </div>
-        ) : (
-          published && (
-            <div className={buttons}>
-              <button
-                type="button"
-                onClick={() => void send("corregir")}
-                disabled={!changes || busy}
-                className={primary}
-              >
-                {sending === "corregir" ? "Publicando…" : "Publicar cambios"}
-              </button>
-              <button
-                type="button"
-                onClick={askRemove}
-                disabled={busy}
-                className={cn(secondary, "text-panel-error")}
-              >
-                {sending === "quitar" ? "Quitando…" : "Quitar del sitio"}
-              </button>
-            </div>
-          )
-        )}
-      </div>
       <Confirm question={question} close={() => setQuestion(null)} />
+    </>,
+    // The buttons, always in view
+    <>
+      <div role="status" className="text-sm">
+        <p className="font-medium">
+          {inDraft
+            ? changes
+              ? "Cambios sin guardar"
+              : !serverSide
+                ? "Edición vacía"
+                : same
+                  ? "Igual a lo publicado"
+                  : "Guardado, sin publicar"
+            : !published
+              ? "Sin avisos en el sitio"
+              : changes
+                ? "Cambios sin publicar"
+                : onSite
+                  ? "En el sitio"
+                  : "Publicado, pero todos los elementos vencieron"}
+        </p>
+        {serverSide && (
+          <p className="text-xs text-panel-gray">
+            {`${inDraft ? "Guardado" : "Publicado"}: ${relativeTime(serverSide.en)}, por ${serverSide.por}`}
+          </p>
+        )}
+        {notice && <p className="mt-1 text-xs">{notice}</p>}
+      </div>
+      {(changes || inDraft) && (
+        <div className="mt-1.5 -ml-3 flex flex-wrap gap-y-1">
+          {inDraft && (
+            <Button
+              variant="ghost"
+              size="sm"
+              startIcon={<IconCopy />}
+              onClick={bringPublished}
+              // Always in view; with nothing published, or if it is already the same, there is nothing to bring
+              disabled={!published || same || busy}
+            >
+              Traer lo publicado
+            </Button>
+          )}
+          {changes && (
+            <Button
+              variant="ghost"
+              size="sm"
+              startIcon={<IconArrowBackUp />}
+              onClick={discard}
+              disabled={busy}
+            >
+              Descartar cambios
+            </Button>
+          )}
+        </div>
+      )}
+      {/* In a column; on a phone, in a row: the sheet is low and they would cover the options */}
+      {inDraft ? (
+        <div className={buttons}>
+          <Button
+            variant="accent"
+            loading={sending === "publicar"}
+            onClick={publish}
+            disabled={!sending && (same || busy)}
+          >
+            {sending === "publicar" ? "Publicando…" : "Publicar"}
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => void send("guardar")}
+            disabled={!changes || busy}
+          >
+            {sending === "guardar" ? "Guardando…" : "Guardar"}
+          </Button>
+        </div>
+      ) : (
+        published && (
+          <div className={buttons}>
+            <Button
+              onClick={() => void send("corregir")}
+              disabled={!changes || busy}
+            >
+              {sending === "corregir" ? "Publicando…" : "Publicar cambios"}
+            </Button>
+            <Button variant="dangerOutline" onClick={askRemove} disabled={busy}>
+              {sending === "quitar" ? "Quitando…" : "Quitar del sitio"}
+            </Button>
+          </div>
+        )
+      )}
     </>,
   );
 }
@@ -1065,139 +1004,80 @@ function Element({
   move: (a: number) => void;
   remove: () => void;
 }) {
-  const id = useId();
-  const action =
-    "grid size-8 place-items-center rounded-sm hover:bg-panel-sheet disabled:opacity-30";
   const name = nameOf(el, n);
   const summary =
     el.tipo === "imagen"
       ? `${el.ancho} × ${el.alto} · ${formatBytes(el.bytes)}`
       : el.titulo || "Sin título";
+  // Its last day has passed: it does not show on the site, although it stays in the list
   const expired = !!el.hasta && el.hasta < today;
   return (
-    <li
-      className={cn(
-        "rounded-md border",
-        open ? "border-panel-ink/40" : "border-panel-line",
-        withErrors && "border-panel-error",
-      )}
-    >
-      {/* Its last day has passed: it does not show on the site, although it stays in the list */}
-      {expired && (
-        <p className="flex items-center gap-1.5 rounded-t-md bg-panel-highlight/15 px-3 py-1.5 text-xs font-medium">
-          <CalendarX aria-hidden className="size-3.5 shrink-0" />
-          Venció el {shortDay(el.hasta!)}: ya no se muestra
-        </p>
-      )}
-      <div className="flex items-center gap-2 p-2">
-        <button
-          type="button"
-          onClick={toggle}
-          aria-expanded={open}
-          aria-controls={id}
-          className="flex min-w-0 flex-1 items-center gap-3 rounded-sm p-1 text-left hover:bg-panel-sheet"
-        >
-          {el.tipo === "imagen" ? (
-            <img
-              src={src(el)}
-              alt=""
-              className="h-12 w-9 shrink-0 rounded-sm bg-panel-sheet object-contain"
-            />
-          ) : (
-            <span className="grid h-12 w-9 shrink-0 place-items-center rounded-sm bg-panel-sheet text-panel-gray">
-              <TextQuote aria-hidden className="size-4" />
-            </span>
-          )}
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium">{name}</span>
-            <span className="block truncate text-xs text-panel-gray">
-              {withErrors ? (
-                <span className="text-panel-error">
-                  Hay campos por corregir
-                </span>
-              ) : el.hasta && !expired ? (
-                `Hasta el ${shortDay(el.hasta)} · ${summary}`
-              ) : (
-                summary
-              )}
-            </span>
-          </span>
-          <ChevronDown
-            aria-hidden
-            className={cn(
-              "size-4 shrink-0 text-panel-gray transition-transform",
-              open && "rotate-180",
-            )}
-          />
-        </button>
-        <div className="flex shrink-0 items-center">
-          <button
-            type="button"
-            aria-label={`Subir ${name}`}
+    <CollapsibleItem
+      title={name}
+      badge={expired && <Badge tone="warning">Venció</Badge>}
+      summary={
+        expired
+          ? `El ${shortDay(el.hasta!)}: ya no se muestra`
+          : el.hasta
+            ? `Hasta el ${shortDay(el.hasta)} · ${summary}`
+            : summary
+      }
+      error={withErrors && "Hay campos por corregir"}
+      media={
+        el.tipo === "imagen" ? <img src={src(el)} alt="" /> : <IconBlockquote />
+      }
+      open={open}
+      onOpenChange={toggle}
+      actions={
+        <>
+          <IconButton
+            size="sm"
+            label={`Subir ${name}`}
             disabled={n === 0}
             onClick={() => move(n - 1)}
-            className={action}
           >
-            <ArrowUp aria-hidden className="size-4" />
-          </button>
-          <button
-            type="button"
-            aria-label={`Bajar ${name}`}
+            <IconArrowUp />
+          </IconButton>
+          <IconButton
+            size="sm"
+            label={`Bajar ${name}`}
             disabled={n === total - 1}
             onClick={() => move(n + 1)}
-            className={action}
           >
-            <ArrowDown aria-hidden className="size-4" />
-          </button>
-          <button
-            type="button"
-            aria-label={`Quitar ${name}`}
-            onClick={remove}
-            className={cn(action, "text-panel-gray hover:text-panel-error")}
-          >
-            <Trash2 aria-hidden className="size-4" />
-          </button>
-        </div>
-      </div>
-      {open && (
-        <div id={id} className="border-t border-panel-line px-3 pt-3 pb-3">
-          {el.tipo === "imagen" ? (
-            <ImageFields
-              image={el}
-              withTone={withTone}
-              error={error}
-              change={(f) => change((x) => f(x as EditableImage))}
-            />
-          ) : (
-            <TextFields
-              text={el}
-              error={error}
-              change={(f) => change((x) => f(x as EditableNotice))}
-            />
-          )}
-          <DateField
-            until={el.hasta}
-            today={today}
-            error={error("hasta")}
-            change={(until) => change((x) => ({ ...x, hasta: until }))}
-          />
-          <ButtonField
-            button={el.boton}
-            error={error}
-            change={(button) => change((x) => ({ ...x, boton: button }))}
-          />
-        </div>
+            <IconArrowDown />
+          </IconButton>
+          <IconButton size="sm" label={`Quitar ${name}`} onClick={remove}>
+            <IconTrash />
+          </IconButton>
+        </>
+      }
+    >
+      {el.tipo === "imagen" ? (
+        <ImageFields
+          image={el}
+          withTone={withTone}
+          error={error}
+          change={(f) => change((x) => f(x as EditableImage))}
+        />
+      ) : (
+        <TextFields
+          text={el}
+          error={error}
+          change={(f) => change((x) => f(x as EditableNotice))}
+        />
       )}
-    </li>
-  );
-}
-
-function FieldErrorMessage({ message }: { message?: string }) {
-  if (!message) return null;
-  return (
-    <p role="alert" className="mt-1 text-xs text-panel-error">
-      {message}
-    </p>
+      <DateField
+        until={el.hasta}
+        today={today}
+        error={error("hasta")}
+        change={(until) => change((x) => ({ ...x, hasta: until }))}
+      />
+      <ButtonField
+        button={el.boton}
+        error={error}
+        change={(button) => change((x) => ({ ...x, boton: button }))}
+      />
+    </CollapsibleItem>
   );
 }
 
@@ -1212,44 +1092,38 @@ function ImageFields({
   error: (field: string) => string | undefined;
   change: (f: (i: EditableImage) => EditableImage) => void;
 }) {
-  const altId = useId();
   return (
     <>
       {i.bytes > RECOMMENDED_IMAGE_BYTES && (
-        <p className="mb-2 text-xs">
+        <p className="text-xs">
           Pesa más de lo recomendado ({formatBytes(RECOMMENDED_IMAGE_BYTES)}):
           se ve igual, pero tarda más en celulares.
         </p>
       )}
-      <label htmlFor={altId} className="block text-sm">
-        Qué muestra la imagen
-      </label>
-      <textarea
-        id={altId}
+      <TextArea
+        size="sm"
         rows={2}
+        label="Qué muestra la imagen"
+        help="Para quien usa lector de pantalla: lo importante del flyer."
+        error={error("alt")}
         value={i.alt}
         placeholder="Por ejemplo: Inscripciones abiertas para el ciclo de verano, desde el 5 de enero."
         onChange={(ev) => change((x) => ({ ...x, alt: ev.target.value }))}
-        aria-invalid={error("alt") ? true : undefined}
-        className={cn(entry, "mt-1")}
       />
-      <p className="mt-0.5 text-xs text-panel-gray">
-        Para quien usa lector de pantalla: lo importante del flyer.
-      </p>
-      <FieldErrorMessage message={error("alt")} />
       {withTone && (
-        <div className="mt-3">
-          <Segments
-            label="Flechas y puntos sobre esta imagen"
-            value={i.tono ?? "oscuro"}
-            change={(tone) => change((x) => ({ ...x, tono: tone }))}
-            help="Oscuros para una imagen clara; claros para una oscura."
-            options={[
-              { value: "oscuro", name: "Oscuros" },
-              { value: "claro", name: "Claros" },
-            ]}
-          />
-        </div>
+        <SegmentedControl
+          size="sm"
+          block
+          label="Flechas y puntos sobre esta imagen"
+          info="Oscuros para una imagen clara; claros para una oscura."
+          value={i.tono ?? "oscuro"}
+          onValueChange={(v) =>
+            change((x) => ({ ...x, tono: v as EditableImage["tono"] }))
+          }
+        >
+          <Segment value="oscuro" label="Oscuros" />
+          <Segment value="claro" label="Claros" />
+        </SegmentedControl>
       )}
     </>
   );
@@ -1264,60 +1138,43 @@ function TextFields({
   error: (field: string) => string | undefined;
   change: (f: (t: EditableNotice) => EditableNotice) => void;
 }) {
-  const ids = { eyebrow: useId(), title: useId(), body: useId() };
   return (
-    <div className="flex flex-col gap-3">
-      <div>
-        <label htmlFor={ids.eyebrow} className="block text-sm">
-          Antetítulo (opcional)
-        </label>
-        <input
-          id={ids.eyebrow}
-          value={t.antetitulo ?? ""}
-          placeholder="Por ejemplo: AVISO"
-          onChange={(ev) =>
-            change((x) => ({ ...x, antetitulo: ev.target.value }))
-          }
-          aria-invalid={error("antetitulo") ? true : undefined}
-          className={cn(entry, "mt-1")}
-        />
-        <FieldErrorMessage message={error("antetitulo")} />
-      </div>
-      <div>
-        <label htmlFor={ids.title} className="block text-sm">
-          Título
-        </label>
-        <input
-          id={ids.title}
-          value={t.titulo}
-          onChange={(ev) => change((x) => ({ ...x, titulo: ev.target.value }))}
-          aria-invalid={error("titulo") ? true : undefined}
-          className={cn(entry, "mt-1")}
-        />
-        <FieldErrorMessage message={error("titulo")} />
-      </div>
-      <div>
-        <label htmlFor={ids.body} className="block text-sm">
-          Texto
-        </label>
-        <textarea
-          id={ids.body}
-          rows={5}
-          value={t.cuerpo}
-          onChange={(ev) => change((x) => ({ ...x, cuerpo: ev.target.value }))}
-          aria-invalid={error("cuerpo") ? true : undefined}
-          aria-describedby={`${ids.body}-ayuda`}
-          className={cn(entry, "mt-1")}
-        />
-        <p id={`${ids.body}-ayuda`} className="mt-0.5 text-xs text-panel-gray">
-          Como en las páginas legales: una línea en blanco separa párrafos y
-          listas, y cada punto de una lista empieza con «- ». **texto** resalta
-          y [texto](dirección) es un enlace. {"{telefono}"}, {"{correo}"} y{" "}
-          {"{facebook}"} ponen la información compartida.
-        </p>
-        <FieldErrorMessage message={error("cuerpo")} />
-      </div>
-    </div>
+    <>
+      <TextField
+        size="sm"
+        label="Antetítulo"
+        optional
+        error={error("antetitulo")}
+        value={t.antetitulo ?? ""}
+        placeholder="Por ejemplo: AVISO"
+        onChange={(ev) =>
+          change((x) => ({ ...x, antetitulo: ev.target.value }))
+        }
+      />
+      <TextField
+        size="sm"
+        label="Título"
+        error={error("titulo")}
+        value={t.titulo}
+        onChange={(ev) => change((x) => ({ ...x, titulo: ev.target.value }))}
+      />
+      <TextArea
+        size="sm"
+        rows={5}
+        label="Texto"
+        error={error("cuerpo")}
+        help={
+          <>
+            Como en las páginas legales: una línea en blanco separa párrafos y
+            listas, y cada punto de una lista empieza con «- ». **texto**
+            resalta y [texto](dirección) es un enlace. {"{telefono}"},{" "}
+            {"{correo}"} y {"{facebook}"} ponen la información compartida.
+          </>
+        }
+        value={t.cuerpo}
+        onChange={(ev) => change((x) => ({ ...x, cuerpo: ev.target.value }))}
+      />
+    </>
   );
 }
 
@@ -1341,46 +1198,36 @@ function DateField({
   error?: string;
   change: (value: string | undefined) => void;
 }) {
-  const id = useId();
   const expired = !!until && until < today;
   return (
-    <div className="mt-3">
-      <label htmlFor={id} className="block text-sm">
-        Último día en el sitio (opcional)
-      </label>
-      <div className="mt-1 flex flex-wrap items-center gap-2">
-        <input
-          id={id}
-          type="date"
-          min={today}
-          value={until ?? ""}
-          onChange={(ev) => change(ev.target.value || undefined)}
-          aria-invalid={error ? true : undefined}
-          className={cn(entry, "w-auto")}
-        />
-        {until && (
-          <button
-            type="button"
-            onClick={() => change(undefined)}
-            className="rounded px-1.5 text-xs text-panel-gray hover:bg-panel-sheet hover:text-panel-ink"
-          >
-            Sin fecha de fin
-          </button>
-        )}
-      </div>
-      <p
-        className={cn(
-          "mt-1 text-xs",
-          expired ? "font-medium text-panel-ink" : "text-panel-gray",
-        )}
-      >
-        {until
-          ? expired
-            ? "Ese día ya pasó: no se muestra. Pon otra fecha, quítala o quita el elemento."
-            : `Deja de mostrarse al terminar ese día (hora de ${config().copy.timeZoneName}).`
-          : "Sin fecha, se muestra mientras el aviso esté publicado."}
-      </p>
-      <FieldErrorMessage message={error} />
+    <div>
+      <TextField
+        size="sm"
+        type="date"
+        label="Último día en el sitio"
+        optional
+        min={today}
+        value={until ?? ""}
+        onChange={(ev) => change(ev.target.value || undefined)}
+        error={error}
+        help={
+          until
+            ? expired
+              ? "Ese día ya pasó: no se muestra. Pon otra fecha, quítala o quita el elemento."
+              : `Deja de mostrarse al terminar ese día (hora de ${config().copy.timeZoneName}).`
+            : "Sin fecha, se muestra mientras el aviso esté publicado."
+        }
+      />
+      {until && (
+        <Button
+          variant="ghost"
+          size="sm"
+          flush="start"
+          onClick={() => change(undefined)}
+        >
+          Sin fecha de fin
+        </Button>
+      )}
     </div>
   );
 }
@@ -1394,41 +1241,32 @@ function ButtonField({
   error: (field: string) => string | undefined;
   change: (value: PromotionButton | undefined) => void;
 }) {
-  const textId = useId();
   return (
     <>
-      <label className="mt-3 flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={!!button}
-          onChange={(ev) =>
-            change(
-              ev.target.checked
-                ? {
-                    texto: "Consulta por WhatsApp",
-                    destino: "whatsapp:general",
-                  }
-                : undefined,
-            )
-          }
-        />
-        Con botón
-      </label>
+      <Checkbox
+        size="sm"
+        checked={!!button}
+        onChange={(ev) =>
+          change(
+            ev.target.checked
+              ? {
+                  texto: "Consulta por WhatsApp",
+                  destino: "whatsapp:general",
+                }
+              : undefined,
+          )
+        }
+        label="Con botón"
+      />
       {button && (
-        <div className="mt-2 flex flex-col gap-3 border-l-2 border-panel-line pl-3">
-          <div>
-            <label htmlFor={textId} className="block text-sm">
-              Texto del botón
-            </label>
-            <input
-              id={textId}
-              value={button.texto}
-              onChange={(ev) => change({ ...button, texto: ev.target.value })}
-              aria-invalid={error("boton.texto") ? true : undefined}
-              className={cn(entry, "mt-1")}
-            />
-            <FieldErrorMessage message={error("boton.texto")} />
-          </div>
+        <div className="flex flex-col gap-3 border-l-2 border-panel-line pl-3">
+          <TextField
+            size="sm"
+            label="Texto del botón"
+            error={error("boton.texto")}
+            value={button.texto}
+            onChange={(ev) => change({ ...button, texto: ev.target.value })}
+          />
           <ActionControl
             value={button.destino}
             change={(destination) =>
@@ -1437,7 +1275,7 @@ function ButtonField({
             // Without «scroll to a section»: the notice shows over any page
             types={["pagina", "externo", "whatsapp", "contacto"]}
           />
-          <FieldErrorMessage message={error("boton.destino")} />
+          <FieldError>{error("boton.destino")}</FieldError>
         </div>
       )}
     </>

@@ -23,15 +23,39 @@
 }
 
 /* ── Editor: sections, bar, insertion and gallery (the panel's colors, not the page's) ── */
+/* Values of the design system (@majornutcracker/design-system-core). Copied, not imported: this sheet
+   loads inside the site's page, which must not get its tokens. */
+:root {
+  --ed-ink: #101014;
+  --ed-gray: #5e5e71;
+  --ed-line: #e3e3e8;
+  --ed-control: #75758a;
+  --ed-hover: #efeff3;
+  --ed-accent: #6c63ff;
+  --ed-accent-text: #5a51e6;
+  --ed-accent-subtle: #f0efff;
+  --ed-accent-on-ink: #bdb7ff;
+  --ed-danger: #c42b33;
+  --ed-surface: #ffffff;
+}
+/* The gallery with the panel in its dark theme. The rest sits on the site's page and does not change */
+.ed-gallery[data-ed-dark] {
+  color-scheme: dark;
+  --ed-ink: #ffffff;
+  --ed-gray: #9d9dae;
+  --ed-line: #2e2e3a;
+  --ed-hover: #2e2e3a;
+  --ed-surface: #1c1c24;
+}
 .ed-section {
   position: relative;
 }
 .ed-section:hover {
-  outline: 1px dashed #1c2430;
+  outline: 1px dashed var(--ed-ink);
   outline-offset: -1px;
 }
 .ed-section.ed-active {
-  outline: 3px solid #f5d547;
+  outline: 3px solid var(--ed-accent);
   outline-offset: -3px;
 }
 /* The bar goes outside the section, stuck above its edge: it does not cover the content. Above the
@@ -47,13 +71,13 @@
   gap: 2px;
   padding: 4px;
   border-radius: 6px;
-  background: #1c2430;
+  background: var(--ed-ink);
   color: #fff;
   font:
-    500 13px/1.2 "Plus Jakarta Sans",
+    500 13px/1.2 "DM Sans",
     system-ui,
     sans-serif;
-  box-shadow: 0 4px 14px rgb(28 36 48 / 0.25);
+  box-shadow: 0 4px 14px rgb(16 16 20 / 0.16);
 }
 .ed-section:hover > .ed-bar,
 .ed-active > .ed-bar,
@@ -62,7 +86,7 @@
 }
 /* With the keyboard, the focused section is marked like the selected one */
 .ed-section:focus-visible {
-  outline: 3px solid #f5d547;
+  outline: 3px solid var(--ed-accent);
   outline-offset: -3px;
 }
 .ed-bar button,
@@ -89,12 +113,12 @@
 }
 .ed-name {
   padding: 0 8px 0 2px;
-  color: #f5d547;
+  color: var(--ed-accent-on-ink);
 }
 .ed-bar :focus-visible,
 .ed-insert button:focus-visible,
 .ed-gallery :focus-visible {
-  outline: 3px solid #f5d547;
+  outline: 3px solid var(--ed-accent);
   outline-offset: 1px;
 }
 .ed-veil {
@@ -108,25 +132,25 @@
   pointer-events: none;
   background: repeating-linear-gradient(
     45deg,
-    rgb(238 240 242 / 0.75) 0 12px,
-    rgb(225 229 234 / 0.75) 12px 24px
+    rgb(239 239 243 / 0.75) 0 12px,
+    rgb(227 227 232 / 0.75) 12px 24px
   );
 }
 .ed-veil span {
   border-radius: 4px;
   padding: 4px 8px;
-  background: #1c2430;
+  background: var(--ed-ink);
   color: #fff;
   font:
-    500 12px/1.2 "Plus Jakarta Sans",
+    500 12px/1.2 "DM Sans",
     system-ui,
     sans-serif;
 }
 .ed-drop-before {
-  box-shadow: 0 -6px 0 #f5d547;
+  box-shadow: 0 -6px 0 var(--ed-accent);
 }
 .ed-drop-after {
-  box-shadow: 0 6px 0 #f5d547;
+  box-shadow: 0 6px 0 var(--ed-accent);
 }
 /* Zone between sections: the button shows when the mouse gets close */
 .ed-insert {
@@ -146,13 +170,13 @@
 }
 .ed-insert button {
   opacity: 0;
-  border: 1px solid #1c2430;
+  border: 1px solid var(--ed-ink);
   border-radius: 999px;
   padding: 4px 12px;
   background: #fff;
-  color: #1c2430;
+  color: var(--ed-ink);
   font:
-    500 13px/1.2 "Plus Jakarta Sans",
+    500 13px/1.2 "DM Sans",
     system-ui,
     sans-serif;
   cursor: pointer;
@@ -168,7 +192,8 @@
   }
 }
 .ed-insert:hover {
-  background: linear-gradient(#f5d547, #f5d547) center / 100% 2px no-repeat;
+  background: linear-gradient(var(--ed-accent), var(--ed-accent)) center / 100%
+    2px no-repeat;
 }
 .ed-gallery {
   position: fixed;
@@ -177,7 +202,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgb(28 36 48 / 0.45);
+  background: rgb(16 16 20 / 0.4);
 }
 /* With the gallery open the page does not scroll; the scrollbar keeps its place (no jumps) */
 html.ed-no-scroll {
@@ -193,10 +218,19 @@ html.ed-no-scroll {
   overflow: auto;
   overscroll-behavior: contain;
   border-radius: 10px;
-  background: #fff;
+  background: var(--ed-surface);
   padding: 20px;
-  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-  color: #1c2430;
+  font-family: "DM Sans", system-ui, sans-serif;
+  color: var(--ed-ink);
+}
+/* The gallery does not depend on the site's reset */
+.ed-gallery-header h2,
+.ed-gallery-groups > section > h3,
+.ed-gallery-groups > section > ul {
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+  line-height: 1.4;
 }
 .ed-gallery-header {
   display: flex;
@@ -209,6 +243,11 @@ html.ed-no-scroll {
   font-weight: 600;
 }
 .ed-gallery-header button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
   text-decoration: underline;
   font-size: 14px;
 }
@@ -221,9 +260,10 @@ html.ed-no-scroll {
   margin-bottom: 10px;
   font-size: 14px;
   font-weight: 600;
-  color: #5b6675;
+  color: var(--ed-gray);
 }
 .ed-gallery-groups > section > ul {
+  list-style: none;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 16px;
@@ -234,14 +274,16 @@ html.ed-no-scroll {
   flex-direction: column;
   gap: 4px;
   text-align: left;
-  border: 1px solid #d9dee5;
+  border: 1px solid var(--ed-line);
   border-radius: 8px;
   padding: 10px;
-  background: #fff;
+  background: var(--ed-surface);
+  color: inherit;
+  font-family: inherit;
   cursor: pointer;
 }
 .ed-gallery-groups > section > ul > li > button:hover {
-  border-color: #1c2430;
+  border-color: var(--ed-ink);
 }
 .ed-thumbnail {
   position: relative;
@@ -249,8 +291,11 @@ html.ed-no-scroll {
   height: 150px;
   overflow: hidden;
   border-radius: 6px;
+  /* The section as on the site */
   background: #fff;
-  border: 1px solid #eef0f2;
+  color: #101014;
+  color-scheme: light;
+  border: 1px solid var(--ed-hover);
   pointer-events: none;
 }
 .ed-thumbnail-scale {
@@ -267,7 +312,7 @@ html.ed-no-scroll {
 }
 .ed-gallery-text {
   font-size: 13px;
-  color: #5b6675;
+  color: var(--ed-gray);
 }
 
 /* ── Editable texts ── */
@@ -277,11 +322,11 @@ html.ed-no-scroll {
   border-radius: 2px;
 }
 .ed-text:hover {
-  outline: 1px dashed #1c2430;
+  outline: 1px dashed var(--ed-ink);
   outline-offset: 2px;
 }
 .ed-text:focus-visible {
-  outline: 2px solid #f5d547;
+  outline: 2px solid var(--ed-accent);
   outline-offset: 2px;
 }
 /* Texts with paragraphs keep the container's spacing between blocks */
@@ -292,9 +337,9 @@ html.ed-no-scroll {
 }
 .ed-editing,
 .ed-editing:hover {
-  outline: 2px solid #f5d547;
+  outline: 2px solid var(--ed-accent);
   outline-offset: 2px;
-  background: rgb(245 213 71 / 0.12);
+  background: rgb(108 99 255 / 0.1);
   white-space: pre-wrap;
   cursor: text;
 }
@@ -303,7 +348,7 @@ html.ed-no-scroll {
 .ed-item-frame {
   position: fixed;
   z-index: 85;
-  outline: 1px dashed #5b6675;
+  outline: 1px dashed var(--ed-gray);
   outline-offset: 2px;
   border-radius: 6px;
   pointer-events: none;
@@ -317,11 +362,11 @@ html.ed-no-scroll {
   padding: 3px;
   border-radius: 6px;
   background: #fff;
-  color: #1c2430;
-  border: 1px solid #d9dee5;
-  box-shadow: 0 4px 14px rgb(28 36 48 / 0.18);
+  color: var(--ed-ink);
+  border: 1px solid var(--ed-line);
+  box-shadow: 0 4px 14px rgb(16 16 20 / 0.08);
   font:
-    500 12px/1.2 "Plus Jakarta Sans",
+    500 12px/1.2 "DM Sans",
     system-ui,
     sans-serif;
 }
@@ -335,14 +380,14 @@ html.ed-no-scroll {
   cursor: pointer;
 }
 .ed-item-bar button:hover {
-  background: #eef0f2;
+  background: var(--ed-hover);
 }
 .ed-item-bar button:disabled {
   opacity: 0.35;
   cursor: default;
 }
 .ed-item-bar :focus-visible {
-  outline: 3px solid #f5d547;
+  outline: 3px solid var(--ed-accent);
   outline-offset: 1px;
 }
 /* The original text below a floating field */
@@ -352,7 +397,7 @@ html.ed-no-scroll {
 
 /* ── Errors and counter ── */
 .ed-text[data-error] {
-  text-decoration: underline wavy #c2362b;
+  text-decoration: underline wavy var(--ed-danger);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 4px;
 }
@@ -365,10 +410,10 @@ html.ed-no-scroll {
   max-width: 22rem;
   border-radius: 4px;
   padding: 2px 6px;
-  background: #c2362b;
+  background: var(--ed-danger);
   color: #fff;
   font:
-    500 11px/1.4 "Plus Jakarta Sans",
+    500 11px/1.4 "DM Sans",
     system-ui,
     sans-serif;
   text-decoration: none;
@@ -377,7 +422,7 @@ html.ed-no-scroll {
 }
 /* An empty section (without text, for example) is marked whole */
 .ed-has-error {
-  box-shadow: inset 0 0 0 2px #c2362b;
+  box-shadow: inset 0 0 0 2px var(--ed-danger);
 }
 .ed-errors {
   position: absolute;
@@ -386,10 +431,10 @@ html.ed-no-scroll {
   z-index: 80;
   border-radius: 4px;
   padding: 4px 8px;
-  background: #c2362b;
+  background: var(--ed-danger);
   color: #fff;
   font:
-    500 12px/1.2 "Plus Jakarta Sans",
+    500 12px/1.2 "DM Sans",
     system-ui,
     sans-serif;
   pointer-events: none;
@@ -399,20 +444,20 @@ html.ed-no-scroll {
   z-index: 260;
   border-radius: 4px;
   padding: 1px 6px;
-  background: #1c2430;
+  background: var(--ed-ink);
   color: #fff;
   font:
-    500 11px/1.4 "Plus Jakarta Sans",
+    500 11px/1.4 "DM Sans",
     system-ui,
     sans-serif;
   pointer-events: none;
 }
 .ed-counter[data-near] {
-  background: #f5d547;
-  color: #1c2430;
+  background: var(--ed-accent-subtle);
+  color: var(--ed-accent-text);
 }
 .ed-counter[data-over] {
-  background: #c2362b;
+  background: var(--ed-danger);
   color: #fff;
 }
 
@@ -421,12 +466,12 @@ html.ed-no-scroll {
   display: contents;
 }
 .ed-region:hover > * {
-  outline: 1px dashed #1c2430;
+  outline: 1px dashed var(--ed-ink);
   outline-offset: -1px;
 }
 .ed-region-active > *,
 .ed-region-active:hover > * {
-  outline: 3px solid #f5d547;
+  outline: 3px solid var(--ed-accent);
   outline-offset: -3px;
 }
 
@@ -440,23 +485,23 @@ html.ed-no-scroll {
   gap: 6px;
 }
 .ed-parts button {
-  border: 1px dashed #1c2430;
+  border: 1px dashed var(--ed-ink);
   border-radius: 999px;
   padding: 4px 12px;
   background: #fff;
-  color: #1c2430;
+  color: var(--ed-ink);
   font:
-    500 13px/1.2 "Plus Jakarta Sans",
+    500 13px/1.2 "DM Sans",
     system-ui,
     sans-serif;
   cursor: pointer;
 }
 .ed-parts button:hover {
-  background: #f5d547;
+  background: var(--ed-accent-subtle);
   border-style: solid;
 }
 .ed-parts button:focus-visible {
-  outline: 3px solid #f5d547;
+  outline: 3px solid var(--ed-accent);
   outline-offset: 1px;
 }
 
@@ -464,13 +509,13 @@ html.ed-no-scroll {
 .ed-widget-frame {
   position: fixed;
   z-index: 186;
-  outline: 1px dashed #1c2430;
+  outline: 1px dashed var(--ed-ink);
   outline-offset: 2px;
   border-radius: 6px;
   pointer-events: none;
 }
 .ed-widget-selected {
-  outline: 3px solid #f5d547;
+  outline: 3px solid var(--ed-accent);
   outline-offset: 2px;
 }
 /* The bar of a button of a list (menu, legal links): like the one of the sections' elements, white
@@ -484,11 +529,11 @@ html.ed-no-scroll {
   padding: 3px;
   border-radius: 6px;
   background: #fff;
-  color: #1c2430;
-  border: 1px solid #d9dee5;
-  box-shadow: 0 4px 14px rgb(28 36 48 / 0.18);
+  color: var(--ed-ink);
+  border: 1px solid var(--ed-line);
+  box-shadow: 0 4px 14px rgb(16 16 20 / 0.08);
   font:
-    500 12px/1.2 "Plus Jakarta Sans",
+    500 12px/1.2 "DM Sans",
     system-ui,
     sans-serif;
 }
@@ -502,14 +547,14 @@ html.ed-no-scroll {
   cursor: pointer;
 }
 .ed-widget-bar button:hover {
-  background: #eef0f2;
+  background: var(--ed-hover);
 }
 .ed-widget-bar button:disabled {
   opacity: 0.35;
   cursor: default;
 }
 .ed-widget-bar :focus-visible {
-  outline: 3px solid #f5d547;
+  outline: 3px solid var(--ed-accent);
   outline-offset: 1px;
 }
 
@@ -528,12 +573,12 @@ html.ed-no-scroll {
   padding-right: 48px;
   background: repeating-linear-gradient(
     45deg,
-    rgb(238 240 242 / 0.8) 0 12px,
-    rgb(225 229 234 / 0.8) 12px 24px
+    rgb(239 239 243 / 0.8) 0 12px,
+    rgb(227 227 232 / 0.8) 12px 24px
   );
-  color: #1c2430;
+  color: var(--ed-ink);
   font:
-    600 12px/1 "Plus Jakarta Sans",
+    600 12px/1 "DM Sans",
     system-ui,
     sans-serif;
   pointer-events: none;
@@ -542,7 +587,7 @@ html.ed-no-scroll {
 /* A hidden part of a section (the eyebrow, the button…): still edited, dimmed */
 [data-ed-hidden-part] {
   opacity: 0.45;
-  outline: 1px dashed #5b6573;
+  outline: 1px dashed var(--ed-gray);
   outline-offset: 2px;
 }
 
@@ -563,7 +608,7 @@ html.ed-no-scroll {
 
 /* The element chosen in the aside (a card, a step) */
 [data-ed-selected] {
-  outline: 3px solid #f5d547;
+  outline: 3px solid var(--ed-accent);
   outline-offset: 4px;
   border-radius: 1.5rem;
 }
@@ -574,8 +619,8 @@ html.ed-no-scroll {
   min-width: 7ch;
   border-radius: 4px;
   padding: 0 4px;
-  outline: 1px dashed #5b6573;
-  color: #5b6573;
+  outline: 1px dashed var(--ed-gray);
+  color: var(--ed-gray);
   font-style: italic;
   opacity: 0.8;
 }
@@ -593,12 +638,12 @@ html.ed-no-scroll {
 /* A section that could not be painted */
 .ed-render-error {
   margin: 24px;
-  border: 2px dashed #c2362b;
+  border: 2px dashed var(--ed-danger);
   border-radius: 8px;
   padding: 24px;
-  color: #c2362b;
+  color: var(--ed-danger);
   font:
-    500 14px/1.5 "Plus Jakarta Sans",
+    500 14px/1.5 "DM Sans",
     system-ui,
     sans-serif;
 }
@@ -610,16 +655,16 @@ html.ed-no-scroll {
   place-content: center;
   gap: 8px;
   padding: 32px;
-  border: 1px dashed #b8c0cb;
+  border: 1px dashed var(--ed-control);
   border-radius: 16px;
   text-align: center;
   background: repeating-linear-gradient(
     45deg,
-    rgb(238 240 242 / 0.75) 0 12px,
-    rgb(225 229 234 / 0.75) 12px 24px
+    rgb(239 239 243 / 0.75) 0 12px,
+    rgb(227 227 232 / 0.75) 12px 24px
   );
-  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-  color: #1c2430;
+  font-family: "DM Sans", system-ui, sans-serif;
+  color: var(--ed-ink);
 }
 .ed-filler-title {
   font-size: 18px;
@@ -628,5 +673,5 @@ html.ed-no-scroll {
 .ed-filler-text {
   max-width: 34rem;
   font-size: 14px;
-  color: #5b6675;
+  color: var(--ed-gray);
 }

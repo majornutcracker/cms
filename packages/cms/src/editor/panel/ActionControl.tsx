@@ -4,15 +4,22 @@
  * the chosen one, where to: the pages, the sections (on two lines: title and type), the link's address
  * or the WhatsApp message with its text. Only existing pages are offered: the panel does not create pages.
  */
-import { useId, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
-  ArrowDownToLine,
-  ChevronsUpDown,
-  ExternalLink,
-  FileText,
-  Mail,
-  MessageCircle,
-} from "lucide-react";
+  Checkbox,
+  FieldError,
+  Radio,
+  RadioGroup,
+  TextField,
+} from "@majornutcracker/design-system-react";
+import {
+  IconArrowBarToDown,
+  IconExternalLink,
+  IconFileText,
+  IconMail,
+  IconMessageCircle,
+  IconSelector,
+} from "@tabler/icons-react";
 import { CUSTOM_MESSAGE } from "../../schema/custom-message.ts";
 import { config } from "../config.ts";
 import type { Page } from "../model.ts";
@@ -35,44 +42,43 @@ import { CustomMessage } from "./CustomMessage.tsx";
 
 const OPTIONS: Record<
   ActionKind | "desplegable",
-  { name: string; help: string; Icon: typeof FileText }
+  { name: string; help: string; Icon: typeof IconFileText }
 > = {
   pagina: {
     name: "Ir a una página",
     help: "Una página del sitio y, si quieres, una de sus secciones",
-    Icon: FileText,
+    Icon: IconFileText,
   },
   seccion: {
     name: "Bajar a una sección",
     help: "Se queda en esta página y baja hasta ella",
-    Icon: ArrowDownToLine,
+    Icon: IconArrowBarToDown,
   },
   externo: {
     name: "Abrir un enlace externo",
     help: "Otra web, en otra pestaña",
-    Icon: ExternalLink,
+    Icon: IconExternalLink,
   },
   whatsapp: {
     name: "Abrir WhatsApp",
     help: "Con uno de los mensajes de la información general",
-    Icon: MessageCircle,
+    Icon: IconMessageCircle,
   },
   contacto: {
     name: "Correo o Facebook",
     help: "Los de la información compartida",
-    Icon: Mail,
+    Icon: IconMail,
   },
   desplegable: {
     name: "Desplegable",
     help: "Abre una lista de hasta 4 opciones",
-    Icon: ChevronsUpDown,
+    Icon: IconSelector,
   },
 };
 
-const row =
-  "flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-panel-sheet has-[:checked]:bg-panel-highlight/40";
-const entry =
-  "w-full rounded-md border border-panel-line bg-white px-2 py-1.5 text-sm text-panel-ink";
+/** What a WhatsApp destination starts with, and the row to write a message only for this button. */
+const WHATSAPP = "whatsapp:";
+const OWN_MESSAGE = `${WHATSAPP}${CUSTOM_MESSAGE}`;
 
 /** The usual one of the options, or the first the site has. */
 const usual = (keys: readonly string[], wanted: string) =>
@@ -83,60 +89,57 @@ const firstMessage = () => usual(config().whatsappMessages.keys, "general");
 /** List of radio options in rows (pages, sections, messages). */
 function Rows({
   label,
+  value,
+  choose,
   children,
   tall,
 }: {
   label: string;
+  /** The value of the chosen row */
+  value: string;
+  choose: (value: string) => void;
   children: ReactNode;
   tall?: boolean;
 }) {
   return (
-    <div role="radiogroup" aria-label={label}>
-      <p className="mb-1 text-xs font-medium text-panel-gray">{label}</p>
+    <RadioGroup
+      size="sm"
+      variant="row"
+      label={label}
+      value={value}
+      onValueChange={choose}
+    >
       <div
         className={cn(
-          "flex flex-col rounded-md border border-panel-line p-1",
+          "flex flex-col gap-0.5 rounded-lg border border-panel-line p-1",
           tall && "max-h-60 overflow-y-auto",
         )}
       >
         {children}
       </div>
-    </div>
+    </RadioGroup>
   );
 }
 
 /** Sections of a page as two-line rows: title and type. */
 function Sections({
-  name,
   page,
   value,
   choose,
 }: {
-  name: string;
   page: Page | undefined;
   value: string;
   choose: (anchor: string) => void;
 }) {
-  const list = sectionsOf(page);
   return (
-    <Rows label="Sección" tall>
-      {list.map((s) => (
-        <label key={s.anchor} className={row}>
-          <input
-            type="radio"
-            name={name}
-            className="mt-1"
-            checked={value === s.anchor}
-            onChange={() => choose(s.anchor)}
-          />
-          <span className="min-w-0">
-            <span className="block truncate">{s.title}</span>
-            <span className="block text-xs text-panel-gray">
-              {s.type}
-              {s.hidden ? " · oculta en el sitio" : ""}
-            </span>
-          </span>
-        </label>
+    <Rows label="Sección" value={value} choose={choose} tall>
+      {sectionsOf(page).map((s) => (
+        <Radio
+          key={s.anchor}
+          value={s.anchor}
+          label={s.title}
+          help={`${s.type}${s.hidden ? " · oculta en el sitio" : ""}`}
+        />
       ))}
     </Rows>
   );
@@ -165,7 +168,6 @@ export function ActionControl({
   };
 }) {
   const e = useEditor();
-  const id = useId();
   const isDropdown = !!dropdown?.active;
   const type = actionKind(value);
   const [external, setExternal] = useState(type === "externo" ? value : "");
@@ -220,82 +222,62 @@ export function ActionControl({
       </p>
 
       {options.length > 1 && (
-        <div
-          role="radiogroup"
-          aria-label={`${label}: tipo de acción`}
-          className="flex flex-col gap-1"
+        <RadioGroup
+          size="sm"
+          variant="card"
+          label={`${label}: tipo de acción`}
+          hideLabel
+          value={isDropdown ? "desplegable" : type}
+          onValueChange={(t) =>
+            t === "desplegable"
+              ? dropdown?.choose()
+              : chooseType(t as ActionKind)
+          }
         >
           {options.map((t) => {
             const { name, help, Icon } = OPTIONS[t];
-            const active =
-              t === "desplegable" ? isDropdown : !isDropdown && t === type;
             return (
-              <label
+              <Radio
                 key={t}
-                className={cn(
-                  "flex cursor-pointer items-start gap-2 rounded-md border px-2 py-2 text-sm",
-                  active
-                    ? "border-panel-ink bg-white"
-                    : "border-panel-line hover:bg-panel-sheet",
-                )}
-              >
-                <input
-                  type="radio"
-                  name={`${id}-tipo`}
-                  className="mt-1"
-                  checked={active}
-                  onChange={() =>
-                    t === "desplegable" ? dropdown?.choose() : chooseType(t)
-                  }
-                />
-                <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
-                <span>
-                  <span className="block font-medium">{name}</span>
-                  <span className="block text-xs text-panel-gray">{help}</span>
-                </span>
-              </label>
+                value={t}
+                label={
+                  <span className="flex items-center gap-2 font-medium">
+                    <Icon aria-hidden className="size-4 shrink-0" />
+                    {name}
+                  </span>
+                }
+                help={help}
+              />
             );
           })}
-        </div>
+        </RadioGroup>
       )}
 
       {isDropdown && dropdown?.editor}
 
       {!isDropdown && type === "pagina" && (
         <>
-          <Rows label="Página">
+          <Rows label="Página" value={route} choose={change}>
             {DESTINATIONS().map((p) => (
-              <label key={p.id} className={row}>
-                <input
-                  type="radio"
-                  name={`${id}-pagina`}
-                  className="mt-1"
-                  checked={route === p.route}
-                  onChange={() => change(p.route)}
-                />
-                {p.name}
-              </label>
+              <Radio key={p.id} value={p.route} label={p.name} />
             ))}
           </Rows>
           {destinationPage && (
             <>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={!!anchor}
-                  onChange={(ev) =>
-                    change(
-                      ev.target.checked
-                        ? `${route}#${sectionsOf(e.docs[destinationPage.id] as Page)[0]?.anchor ?? ""}`
-                        : route,
-                    )
-                  }
-                />
-                Bajar a una sección de esa página
-              </label>
+              <Checkbox
+                size="sm"
+                checked={!!anchor}
+                onChange={(ev) =>
+                  change(
+                    ev.target.checked
+                      ? `${route}#${sectionsOf(e.docs[destinationPage.id] as Page)[0]?.anchor ?? ""}`
+                      : route,
+                  )
+                }
+                label="Bajar a una sección de esa página"
+              />
               {anchor && (
                 <Sections
-                  name={`${id}-seccion`}
                   page={e.docs[destinationPage.id] as Page}
                   value={anchor}
                   choose={(a) => change(`${route}#${a}`)}
@@ -308,7 +290,6 @@ export function ActionControl({
 
       {!isDropdown && type === "seccion" && (
         <Sections
-          name={`${id}-seccion`}
           page={currentPage}
           value={value.slice(1)}
           choose={(a) => change(`#${a}`)}
@@ -316,79 +297,60 @@ export function ActionControl({
       )}
 
       {!isDropdown && type === "externo" && (
-        <div>
-          <label
-            htmlFor={`${id}-url`}
-            className="mb-1 block text-xs font-medium text-panel-gray"
-          >
-            Dirección
-          </label>
-          <input
-            id={`${id}-url`}
-            type="url"
-            inputMode="url"
-            placeholder={config().copy.externalLinkExample}
-            value={external || (value === "https://" ? "" : value)}
-            onChange={(ev) => {
-              setExternal(ev.target.value);
-              change(asLink(ev.target.value));
-            }}
-            onBlur={() => setExternal(normalizeUrl(external || value))}
-            className={entry}
-          />
-          <p className="mt-1 text-xs text-panel-gray">
-            {domainOf(value)
+        <TextField
+          size="sm"
+          label="Dirección"
+          type="url"
+          inputMode="url"
+          placeholder={config().copy.externalLinkExample}
+          help={
+            domainOf(value)
               ? "Se abre en otra pestaña."
-              : `Por ejemplo: ${config().copy.externalLinkExample} (se agrega https:// solo).`}
-          </p>
-        </div>
+              : `Por ejemplo: ${config().copy.externalLinkExample} (se agrega https:// solo).`
+          }
+          value={external || (value === "https://" ? "" : value)}
+          onChange={(ev) => {
+            setExternal(ev.target.value);
+            change(asLink(ev.target.value));
+          }}
+          onBlur={() => setExternal(normalizeUrl(external || value))}
+        />
       )}
 
       {!isDropdown && type === "whatsapp" && (
-        <Rows label="Mensaje">
-          {config().whatsappMessages.keys.map((m) => (
-            <label key={m} className={row}>
-              <input
-                type="radio"
-                name={`${id}-mensaje`}
-                className="mt-1"
-                checked={value === `whatsapp:${m}`}
-                onChange={() => change(`whatsapp:${m}`)}
-              />
-              <span className="min-w-0">
-                <span className="block">{MESSAGE_NAMES()[m]}</span>
-                {messages?.[m] && (
-                  <span className="line-clamp-2 text-xs text-panel-gray">
-                    «{messages[m]}»
-                  </span>
-                )}
-              </span>
-            </label>
-          ))}
-          <label className={row}>
-            <input
-              type="radio"
-              name={`${id}-mensaje`}
-              className="mt-1"
-              checked={own}
-              onChange={() =>
-                // Starts with the text of the message it had, so it is not typed from scratch
-                change(
-                  `whatsapp:${CUSTOM_MESSAGE}${
-                    messages?.[value.slice(9)] ??
+        <Rows
+          label="Mensaje"
+          value={own ? OWN_MESSAGE : value.slice(WHATSAPP.length)}
+          choose={(m) =>
+            change(
+              m === OWN_MESSAGE
+                ? // Starts with the text of the message it had, so it is not typed from scratch
+                  `${WHATSAPP}${CUSTOM_MESSAGE}${
+                    messages?.[value.slice(WHATSAPP.length)] ??
                     messages?.[config().whatsappMessages.keys[0]] ??
                     ""
-                  }`,
+                  }`
+                : `${WHATSAPP}${m}`,
+            )
+          }
+        >
+          {config().whatsappMessages.keys.map((m) => (
+            <Radio
+              key={m}
+              value={m}
+              label={MESSAGE_NAMES()[m]}
+              help={
+                messages?.[m] && (
+                  <span className="line-clamp-2">«{messages[m]}»</span>
                 )
               }
             />
-            <span className="min-w-0">
-              <span className="block">Mensaje propio</span>
-              <span className="text-xs text-panel-gray">
-                Escribe uno solo para este botón
-              </span>
-            </span>
-          </label>
+          ))}
+          <Radio
+            value={OWN_MESSAGE}
+            label="Mensaje propio"
+            help="Escribe uno solo para este botón"
+          />
         </Rows>
       )}
       {!isDropdown && own && (
@@ -399,27 +361,14 @@ export function ActionControl({
       )}
 
       {!isDropdown && type === "contacto" && (
-        <Rows label="Abre">
+        <Rows label="Abre" value={value} choose={change}>
           {Object.entries(CONTACTS()).map(([v, name]) => (
-            <label key={v} className={row}>
-              <input
-                type="radio"
-                name={`${id}-contacto`}
-                className="mt-1"
-                checked={value === v}
-                onChange={() => change(v)}
-              />
-              {name}
-            </label>
+            <Radio key={v} value={v} label={name} />
           ))}
         </Rows>
       )}
 
-      {problem && (
-        <p role="alert" className="text-xs text-panel-error">
-          {problem}
-        </p>
-      )}
+      <FieldError>{problem}</FieldError>
     </fieldset>
   );
 }

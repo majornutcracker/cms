@@ -6,33 +6,41 @@
  *   @import "@majornutcracker/cms/theme.css";
  *   @import "@majornutcracker/cms/styles.css";
  *   @source "./cms";   (the client's own components)
- * Plus Jakarta Sans (400, 500 and 600) is loaded by the client (@fontsource/plus-jakarta-sans).
  *
- * The panel's own voice, different from the site so they are never confused: sober ink, a grid sheet as
- * a worktable and a single strong color, highlighter yellow, for what is selected and for the focus.
+ * The look is Majornutcracker's design system (@majornutcracker/design-system-react): styles.css brings
+ * its tokens (--mn-*) and components, and the panel-* tokens point to them. DM Sans (400, 500 and 600)
+ * and Sora (600) are loaded by the client (@fontsource/dm-sans and @fontsource/sora).
  */
-@theme {
-  --color-panel-ink: #1c2430;
-  --color-panel-gray: #5b6675;
-  --color-panel-line: #d9dee5;
-  --color-panel-sheet: #eef0f2;
-  --color-panel-grid: #e1e5ea;
-  --color-panel-highlight: #f5d547;
-  --color-panel-error: #c2362b;
-  --font-panel: "Plus Jakarta Sans", system-ui, sans-serif;
+/* inline: the utilities use the tokens where they are, so a part of the page can have another theme */
+@theme inline {
+  /* The background of the panel's pieces: `bg-panel-bg` and not `bg-white`, which stays white in the
+     dark theme */
+  --color-panel-bg: var(--mn-bg);
+  --color-panel-ink: var(--mn-text);
+  --color-panel-gray: var(--mn-text-tertiary);
+  --color-panel-line: var(--mn-border);
+  /* The border of what is typed or chosen in: darker, so it is seen as a control */
+  --color-panel-control: var(--mn-border-control);
+  --color-panel-sheet: var(--mn-surface-hover);
+  --color-panel-grid: var(--mn-surface-hover);
+  /* The strong color, for borders, rings and dots; for text, `accent`; behind text, `tint` */
+  --color-panel-highlight: var(--mn-accent);
+  --color-panel-accent: var(--mn-accent-text);
+  --color-panel-tint: var(--mn-accent-subtle);
+  --color-panel-error: var(--mn-danger);
+  --font-panel: var(--mn-font-sans);
+  --font-panel-display: var(--mn-font-display);
 
-  /* Rounded corners of the panel: softer than Tailwind's */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
-  --radius-2xl: 32px;
+  --radius-sm: var(--mn-radius-sm);
+  --radius-md: var(--mn-radius-md);
+  --radius-lg: var(--mn-radius-lg);
+  --radius-xl: var(--mn-radius-xl);
 }
 
 @layer base {
   html {
-    color: #203152;
-    background: #ffffff;
+    color: var(--mn-text);
+    background: var(--mn-bg);
     font-family: var(--font-panel);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -49,20 +57,14 @@
   h3,
   h4,
   h5 {
-    color: #0a213a;
     text-wrap: balance;
+  }
+  h1,
+  h2 {
+    font-family: var(--font-panel-display);
   }
   p {
     text-wrap: pretty;
-  }
-  ::selection {
-    background: #9dcd9f;
-    color: #0a213a;
-  }
-  :focus-visible {
-    outline: 2px solid #46a258;
-    outline-offset: 3px;
-    border-radius: var(--radius-sm);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -98,37 +100,45 @@
   }
 }
 
+/* The panel's text, over the one of the design system (.mn-root) */
+.panel.mn-root {
+  font-size: var(--panel-text-body);
+  line-height: 1.6;
+}
+
+/* The stroke of the highlighter (the guide) */
+:root {
+  --panel-highlighter: var(--mn-violet-200);
+}
+[data-theme="dark"] {
+  --panel-highlighter: var(--mn-violet-800);
+}
+
 /* The worktable: a grid sheet */
 .panel-paper {
-  background-color: var(--color-panel-sheet);
+  background-color: var(--mn-surface);
   background-image:
-    linear-gradient(var(--color-panel-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--color-panel-grid) 1px, transparent 1px);
+    linear-gradient(var(--mn-surface-hover) 1px, transparent 1px),
+    linear-gradient(90deg, var(--mn-surface-hover) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
-.panel :focus-visible {
-  outline: 3px solid var(--color-panel-highlight);
-  outline-offset: 2px;
+/* The design system draws the focus of its own pieces (:where: the specificity of the rest does not change) */
+.panel :focus-visible:where(:not([class*="mn-"])) {
+  outline: var(--mn-focus-width) solid var(--mn-focus);
+  outline-offset: var(--mn-focus-offset);
 }
 /* What gets the focus only so the screen reader stays there (a topic of the guide): no ring */
 .panel [tabindex="-1"]:focus-visible {
   outline: none;
 }
-/* A field inside a box that already shows the focus (the identifier with «#»): a single border */
-.panel .no-ring:focus,
-.panel .no-ring:focus-visible {
-  outline: none;
-}
-
 /*
- * The panel's selects: a chevron of their own, with room (the browser's one sits on the right edge).
- * The page selector of the bar brings its own (own-select).
+ * A client's own selects: a chevron of their own, with room (the browser's one sits on the right edge).
  */
-.panel select:not(.own-select) {
+.panel select:not(.mn-input) {
   appearance: none;
   padding-right: 2.25rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6675' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2375758a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
   background-size: 1rem;

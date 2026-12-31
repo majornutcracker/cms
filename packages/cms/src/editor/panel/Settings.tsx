@@ -3,13 +3,27 @@
  * not visible text (where a button leads, which WhatsApp message it sends, the icon of an element of a
  * basic type, the description of a photo) and the fields to fix.
  */
-import { useId, useState } from "react";
+import { useState } from "react";
 import {
-  AlignCenter,
-  AlignLeft,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+  Alert,
+  Button,
+  Checkbox,
+  FieldError,
+  Segment,
+  SegmentedControl,
+  Select,
+  SelectableItem,
+  SelectableList,
+  TextArea,
+  TextField,
+} from "@majornutcracker/design-system-react";
+import {
+  IconAlignCenter,
+  IconAlignLeft,
+  IconChevronLeft,
+  IconHash,
+  IconPlus,
+} from "@tabler/icons-react";
 import {
   CUSTOM_MESSAGE,
   isCustomMessage,
@@ -36,7 +50,6 @@ import { PhotoPicker } from "./PhotoPicker.tsx";
 import { SidePanel } from "./SidePanel.tsx";
 import { IconPicker } from "./IconPicker.tsx";
 import { ActionControl } from "./ActionControl.tsx";
-import { Segments } from "./Segments.tsx";
 import { CustomMessage } from "./CustomMessage.tsx";
 
 type Type =
@@ -114,9 +127,6 @@ function fieldName(path: string, type?: Type) {
   return parts.join(" · ");
 }
 
-const entry =
-  "w-full rounded-md border border-panel-line bg-white px-2 py-1.5 text-sm text-panel-ink";
-
 function Row({
   setting,
   docId,
@@ -139,7 +149,6 @@ function Row({
       : relative === r
         ? ""
         : fieldName(r, t);
-  const id = useId();
   const path = `${base}.${setting.path}`;
   const value = getAt(e.docs[docId], path);
   const change = (v: unknown) =>
@@ -165,11 +174,7 @@ function Row({
               : ["pagina", "seccion", "externo", "whatsapp", "contacto"]
           }
         />
-        {error && (
-          <p role="alert" className="mt-1 text-xs text-panel-error">
-            {error}
-          </p>
-        )}
+        <FieldError>{error}</FieldError>
       </div>
     );
 
@@ -191,20 +196,21 @@ function Row({
       .columnas;
     const n = Math.min(Number(value ?? 1), columns);
     return (
-      <Segments
+      <SegmentedControl
+        size="sm"
+        block
         label={
           relative
             ? "Columnas que ocupa"
             : `${nc(setting.path.replace(/\.ancho$/, ""))}: columnas que ocupa`
         }
         value={String(n)}
-        change={(v) => change(v === "1" ? undefined : Number(v))}
-        options={Array.from({ length: columns }, (_, i) => ({
-          value: String(i + 1),
-          name: String(i + 1),
-          preview: null,
-        }))}
-      />
+        onValueChange={(v) => change(v === "1" ? undefined : Number(v))}
+      >
+        {Array.from({ length: columns }, (_, i) => String(i + 1)).map((v) => (
+          <Segment key={v} value={v} label={v} />
+        ))}
+      </SegmentedControl>
     );
   }
 
@@ -213,97 +219,79 @@ function Row({
 
   if (setting.type === "alineacion")
     return (
-      <Segments
+      <SegmentedControl
+        size="sm"
+        block
         label={title}
         value={(value as string) ?? "izquierda"}
         // On the left is the usual: the field is removed
-        change={(v) => change(v === "izquierda" ? undefined : v)}
-        options={[
-          {
-            value: "izquierda",
-            name: "Izquierda",
-            preview: <AlignLeft aria-hidden className="size-4" />,
-          },
-          {
-            value: "centro",
-            name: "Centro",
-            preview: <AlignCenter aria-hidden className="size-4" />,
-          },
-        ]}
-      />
+        onValueChange={(v) => change(v === "izquierda" ? undefined : v)}
+      >
+        <Segment value="izquierda" label="Izquierda" icon={<IconAlignLeft />} />
+        <Segment value="centro" label="Centro" icon={<IconAlignCenter />} />
+      </SegmentedControl>
     );
 
   if (setting.type === "opcion")
     return (
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={value === true}
-          onChange={(ev) => change(ev.target.checked)}
-        />
-        {title}
-      </label>
+      <Checkbox
+        size="sm"
+        checked={value === true}
+        onChange={(ev) => change(ev.target.checked)}
+        label={title}
+      />
     );
 
   const messages = (
     e.docs[config().sharedInfo.docId] as { mensajes?: Record<string, string> }
   )?.mensajes;
+  if (setting.type === "alt")
+    return (
+      <TextArea
+        size="sm"
+        rows={2}
+        label={title}
+        error={error}
+        value={String(value ?? "")}
+        onChange={(ev) => change(ev.target.value)}
+      />
+    );
+  const own = isCustomMessage(String(value));
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-medium">
-        {title}
-      </label>
-      {setting.type === "mensaje" && (
-        <>
-          <select
-            id={id}
-            value={isCustomMessage(String(value)) ? "propio" : String(value)}
-            onChange={(ev) =>
-              change(
-                ev.target.value === "propio"
-                  ? // Starts with the text of the message it had, so it is not typed from scratch
-                    `${CUSTOM_MESSAGE}${messages?.[String(value)] ?? messages?.[config().whatsappMessages.keys[0]] ?? ""}`
-                  : ev.target.value,
-              )
-            }
-            className={entry}
-          >
-            {config().whatsappMessages.keys.map((m) => (
-              <option key={m} value={m}>
-                {config().whatsappMessages.names[m]}
-              </option>
-            ))}
-            <option value="propio">Mensaje propio (solo este botón)</option>
-          </select>
-          {isCustomMessage(String(value)) ? (
-            <div className="mt-2">
-              <CustomMessage
-                value={String(value).slice(CUSTOM_MESSAGE.length)}
-                change={(text) => change(`${CUSTOM_MESSAGE}${text}`)}
-              />
-            </div>
-          ) : (
-            messages?.[String(value)] && (
-              <p className="mt-1 text-xs text-panel-gray">
-                «{messages[String(value)]}»
-              </p>
-            )
-          )}
-        </>
-      )}
-      {setting.type === "alt" && (
-        <textarea
-          id={id}
-          rows={2}
-          value={String(value ?? "")}
-          onChange={(ev) => change(ev.target.value)}
-          className={entry}
-        />
-      )}
-      {error && (
-        <p role="alert" className="mt-1 text-xs text-panel-error">
-          {error}
-        </p>
+      <Select
+        size="sm"
+        label={title}
+        error={error}
+        help={
+          !own && messages?.[String(value)]
+            ? `«${messages[String(value)]}»`
+            : undefined
+        }
+        value={own ? "propio" : String(value)}
+        onChange={(ev) =>
+          change(
+            ev.target.value === "propio"
+              ? // Starts with the text of the message it had, so it is not typed from scratch
+                `${CUSTOM_MESSAGE}${messages?.[String(value)] ?? messages?.[config().whatsappMessages.keys[0]] ?? ""}`
+              : ev.target.value,
+          )
+        }
+      >
+        {config().whatsappMessages.keys.map((m) => (
+          <option key={m} value={m}>
+            {config().whatsappMessages.names[m]}
+          </option>
+        ))}
+        <option value="propio">Mensaje propio (solo este botón)</option>
+      </Select>
+      {own && (
+        <div className="mt-2">
+          <CustomMessage
+            value={String(value).slice(CUSTOM_MESSAGE.length)}
+            change={(text) => change(`${CUSTOM_MESSAGE}${text}`)}
+          />
+        </div>
       )}
     </div>
   );
@@ -315,7 +303,6 @@ function Row({
  */
 function SectionId({ docId, index }: { docId: string; index: number }) {
   const e = useEditor();
-  const id = useId();
   const page = e.docs[docId] as Page;
   const current = page.secciones[index].id;
   const [value, setValue] = useState(current);
@@ -341,38 +328,21 @@ function SectionId({ docId, index }: { docId: string; index: number }) {
   };
   return (
     <div className="mt-4 flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium">
-        Identificador
-      </label>
-      <div className="flex items-center rounded-md border border-panel-line bg-white px-2 focus-within:ring-2 focus-within:ring-panel-highlight">
-        <span aria-hidden className="text-sm text-panel-gray">
-          #
-        </span>
-        <input
-          id={id}
-          value={value}
-          spellCheck={false}
-          aria-invalid={problem ? true : undefined}
-          aria-describedby={`${id}-ayuda`}
-          onChange={(ev) => setValue(ev.target.value.trim().toLowerCase())}
-          onBlur={save}
-          onKeyDown={(ev) => {
-            if (ev.key === "Enter") save();
-            if (ev.key === "Escape") setValue(current);
-          }}
-          className="no-ring min-w-0 flex-1 bg-transparent py-1.5 pl-0.5 text-sm"
-        />
-      </div>
-      {problem ? (
-        <p role="alert" className="text-xs text-panel-error">
-          {problem}
-        </p>
-      ) : (
-        <p id={`${id}-ayuda`} className="text-xs text-panel-gray">
-          Los botones bajan a la sección con este nombre. Si lo cambias, se
-          actualizan los que ya llevan aquí.
-        </p>
-      )}
+      <TextField
+        size="sm"
+        label="Identificador"
+        startIcon={<IconHash />}
+        spellCheck={false}
+        value={value}
+        error={problem}
+        help="Los botones bajan a la sección con este nombre. Si lo cambias, se actualizan los que ya llevan aquí."
+        onChange={(ev) => setValue(ev.target.value.trim().toLowerCase())}
+        onBlur={save}
+        onKeyDown={(ev) => {
+          if (ev.key === "Enter") save();
+          if (ev.key === "Escape") setValue(current);
+        }}
+      />
       {notice && (
         <p role="status" className="text-xs text-panel-gray">
           {notice}
@@ -409,34 +379,40 @@ function Parts({ docId, index }: { docId: string; index: number }) {
         const isHiddenPart = isHidden(s, o.field);
         return (
           <div key={o.field} className="flex items-center gap-2 text-sm">
-            <label className="flex flex-1 items-center gap-2 py-0.5">
-              <input
-                type="checkbox"
-                checked={present && !isHiddenPart}
-                onChange={(ev) => {
-                  if (!ev.target.checked) setHidden([...hidden, o.field]);
-                  else {
-                    if (!present)
-                      p.setValue(
-                        docId,
-                        `${base}.${o.field}`,
-                        structuredClone(o.value),
-                      );
-                    if (isHiddenPart)
-                      setHidden(hidden.filter((c) => c !== o.field));
-                  }
-                }}
-              />
-              {o.name}
-              {isHiddenPart && (
-                <span className="text-xs text-panel-gray">
-                  · oculto, sin borrar
-                </span>
-              )}
-            </label>
+            <Checkbox
+              size="sm"
+              className="flex-1"
+              checked={present && !isHiddenPart}
+              onChange={(ev) => {
+                if (!ev.target.checked) setHidden([...hidden, o.field]);
+                else {
+                  if (!present)
+                    p.setValue(
+                      docId,
+                      `${base}.${o.field}`,
+                      structuredClone(o.value),
+                    );
+                  if (isHiddenPart)
+                    setHidden(hidden.filter((c) => c !== o.field));
+                }
+              }}
+              label={
+                <>
+                  {o.name}
+                  {isHiddenPart && (
+                    <span className="text-xs text-panel-gray">
+                      {" "}
+                      · oculto, sin borrar
+                    </span>
+                  )}
+                </>
+              }
+            />
             {present && !o.fixed && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                flush="end"
                 aria-label={`Quitar ${o.name.toLowerCase()}`}
                 title="Borra esta parte y su texto"
                 onClick={() => {
@@ -444,10 +420,9 @@ function Parts({ docId, index }: { docId: string; index: number }) {
                   if (isHiddenPart)
                     setHidden(hidden.filter((c) => c !== o.field));
                 }}
-                className="rounded px-1.5 text-xs text-panel-gray hover:bg-panel-sheet hover:text-panel-ink"
               >
                 Quitar
-              </button>
+              </Button>
             )}
           </div>
         );
@@ -484,42 +459,36 @@ function Design({ docId, index }: { docId: string; index: number }) {
   return (
     <div className="mt-4 flex flex-col gap-4">
       {variants && (
-        <div>
-          <label
-            htmlFor={`${base}-variante`}
-            className="mb-1 block text-sm font-medium"
-          >
-            Estilo
-          </label>
-          <select
-            id={`${base}-variante`}
-            value={variant}
-            onChange={(ev) =>
-              p.setValue(
-                docId,
-                base,
-                withVariant(
-                  s,
-                  ev.target.value,
-                  p.example(s.tipo, ev.target.value),
-                ),
-              )
-            }
-            className={entry}
-          >
-            {variants.map((v) => (
-              <option key={v.value} value={v.value}>
-                {v.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Select
+          size="sm"
+          label="Estilo"
+          value={variant}
+          onChange={(ev) =>
+            p.setValue(
+              docId,
+              base,
+              withVariant(
+                s,
+                ev.target.value,
+                p.example(s.tipo, ev.target.value),
+              ),
+            )
+          }
+        >
+          {variants.map((v) => (
+            <option key={v.value} value={v.value}>
+              {v.name}
+            </option>
+          ))}
+        </Select>
       )}
       {columns && (
-        <Segments
+        <SegmentedControl
+          size="sm"
+          block
           label="Columnas en computadora"
           value={String(columns.value)}
-          change={(v) =>
+          onValueChange={(v) =>
             p.setValue(
               docId,
               `${base}.columnas`,
@@ -527,18 +496,19 @@ function Design({ docId, index }: { docId: string; index: number }) {
               Number(v) === columns.defaultValue ? undefined : Number(v),
             )
           }
-          options={columns.options.map((n) => ({
-            value: String(n),
-            name: String(n),
-            preview: null,
-          }))}
-        />
+        >
+          {columns.options.map((n) => (
+            <Segment key={n} value={String(n)} label={String(n)} />
+          ))}
+        </SegmentedControl>
       )}
       {order && (
-        <Segments
+        <SegmentedControl
+          size="sm"
+          block
           label="En computadora, a la izquierda"
           value={order}
-          change={(v) =>
+          onValueChange={(v) =>
             p.setValue(
               docId,
               `${base}.orden`,
@@ -546,11 +516,10 @@ function Design({ docId, index }: { docId: string; index: number }) {
               v === side ? undefined : v,
             )
           }
-          options={[
-            { value: "contenido", name: "El texto", preview: null },
-            { value: "foto", name: "La foto", preview: null },
-          ]}
-        />
+        >
+          <Segment value="contenido" label="El texto" />
+          <Segment value="foto" label="La foto" />
+        </SegmentedControl>
       )}
     </div>
   );
@@ -594,8 +563,9 @@ function ElementParts({
               className="flex items-center gap-2 border-b border-panel-line py-1.5 text-sm last:border-b-0"
             >
               <span className="min-w-0 flex-1 truncate">{owner ?? o.name}</span>
-              <button
-                type="button"
+              <Button
+                variant={present ? "ghost" : "secondary"}
+                size="sm"
                 aria-label={owner ? `${action}: ${owner}` : action}
                 onClick={() =>
                   window.editor!.setValue(
@@ -604,15 +574,10 @@ function ElementParts({
                     present ? undefined : structuredClone(o.value),
                   )
                 }
-                className={cn(
-                  "shrink-0 rounded px-1.5 py-0.5 text-xs",
-                  present
-                    ? "text-panel-gray hover:bg-panel-sheet hover:text-panel-ink"
-                    : "font-medium text-panel-ink ring-1 ring-panel-line hover:bg-panel-sheet",
-                )}
+                startIcon={present ? undefined : <IconPlus />}
               >
-                {present ? action : `＋ ${action}`}
-              </button>
+                {action}
+              </Button>
             </li>
           );
         })}
@@ -657,8 +622,12 @@ function AddElement({
   const name = (ONE()[list] ?? "elemento").toLowerCase();
   const full = total >= max;
   return (
-    <button
-      type="button"
+    <Button
+      variant="dashed"
+      size="sm"
+      block
+      startIcon={<IconPlus />}
+      className="mt-2"
       disabled={full}
       onClick={() => {
         p.duplicateItem(docId, path, total - 1);
@@ -674,13 +643,12 @@ function AddElement({
         goTo(docId, text ? `${path}.${total}.${text}` : path);
         p.select({ docId, index, element: `${list}.${total}` });
       }}
-      className="mt-2 w-full rounded-md border border-dashed border-panel-line px-3 py-1.5 text-sm font-medium hover:bg-panel-sheet disabled:cursor-default disabled:opacity-50"
     >
-      ＋ Agregar {name}
+      Agregar {name}
       {full && (
         <span className="font-normal text-panel-gray"> · máximo {max}</span>
       )}
-    </button>
+    </Button>
   );
 }
 
@@ -769,41 +737,37 @@ export function Settings() {
     <SidePanel
       label={element ? "Ajustes del elemento" : "Ajustes de la sección"}
     >
-      {element ? (
+      {element && (
         <>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
+            flush="start"
+            startIcon={<IconChevronLeft />}
             onClick={back}
-            className="-ml-1 flex items-center gap-1 rounded px-1 text-sm text-panel-gray hover:bg-panel-sheet hover:text-panel-ink"
           >
-            <ChevronLeft aria-hidden className="size-4" /> Volver a la sección
-          </button>
-          <h2 className="mt-2 text-base font-semibold">
+            Volver a la sección
+          </Button>
+          <h3 className="mt-2 text-base font-semibold">
             {elementName(s, element)}
-          </h2>
-          <p className="text-sm text-panel-gray">
-            {config().sections.names[s.tipo]} › {fieldName(element)}
-          </p>
-        </>
-      ) : (
-        <>
-          <h2 className="text-base font-semibold">Ajustes de la sección</h2>
-          <p className="text-sm text-panel-gray">
-            {config().sections.names[s.tipo]}
-          </p>
+          </h3>
         </>
       )}
+      <p className={cn("text-sm text-panel-gray", !element && "-mt-3")}>
+        {config().sections.names[s.tipo]}
+        {element && ` › ${fieldName(element)}`}
+      </p>
 
       {errors.length > 0 && (
-        <div
-          role="alert"
-          className="mt-4 rounded-md border border-panel-error/40 bg-panel-error/5 p-3 text-sm"
-        >
-          <p className="font-medium text-panel-error">
-            {errors.length === 1
+        <Alert
+          tone="danger"
+          className="mt-4"
+          title={
+            errors.length === 1
               ? "1 campo por corregir"
-              : `${errors.length} campos por corregir`}
-          </p>
+              : `${errors.length} campos por corregir`
+          }
+        >
           <ul className="mt-1 space-y-1">
             {errors.map((x) => (
               <li key={x.ruta + x.mensaje}>
@@ -816,7 +780,7 @@ export function Settings() {
               </li>
             ))}
           </ul>
-        </div>
+        </Alert>
       )}
 
       {element ? (
@@ -866,54 +830,33 @@ export function Settings() {
           {groups.size > 0 && (
             <nav aria-label="Elementos de la sección" className="mt-5">
               <h3 className="mb-1 text-sm font-medium">Elementos</h3>
-              <ul className="flex flex-col rounded-md border border-panel-line">
+              <SelectableList className="-mx-3">
                 {[...groups].map(([el, list]) => {
                   const withError = (e.errors[sel.docId] ?? []).some((x) =>
                     x.ruta.startsWith(`${base}.${el}.`),
                   );
                   return (
-                    <li
+                    <SelectableItem
                       key={el}
-                      className="border-b border-panel-line last:border-b-0"
-                    >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          window.editor!.select({
-                            docId: sel.docId,
-                            index: sel.index,
-                            element: el,
-                          })
-                        }
-                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-panel-sheet"
-                      >
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate font-medium">
-                            {elementName(s, el)}
-                          </span>
-                          <span className="block truncate text-xs text-panel-gray">
-                            {list
-                              .map((a) =>
-                                fieldName(a.path.slice(el.length + 1), a.type),
-                              )
-                              .join(" · ")}
-                          </span>
-                        </span>
-                        {withError && (
-                          <span
-                            aria-label="Tiene campos por corregir"
-                            className="size-2 shrink-0 rounded-full bg-panel-error"
-                          />
-                        )}
-                        <ChevronRight
-                          aria-hidden
-                          className="size-4 shrink-0 text-panel-gray"
-                        />
-                      </button>
-                    </li>
+                      arrow
+                      title={elementName(s, el)}
+                      description={list
+                        .map((a) =>
+                          fieldName(a.path.slice(el.length + 1), a.type),
+                        )
+                        .join(" · ")}
+                      error={withError && "Hay algo por corregir"}
+                      onClick={() =>
+                        window.editor!.select({
+                          docId: sel.docId,
+                          index: sel.index,
+                          element: el,
+                        })
+                      }
+                    />
                   );
                 })}
-              </ul>
+              </SelectableList>
               {lists.map((k) => (
                 <AddElement
                   key={k}

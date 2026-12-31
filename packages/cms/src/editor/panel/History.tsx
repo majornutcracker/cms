@@ -3,8 +3,16 @@
  * it as it was (read only) with a note of what changed. «Restaurar esta versión» publishes it as a new
  * version, without deleting the others.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
-import { cn } from "../cn.ts";
+import { useCallback, useEffect, useState } from "react";
+import {
+  Alert,
+  Badge,
+  Button,
+  Dialog,
+  SelectableItem,
+  SelectableList,
+  SidePanel,
+} from "@majornutcracker/design-system-react";
 import { api, relativeTime, type HistoryVersion } from "../api.ts";
 import { config } from "../config.ts";
 import { documentName } from "../documents.ts";
@@ -42,83 +50,57 @@ function WhatChanged({
   preview: HistoryVersion | null;
   list: Change[];
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const d = ref.current;
-    if (open && !d?.open) d?.showModal();
-    else if (!open && d?.open) d.close();
-  }, [open]);
   return (
-    <dialog
-      ref={ref}
+    <Dialog
+      open={open}
       onClose={close}
-      // A click on the dark backdrop closes it
-      onClick={(ev) => ev.target === ev.currentTarget && ref.current?.close()}
-      aria-labelledby="que-cambio-titulo"
-      className="m-auto w-[min(34rem,calc(100%-2rem))] rounded-lg bg-white p-0 text-panel-ink backdrop:bg-panel-ink/40"
+      title="Qué cambió en esta versión"
+      size="lg"
+      bodyTone="primary"
+      actions={<Button onClick={close}>Cerrar</Button>}
     >
-      <div className="flex max-h-[85dvh] flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto p-6 max-sm:p-4">
-          <h2 id="que-cambio-titulo" className="text-lg font-semibold">
-            Qué cambió en esta versión
-          </h2>
-          <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
-            <dt className="text-panel-gray">Página</dt>
-            <dd>{docName}</dd>
-            <dt className="text-panel-gray">Versión</dt>
-            <dd>
-              {version.version}
-              {onSite ? " · la que ve el sitio" : ""}
-            </dd>
-            <dt className="text-panel-gray">Publicada</dt>
-            <dd>{relativeTime(version.publicadoEn)}</dd>
-            <dt className="text-panel-gray">Por</dt>
-            <dd className="break-words">{version.publicadoPor}</dd>
-            <dt className="text-panel-gray">Comparada con</dt>
-            <dd>
-              {preview
-                ? `la versión ${preview.version} ${ofDate(preview.publicadoEn)}`
-                : "el contenido original del sitio (es la primera versión publicada)"}
-            </dd>
-          </dl>
-          <h3 className="mt-5 text-sm font-semibold">
-            {list.length === 0
-              ? "Sin cambios"
-              : list.length === 1
-                ? "1 cambio"
-                : `${list.length} cambios`}
-          </h3>
-          <ul className="mt-2 flex flex-col divide-y divide-panel-line rounded-md border border-panel-line text-sm">
-            {list.length === 0 && (
-              <li className="px-3 py-2 text-panel-gray">
-                Es igual a la anterior.
-              </li>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+        <dt className="text-panel-gray">Página</dt>
+        <dd>{docName}</dd>
+        <dt className="text-panel-gray">Versión</dt>
+        <dd>
+          {version.version}
+          {onSite ? " · la que ve el sitio" : ""}
+        </dd>
+        <dt className="text-panel-gray">Publicada</dt>
+        <dd>{relativeTime(version.publicadoEn)}</dd>
+        <dt className="text-panel-gray">Por</dt>
+        <dd className="break-words">{version.publicadoPor}</dd>
+        <dt className="text-panel-gray">Comparada con</dt>
+        <dd>
+          {preview
+            ? `la versión ${preview.version} ${ofDate(preview.publicadoEn)}`
+            : "el contenido original del sitio (es la primera versión publicada)"}
+        </dd>
+      </dl>
+      <h3 className="mt-5 text-sm font-semibold">
+        {list.length === 0
+          ? "Sin cambios"
+          : list.length === 1
+            ? "1 cambio"
+            : `${list.length} cambios`}
+      </h3>
+      <ul className="mt-2 flex flex-col divide-y divide-panel-line rounded-md border border-panel-line text-sm">
+        {list.length === 0 && (
+          <li className="px-3 py-2 text-panel-gray">Es igual a la anterior.</li>
+        )}
+        {list.map((c, i) => (
+          <li key={i} className="px-3 py-2">
+            <p>{capitalize(c.text)}</p>
+            {c.parts && c.parts.length > 0 && (
+              <p className="mt-0.5 text-xs text-panel-gray">
+                {c.parts.join(" · ")}
+              </p>
             )}
-            {list.map((c, i) => (
-              <li key={i} className="px-3 py-2">
-                <p>{capitalize(c.text)}</p>
-                {c.parts && c.parts.length > 0 && (
-                  <p className="mt-0.5 text-xs text-panel-gray">
-                    {c.parts.join(" · ")}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <form
-          method="dialog"
-          className="flex justify-end border-t border-panel-line px-6 py-3 max-sm:px-4"
-        >
-          <button
-            type="submit"
-            className="h-9 rounded-md bg-panel-ink px-4 text-sm font-medium text-white"
-          >
-            Cerrar
-          </button>
-        </form>
-      </div>
-    </dialog>
+          </li>
+        ))}
+      </ul>
+    </Dialog>
   );
 }
 
@@ -225,15 +207,15 @@ export function HistoryPanel({ id, size }: { id: string; size: DeviceSize }) {
   const withDraft = e.pending.has(docId);
 
   return (
-    // On a phone, the list of versions goes below, full width (on the side it squeezed the page)
-    <div className="flex h-full max-md:flex-col">
-      <div className="flex min-w-0 flex-1 flex-col">
+    // On phones and tablets, the list of versions goes below, full width (on the side it squeezed the page)
+    <div className="flex h-full max-lg:flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Chosen version: two lines (which version and its changes; the actions) and, on wide
             screens, a single one. The detail of the changes, in a dialog */}
         {view && (
           <div
             role="status"
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-b border-panel-line bg-panel-highlight/40 px-4 py-2 text-sm xl:flex"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-b border-panel-line bg-panel-tint px-4 py-2 text-sm xl:flex"
           >
             <p
               className="min-w-0 truncate xl:flex-1"
@@ -256,71 +238,56 @@ export function HistoryPanel({ id, size }: { id: string; size: DeviceSize }) {
               )}
             </p>
             {!confirming && detail && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => setShowChanges(true)}
-                className="shrink-0 font-medium underline underline-offset-2"
               >
                 {detail.list.length > 1
                   ? `Ver ${detail.list.length} cambios`
                   : "Ver qué cambió"}
-              </button>
+              </Button>
             )}
             <div className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-2 xl:shrink-0">
               {!confirming && view.version !== versions?.[0]?.version && (
-                <button
-                  type="button"
-                  onClick={() => setConfirming(true)}
-                  className="rounded-md bg-panel-ink px-3 py-1.5 font-medium text-white"
-                >
+                <Button size="sm" onClick={() => setConfirming(true)}>
                   Restaurar esta versión
-                </button>
+                </Button>
               )}
               {confirming && (
                 <>
-                  <button
-                    type="button"
+                  <Button
+                    size="sm"
                     disabled={busy}
                     onClick={() => void restore()}
-                    className="rounded-md bg-panel-ink px-3 py-1.5 font-medium text-white disabled:opacity-40"
                   >
                     {busy ? "Restaurando…" : "Sí, restaurar"}
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => setConfirming(false)}
-                    className="rounded-md px-3 py-1.5 hover:bg-white/60"
                   >
                     Cancelar
-                  </button>
+                  </Button>
                 </>
               )}
               {!confirming && (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => void choose(null)}
-                  className="underline underline-offset-2"
                 >
                   Volver a lo que estoy editando
-                </button>
+                </Button>
               )}
             </div>
           </div>
         )}
         {!view && note && (
-          <div
-            role="status"
-            className="flex items-center justify-between gap-4 border-b border-panel-line bg-panel-highlight/40 px-4 py-2 text-sm"
-          >
-            <p className="min-w-0">{note}</p>
-            <button
-              type="button"
-              onClick={() => setNote(null)}
-              className="shrink-0 underline underline-offset-2"
-            >
-              Cerrar
-            </button>
-          </div>
+          <Alert variant="banner" onClose={() => setNote(null)}>
+            {note}
+          </Alert>
         )}
         {view && detail && (
           <WhatChanged
@@ -338,72 +305,40 @@ export function HistoryPanel({ id, size }: { id: string; size: DeviceSize }) {
         </div>
       </div>
 
-      <aside
-        aria-label="Historial"
-        className="w-72 shrink-0 overflow-y-auto border-l border-panel-line bg-white p-4 max-md:max-h-[40dvh] max-md:w-full max-md:border-t max-md:border-l-0"
-      >
-        <h2 className="text-base font-semibold">Historial</h2>
-        <p className="mt-1 text-sm text-panel-gray">{documentName(docId)}</p>
-
-        <ol className="mt-4 flex flex-col gap-1">
-          <li>
-            <button
-              type="button"
-              aria-current={!view ? "true" : undefined}
-              onClick={() => void choose(null)}
-              className={cn(
-                "w-full rounded-md px-3 py-2 text-left text-sm",
-                !view ? "bg-panel-highlight/60" : "hover:bg-panel-sheet",
-              )}
-            >
-              <span className="block font-medium">Lo que estás editando</span>
-              <span className="text-panel-gray">
-                {withDraft
-                  ? "Con cambios sin publicar"
-                  : "Igual a lo publicado"}
-              </span>
-            </button>
-          </li>
-          {versions === null && (
-            <li className="px-3 py-2 text-sm text-panel-gray">Cargando…</li>
-          )}
-          {versions?.length === 0 && (
-            <li className="px-3 py-2 text-sm text-panel-gray">
-              Todavía no se publicó ninguna versión: el sitio muestra el
-              contenido original.
-            </li>
-          )}
+      <SidePanel label="Historial" sheetHeight="40dvh">
+        <p className="-mt-3 mb-3 text-panel-gray">{documentName(docId)}</p>
+        <SelectableList className="-mx-3">
+          <SelectableItem
+            title="Lo que estás editando"
+            description={
+              withDraft ? "Con cambios sin publicar" : "Igual a lo publicado"
+            }
+            current={!view}
+            onClick={() => void choose(null)}
+          />
           {versions?.map((v, i) => (
-            <li key={v.version}>
-              <button
-                type="button"
-                aria-current={view?.version === v.version ? "true" : undefined}
-                onClick={() => void choose(v)}
-                className={cn(
-                  "w-full rounded-md px-3 py-2 text-left text-sm",
-                  view?.version === v.version
-                    ? "bg-panel-highlight/60"
-                    : "hover:bg-panel-sheet",
-                )}
-              >
-                <span className="flex items-center justify-between gap-2">
-                  <span className="font-medium">
-                    {relativeTime(v.publicadoEn)}
-                  </span>
-                  {i === 0 && (
-                    <span className="rounded bg-panel-sheet px-1.5 py-0.5 text-xs">
-                      En el sitio
-                    </span>
-                  )}
-                </span>
-                <span className="text-panel-gray" title={v.publicadoPor}>
+            <SelectableItem
+              key={v.version}
+              title={relativeTime(v.publicadoEn)}
+              description={
+                <span title={v.publicadoPor}>
                   {user(v.publicadoPor)} · versión {v.version}
                 </span>
-              </button>
-            </li>
+              }
+              end={i === 0 && <Badge tone="success">En el sitio</Badge>}
+              current={view?.version === v.version}
+              onClick={() => void choose(v)}
+            />
           ))}
-        </ol>
-      </aside>
+        </SelectableList>
+        {versions === null && <p className="py-2 text-panel-gray">Cargando…</p>}
+        {versions?.length === 0 && (
+          <p className="py-2 text-panel-gray">
+            Todavía no se publicó ninguna versión: el sitio muestra el contenido
+            original.
+          </p>
+        )}
+      </SidePanel>
     </div>
   );
 }
