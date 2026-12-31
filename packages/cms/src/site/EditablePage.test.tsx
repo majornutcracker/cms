@@ -92,4 +92,20 @@ describe("publishedSection", () => {
     });
     expect(s).toEqual(before);
   });
+
+  it("a hidden part never reaches Object.prototype", () => {
+    const { toString, toLocaleString } = Object.prototype;
+    const s = text("a", {
+      ocultos: [
+        "__proto__.toLocaleString",
+        "constructor.prototype.toString",
+        "foto.__proto__.toString",
+        "no.existe",
+      ],
+      foto: { id: "x" },
+    });
+    expect(publishedSection(s)).toEqual(s);
+    expect(Object.prototype.toString).toBe(toString);
+    expect(Object.prototype.toLocaleString).toBe(toLocaleString);
+  });
 });

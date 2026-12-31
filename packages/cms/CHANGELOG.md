@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `publishedSection` (and `<EditablePage>`) no longer follows a hidden part's path into `Object.prototype`:
+  a document with `"__proto__.toString"` in `ocultos` deleted that method for the whole page.
+
 ## [0.3.0] - 2026-12-31
 
 ### Added
