@@ -20,21 +20,32 @@ function withoutHidden(value: unknown): unknown {
 }
 
 /**
+ * A copy without the field at the end of `path`. It only goes through the value's own fields: a path
+ * written by hand (`__proto__.toString`) finds nothing.
+ */
+function withoutField(value: unknown, path: readonly string[]): unknown {
+  if (!value || typeof value !== "object") return value;
+  const [key, ...rest] = path;
+  if (Array.isArray(value))
+    return value.map((x, i) =>
+      rest.length && String(i) === key ? withoutField(x, rest) : x,
+    );
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([k]) => rest.length || k !== key)
+      .map(([k, x]) => [k, k === key ? withoutField(x, rest) : x]),
+  );
+}
+
+/**
  * A section as it is published: without its hidden parts (`ocultos`, which keep their content in the
  * document) nor the hidden elements of its lists. It returns a copy.
  */
 export function publishedSection<S extends Section>(section: S): S {
-  const copy = withoutHidden(section) as Record<string, unknown>;
-  for (const field of section.ocultos ?? []) {
-    const keys = field.split(".");
-    const last = keys.pop()!;
-    let holder: unknown = copy;
-    for (const k of keys)
-      holder = (holder as Record<string, unknown> | undefined)?.[k];
-    if (holder && typeof holder === "object")
-      delete (holder as Record<string, unknown>)[last];
-  }
-  return copy as S;
+  return (section.ocultos ?? []).reduce<unknown>(
+    (copy, field) => withoutField(copy, field.split(".")),
+    withoutHidden(section),
+  ) as S;
 }
 
 /** If a section breaks, `recover` says whether there is other content to paint instead. */
