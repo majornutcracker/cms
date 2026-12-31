@@ -118,7 +118,16 @@ If the site writes its own settings components with Tailwind 4, build them with 
 @source "./cms"; /* the site's settings components */
 ```
 
-Plus Jakarta Sans (400, 500 and 600) is loaded by the client. The editor never imports from a site: a
+The panel is built with `@majornutcracker/design-system-react`, and the `panel-*` tokens point to its
+tokens (`--mn-*`). DM Sans (400, 500 and 600) and Sora (600) are loaded by the client. The «Powered by
+Majornutcracker» logo comes from `https://cdn.majornutcracker.com`: allow it in `img-src` if the panel sends
+a Content-Security-Policy.
+
+Each person chooses the panel's theme (light, dark or the system's) in the account menu. For the site's own
+settings to follow it, use the `panel-*` tokens: `bg-panel-bg`, not `bg-white`. `brand.LogoDark` is the logo for
+the dark theme; without it, `Logo` goes on a white plate.
+
+The editor never imports from a site: a
 component it needs from the site (the promotion popup, a section thumbnail) comes through the canvas entry
 or the configuration. ESLint enforces it (`no-restricted-imports`).
 
