@@ -238,7 +238,12 @@ export interface EditorCopy {
  */
 export interface EditorConfig {
   /** The organization: its logo in the bar (its height comes in `className`) and its name in the guide's title */
-  brand: { name: string; Logo: ComponentType<{ className?: string }> };
+  brand: {
+    name: string;
+    Logo: ComponentType<{ className?: string }>;
+    /** The logo for the dark theme. Without it, `Logo` goes on a white plate */
+    LogoDark?: ComponentType<{ className?: string }>;
+  };
   /** Prefix of the editor's keys in localStorage (drafts and preferences): never change it */
   storagePrefix: string;
   /** Locale of dates and numbers. Default `es`, the language of the panel */

@@ -4,7 +4,8 @@
  * it leads (a page or an external link: dropdowns are not nested).
  */
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Button, CollapsibleList } from "@majornutcracker/design-system-react";
+import { IconPlus } from "@tabler/icons-react";
 import type { Page } from "../model.ts";
 import { actionSummary, type ActionKind } from "../actions.ts";
 import { useEditor } from "../store.ts";
@@ -53,19 +54,21 @@ function Options({ docId, path }: { docId: string; path: string }) {
         <h4 className="text-sm font-medium">
           Opciones ({list.length} de {MAX_OPTIONS})
         </h4>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
+          flush="end"
+          startIcon={<IconPlus />}
           disabled={list.length >= MAX_OPTIONS}
           onClick={() => {
             p.setValue(docId, path, [...list, newOption()]);
             setOpen(list.length);
           }}
-          className="flex items-center gap-1 rounded px-2 py-1 text-sm hover:bg-panel-sheet disabled:opacity-40"
         >
-          <Plus aria-hidden className="size-4" /> Agregar
-        </button>
+          Agregar
+        </Button>
       </div>
-      <ol className="flex flex-col gap-2">
+      <CollapsibleList>
         {list.map((o, i) => (
           <CollapsibleCard
             key={i}
@@ -94,7 +97,7 @@ function Options({ docId, path }: { docId: string; path: string }) {
             <TextField
               docId={docId}
               path={`${path}.${i}.descripcion`}
-              label="Descripción breve (opcional)"
+              label="Descripción breve"
               optional
             />
             <IconPicker
@@ -110,7 +113,7 @@ function Options({ docId, path }: { docId: string; path: string }) {
             />
           </CollapsibleCard>
         ))}
-      </ol>
+      </CollapsibleList>
     </section>
   );
 }

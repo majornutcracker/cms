@@ -1,7 +1,7 @@
 /**
- * Container of the settings of what is selected. On a computer it is the right column; on phones and
- * tablets, a sheet below that pushes the canvas up (it does not cover it: the end of the page can
- * still be reached by scrolling). It can always be closed: closing clears the selection.
+ * Container of the settings of what is selected: the design system's side panel (a column on a computer; on
+ * phones and tablets, a sheet below that pushes the canvas up without covering it). Closing it clears
+ * the selection.
  *
  * On phones and tablets, while the keyboard is open to type on the page (not in the sheet), the sheet
  * hides and leaves all the room to the text; when the keyboard closes, it comes back.
@@ -13,7 +13,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { X } from "lucide-react";
+import { SidePanel as Panel } from "@majornutcracker/design-system-react";
 
 /**
  * Must the sheet hide? On screens under 1024 px, with the keyboard open (the visible area is more than
@@ -48,57 +48,38 @@ function useHiddenByKeyboard(sheet: RefObject<HTMLElement | null>) {
 
 export function SidePanel({
   label,
+  hideLabel,
   children,
   closable = true,
-  sheetHeight = "max-h-[55dvh]",
-  className,
+  footer,
+  width,
+  sheetHeight,
 }: {
+  /** Title of the panel */
   label: string;
+  /** Keeps the title for screen readers only */
+  hideLabel?: boolean;
   children: ReactNode;
   /** With the X that clears the selection (the Avisos tab has nothing to close) */
   closable?: boolean;
-  /** Maximum height of the sheet on phones and tablets */
+  /** Stays in view while the content scrolls */
+  footer?: ReactNode;
+  /** In pixels, on a computer */
+  width?: number;
+  /** Maximum height of the sheet on phones and tablets, as a CSS length */
   sheetHeight?: string;
-  /** Extra classes (for example, another width on a computer) */
-  className?: string;
 }) {
   const sheet = useRef<HTMLElement>(null);
   const hidden = useHiddenByKeyboard(sheet);
   return (
-    <aside
+    <Panel
       ref={sheet}
-      aria-label={label}
-      className={[
-        // With !: some sheets are flex (Avisos)
-        hidden && "hidden!",
-        "relative shrink-0 overflow-x-hidden overflow-y-auto bg-white p-4",
-        // Phones and tablets: a sheet below, in the flow (the canvas shrinks above it, not covered)
-        sheetHeight,
-        "w-full rounded-t-2xl border-t border-panel-line pt-6 shadow-[0_-8px_24px_rgb(28_36_48/0.12)]",
-        // Computer: a column on the right
-        "lg:max-h-none lg:w-80 lg:rounded-none lg:border-t-0 lg:border-l lg:pt-4 lg:shadow-none",
-        className,
-      ]
-        .filter(Boolean)
-        .join(" ")}
+      {...{ label, hideLabel, footer, width, sheetHeight }}
+      onClose={closable ? () => window.editor!.select(null) : undefined}
+      closeLabel="Cerrar los ajustes"
+      className={hidden ? "hidden" : undefined}
     >
-      {/* Handle of the sheet (phone only) */}
-      <span
-        aria-hidden
-        className="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-panel-line lg:hidden"
-      />
-      {closable && (
-        <button
-          type="button"
-          aria-label="Cerrar los ajustes"
-          title="Cerrar"
-          onClick={() => window.editor!.select(null)}
-          className="absolute top-3 right-3 grid size-8 place-items-center rounded-md text-panel-gray hover:bg-panel-sheet hover:text-panel-ink"
-        >
-          <X aria-hidden className="size-4" />
-        </button>
-      )}
       {children}
-    </aside>
+    </Panel>
   );
 }

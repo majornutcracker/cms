@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Light and dark themes.** Each person chooses «Claro», «Oscuro» or «Sistema» in the account menu; it is
+  kept in the browser, and the guide follows it. The default is «Claro», as until now. The canvas does not
+  change: it is the site's page.
+- `brand.LogoDark` (optional): the logo for the dark theme. Without it, `Logo` goes on a white plate.
+- The `panel-bg` token (`bg-panel-bg`): the background of the panel's pieces in the current theme. A client's
+  own settings that use `bg-white` stay white in the dark theme: change them to `bg-panel-bg`.
+- `SidePanel` accepts `hideLabel`, `footer` and `width`.
+- The panel shows «Powered by Majornutcracker», with the logo from `https://cdn.majornutcracker.com`. A panel
+  with a Content-Security-Policy must allow that origin in `img-src`; otherwise the logo's text shows.
+
+### Changed
+
+- **`SidePanel` shows its `label` as the title.** A client that wrote its own `<h2>` inside removes it, or
+  passes `hideLabel`. Its `sheetHeight` is now a CSS length (`"42dvh"`) instead of a class, and `className`
+  is gone.
+- The panel uses Majornutcracker's design system (`@majornutcracker/design-system-react`): its buttons,
+  fields, dialogs, tabs, colors and icons. The `panel-*` tokens keep their names and point to its tokens.
+- **The panel's fonts are now DM Sans (400, 500 and 600) and Sora (600)** instead of Plus Jakarta Sans. The
+  client loads them, for example from `@fontsource/dm-sans` and `@fontsource/sora`.
+- The canvas's marks (selection, handles, warnings) use the same colors.
+
+### Fixed
+
+- In «Computadora» the canvas uses all the room it has: it left its margin twice.
+- The «Agregar sección» gallery no longer depends on the site's CSS reset: without one, it showed bullets and
+  an unstyled «Cerrar» button.
+- The guide's highlighted words no longer show the browser's yellow behind the panel's color.
+
 ## [0.2.1] - 2026-12-26
 
 ### Fixed

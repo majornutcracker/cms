@@ -89,7 +89,8 @@
     "clean": "rm -rf dist .turbo"
   },
   "dependencies": {
-    "lucide-react": "^1.89.0"
+    "@majornutcracker/design-system-react": "^0.4.0",
+    "@tabler/icons-react": "^3.64.0"
   },
   "peerDependencies": {
     "react": "^19.1.0",

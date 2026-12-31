@@ -91,9 +91,12 @@ export function Gallery({
       if (before?.isConnected) before.focus();
     };
   }, [close]);
+  // It is a piece of the panel, not of the page: it goes in the panel's theme
+  const dark = window.parent.document.documentElement.dataset.theme === "dark";
   return (
     <div
       className="ed-gallery"
+      data-ed-dark={dark || undefined}
       role="dialog"
       aria-modal
       aria-label="Agregar sección"

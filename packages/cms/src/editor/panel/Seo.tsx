@@ -7,7 +7,13 @@
  * impact it has and when changing it does pay off, and warns on every page whose title changed.
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { Check, Copy, Lightbulb, TriangleAlert } from "lucide-react";
+import { Button, FieldError } from "@majornutcracker/design-system-react";
+import {
+  IconAlertTriangle,
+  IconBulb,
+  IconCheck,
+  IconCopy,
+} from "@tabler/icons-react";
 import { cn } from "../cn.ts";
 import { config } from "../config.ts";
 import { useEditor } from "../store.ts";
@@ -93,8 +99,8 @@ function Editable({
           )
         }
         className={cn(
-          "block w-full resize-none overflow-hidden rounded-sm bg-transparent outline-none",
-          "hover:bg-panel-sheet/60 focus:bg-panel-highlight/15 focus:ring-2 focus:ring-panel-highlight",
+          "block w-full resize-none overflow-hidden rounded-md bg-transparent outline-none",
+          "hover:bg-panel-sheet/60 focus:bg-panel-tint focus:ring-2 focus:ring-panel-highlight",
           error &&
             "underline decoration-panel-error decoration-wavy underline-offset-4",
           className,
@@ -105,19 +111,15 @@ function Editable({
         className={cn(
           "pointer-events-none absolute -bottom-5 right-0 rounded px-1.5 text-[11px] font-medium opacity-0 group-focus-within:opacity-100",
           n > max
-            ? "bg-panel-error text-white"
+            ? "bg-(--mn-danger-fill) text-white"
             : n > max * 0.9
-              ? "bg-panel-highlight text-panel-ink"
-              : "bg-panel-ink text-white",
+              ? "bg-panel-tint text-panel-accent"
+              : "bg-panel-ink text-panel-bg",
         )}
       >
         {n} / {max}
       </span>
-      {error && (
-        <p role="alert" className="mt-1 text-xs text-panel-error">
-          {error}
-        </p>
-      )}
+      <FieldError>{error}</FieldError>
     </div>
   );
 }
@@ -166,23 +168,19 @@ function CopyUrl({ address, page }: { address: string; page: string }) {
       >
         {address}
       </span>
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        size="sm"
         aria-label={`Copiar la dirección de ${page}`}
+        startIcon={copied ? <IconCheck /> : <IconCopy />}
         onClick={() =>
           copy(address)
             .then(() => setCopied(true))
             .catch(() => setFailed(true))
         }
-        className="flex shrink-0 items-center gap-1 rounded-sm px-2 py-1 text-xs font-medium ring-1 ring-panel-line hover:bg-panel-sheet"
       >
-        {copied ? (
-          <Check aria-hidden className="size-3.5" />
-        ) : (
-          <Copy aria-hidden className="size-3.5" />
-        )}
         {copied ? "Copiada" : "Copiar"}
-      </button>
+      </Button>
       {/* The screen reader announces it */}
       <span role="status" className="sr-only">
         {copied ? "Dirección copiada" : failed ? "No se pudo copiar" : ""}
@@ -200,7 +198,7 @@ function Tips() {
   return (
     <section
       aria-labelledby="seo-consejos"
-      className="rounded-md bg-white p-5 shadow-[0_2px_12px_rgb(28_36_48/0.08)]"
+      className="rounded-lg border border-panel-line bg-panel-bg p-5"
     >
       <h2 id="seo-consejos" className="text-sm font-semibold">
         Antes de cambiar un título o una descripción
@@ -208,7 +206,10 @@ function Tips() {
       <div className="mt-3 grid gap-5 text-sm md:grid-cols-2">
         <div>
           <h3 className="flex items-center gap-2 font-medium">
-            <TriangleAlert aria-hidden className="size-4 text-panel-error" />
+            <IconAlertTriangle
+              aria-hidden
+              className="size-4 text-panel-error"
+            />
             Qué impacto tiene
           </h3>
           <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-panel-gray">
@@ -232,7 +233,7 @@ function Tips() {
         </div>
         <div>
           <h3 className="flex items-center gap-2 font-medium">
-            <Lightbulb aria-hidden className="size-4 text-panel-gray" />
+            <IconBulb aria-hidden className="size-4 text-panel-gray" />
             Cuándo sí conviene cambiarlo
           </h3>
           <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-panel-gray">
@@ -274,7 +275,7 @@ export function Seo() {
   return (
     // relative: the screen-reader-only texts (sr-only, absolute position) stay inside this box;
     // otherwise, they are placed relative to the page and add a second scroll
-    <div className="relative h-full overflow-auto bg-panel-sheet p-6">
+    <div className="relative h-full overflow-auto bg-(--mn-surface) p-6">
       <div className="mx-auto flex max-w-5xl flex-col gap-6">
         <header>
           <h1 className="text-lg font-semibold">SEO y buscadores</h1>
@@ -293,7 +294,7 @@ export function Seo() {
             <section
               key={p.ruta}
               aria-labelledby={`seo-${i}`}
-              className="rounded-md bg-white p-5 shadow-[0_2px_12px_rgb(28_36_48/0.08)]"
+              className="rounded-lg border border-panel-line bg-panel-bg p-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                 <h2 id={`seo-${i}`} className="text-sm font-semibold">
@@ -302,10 +303,13 @@ export function Seo() {
                 <CopyUrl address={`${url}${p.ruta}`} page={pageName(p.ruta)} />
               </div>
               <div className="mt-3 grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-                {/* Google result */}
-                <div className="max-w-[40rem] font-[Arial,sans-serif]">
+                {/* Google result: always on white, as it is seen */}
+                <div
+                  data-theme="light"
+                  className="max-w-[40rem] self-start rounded-lg border border-panel-line bg-panel-bg p-4 font-[Arial,sans-serif] text-panel-ink"
+                >
                   <div className="flex items-center gap-3">
-                    <span className="grid size-7 place-items-center rounded-full border border-panel-line bg-white">
+                    <span className="grid size-7 place-items-center rounded-full border border-panel-line bg-panel-bg">
                       <img src={favicon} alt="" className="size-4" />
                     </span>
                     <span className="min-w-0 leading-tight">
@@ -359,9 +363,9 @@ export function Seo() {
                     publishedTitle(p.ruta) !== p.titulo && (
                       <div
                         role="note"
-                        className="mt-6 flex gap-2 rounded-sm border-l-4 border-panel-highlight bg-panel-highlight/10 px-3 py-2 font-panel text-xs text-panel-ink"
+                        className="mt-6 flex gap-2 rounded-md border-l-4 border-panel-highlight bg-panel-tint px-3 py-2 font-panel text-xs text-panel-ink"
                       >
-                        <TriangleAlert
+                        <IconAlertTriangle
                           aria-hidden
                           className="mt-px size-4 shrink-0"
                         />
@@ -380,7 +384,7 @@ export function Seo() {
                 {/* Card when sharing (WhatsApp, Facebook) */}
                 <figure
                   aria-label="Vista al compartir en WhatsApp o Facebook"
-                  className="overflow-hidden rounded-lg border border-panel-line bg-[#f0f2f5] text-[#111b21]"
+                  className="self-start overflow-hidden rounded-lg border border-panel-line bg-[#f0f2f5] text-[#111b21]"
                 >
                   <img
                     src={shareImage}
@@ -404,7 +408,7 @@ export function Seo() {
 
         <section
           aria-labelledby="seo-404"
-          className="rounded-md bg-white p-5 shadow-[0_2px_12px_rgb(28_36_48/0.08)]"
+          className="rounded-lg border border-panel-line bg-panel-bg p-5"
         >
           <h2 id="seo-404" className="text-sm font-semibold">
             Página no encontrada

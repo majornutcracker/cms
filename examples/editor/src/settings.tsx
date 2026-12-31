@@ -19,7 +19,6 @@ export function RegionSettings({
   return (
     <SidePanel label={name}>
       <div className="flex flex-col gap-3">
-        <h2 className="text-sm font-semibold">{name}</h2>
         {region === "header" ? (
           <>
             <TextField docId={docId} path="nombre" label="Nombre" />
@@ -53,7 +52,6 @@ export function WidgetSettings({
   return (
     <SidePanel label="Botón del menú">
       <div className="flex flex-col gap-3">
-        <h2 className="text-sm font-semibold">Botón del menú</h2>
         <ButtonEditor
           docId={docId}
           path={widget}

@@ -2,7 +2,8 @@
  * Chips of the variables a text uses («correo: hola@…»), with a help that explains how they are used
  * and opens «Información compartida». A variable that does not exist is marked.
  */
-import { CircleHelp } from "lucide-react";
+import { Badge } from "@majornutcracker/design-system-react";
+import { IconHelpCircle } from "@tabler/icons-react";
 import { variablesIn } from "../../schema/variables.ts";
 import { config } from "../config.ts";
 import { showSharedInfo, useEditor } from "../store.ts";
@@ -18,18 +19,11 @@ export function VariableChips({ text }: { text: string }) {
       {used.map((k) => {
         const exists = variables.some((v) => v.key === k);
         return (
-          <span
-            key={k}
-            className={
-              exists
-                ? "max-w-full truncate rounded-full bg-panel-sheet px-2 py-0.5 text-xs"
-                : "rounded-full bg-panel-error/10 px-2 py-0.5 text-xs text-panel-error"
-            }
-          >
+          <Badge key={k} tone={exists ? "neutral" : "danger"}>
             {exists
               ? `${k}: ${variableValues[k] || "(vacío)"}`
               : `{${k}} no existe`}
-          </span>
+          </Badge>
         );
       })}
       <button
@@ -39,7 +33,7 @@ export function VariableChips({ text }: { text: string }) {
         aria-label="Qué son las variables: abre Información compartida"
         className="grid size-6 place-items-center rounded-full text-panel-gray hover:bg-panel-sheet hover:text-panel-ink"
       >
-        <CircleHelp aria-hidden className="size-4" />
+        <IconHelpCircle aria-hidden className="size-4" />
       </button>
     </div>
   );

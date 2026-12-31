@@ -4,11 +4,11 @@
  * controls to reorder and remove it.
  */
 import type { ReactNode } from "react";
-import { ArrowDown, ArrowUp, ChevronRight, X } from "lucide-react";
-import { cn } from "../cn.ts";
-
-const buttonIcon =
-  "grid size-7 shrink-0 place-items-center rounded hover:bg-panel-sheet disabled:opacity-30 disabled:hover:bg-transparent";
+import {
+  CollapsibleItem,
+  IconButton,
+} from "@majornutcracker/design-system-react";
+import { IconArrowDown, IconArrowUp, IconX } from "@tabler/icons-react";
 
 export function CollapsibleCard({
   title,
@@ -37,76 +37,44 @@ export function CollapsibleCard({
   children: ReactNode;
 }) {
   return (
-    <li
-      className={cn(
-        "rounded-md border bg-white",
-        open ? "border-panel-ink" : "border-panel-line",
-        withError && !open && "border-panel-error",
-      )}
-    >
-      <div className="flex items-center gap-1 py-1 pr-1 pl-2">
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={toggle}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded py-1 text-left"
-        >
-          <ChevronRight
-            aria-hidden
-            className={cn(
-              "size-4 shrink-0 text-panel-gray transition-transform",
-              open && "rotate-90",
-            )}
-          />
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-medium">
-              {title || "Sin texto"}
-            </span>
-            <span
-              className={cn(
-                "block truncate text-xs",
-                withError ? "text-panel-error" : "text-panel-gray",
-              )}
-            >
-              {withError ? "Hay algo por corregir" : summary}
-            </span>
-          </span>
-        </button>
-        <button
-          type="button"
-          aria-label={`Subir ${name}`}
-          disabled={!moveUp}
-          onClick={moveUp}
-          className={buttonIcon}
-        >
-          <ArrowUp aria-hidden className="size-4" />
-        </button>
-        <button
-          type="button"
-          aria-label={`Bajar ${name}`}
-          disabled={!moveDown}
-          onClick={moveDown}
-          className={buttonIcon}
-        >
-          <ArrowDown aria-hidden className="size-4" />
-        </button>
-        {remove !== undefined && (
-          <button
-            type="button"
-            aria-label={`Quitar ${name}`}
-            disabled={!remove}
-            onClick={remove ?? undefined}
-            className={buttonIcon}
+    <CollapsibleItem
+      title={title || "Sin texto"}
+      summary={summary}
+      error={withError && "Hay algo por corregir"}
+      open={open}
+      onOpenChange={toggle}
+      actions={
+        <>
+          <IconButton
+            size="sm"
+            label={`Subir ${name}`}
+            disabled={!moveUp}
+            onClick={moveUp}
           >
-            <X aria-hidden className="size-4" />
-          </button>
-        )}
-      </div>
-      {open && (
-        <div className="flex flex-col gap-3 border-t border-panel-line p-2">
-          {children}
-        </div>
-      )}
-    </li>
+            <IconArrowUp />
+          </IconButton>
+          <IconButton
+            size="sm"
+            label={`Bajar ${name}`}
+            disabled={!moveDown}
+            onClick={moveDown}
+          >
+            <IconArrowDown />
+          </IconButton>
+          {remove !== undefined && (
+            <IconButton
+              size="sm"
+              label={`Quitar ${name}`}
+              disabled={!remove}
+              onClick={remove ?? undefined}
+            >
+              <IconX />
+            </IconButton>
+          )}
+        </>
+      }
+    >
+      {children}
+    </CollapsibleItem>
   );
 }

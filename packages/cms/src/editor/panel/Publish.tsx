@@ -3,11 +3,16 @@
  * footer or the shared info be checked too if they have changes, and the «Cambios sin publicar» list
  * shows everything with a draft in this browser.
  */
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { CircleCheck, TriangleAlert } from "lucide-react";
+import { useState } from "react";
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  Popover,
+} from "@majornutcracker/design-system-react";
+import { IconAlertTriangle, IconCircleCheck } from "@tabler/icons-react";
 import { config } from "../config.ts";
 import { isGlobal, documentName } from "../documents.ts";
-import { cn } from "../cn.ts";
 import { relativeTime } from "../api.ts";
 import {
   discard,
@@ -28,7 +33,6 @@ export function PublishDialog({
   ids: string[];
   close: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
   const [marked, setMarked] = useState<string[]>([]);
   // On opening all are checked (adjusted during the render: ids changes identity on each render)
   const [wasOpen, setWasOpen] = useState(false);
@@ -36,56 +40,56 @@ export function PublishDialog({
     setWasOpen(open);
     if (open) setMarked(ids);
   }
-  useEffect(() => {
-    const d = ref.current;
-    if (open) {
-      if (!d?.open) d?.showModal();
-    } else if (d?.open) d.close();
-  }, [open]);
   const seo = config().modules.seo?.docId;
   const withSeo = !!seo && marked.includes(seo);
   return (
-    <dialog
-      ref={ref}
+    <Dialog
+      open={open}
       onClose={close}
-      aria-labelledby="publicar-titulo"
-      className="m-auto w-[min(30rem,calc(100%-2rem))] rounded-lg bg-white p-6 text-panel-ink backdrop:bg-panel-ink/40"
+      title="Publicar"
+      bodyTone="primary"
+      actions={
+        <>
+          <Button variant="ghost" onClick={close}>
+            Cancelar
+          </Button>
+          <Button
+            variant="accent"
+            disabled={!marked.length}
+            onClick={() => {
+              close();
+              void publish(ids.filter((x) => marked.includes(x)));
+            }}
+          >
+            Publicar
+          </Button>
+        </>
+      }
     >
-      <h2 id="publicar-titulo" className="text-lg font-semibold">
-        Publicar
-      </h2>
-      <fieldset className="mt-3">
-        <legend className="text-sm text-panel-gray">
+      <fieldset>
+        <legend className="text-sm">
           Se publica como versión nueva y queda en el historial.
         </legend>
-        <ul className="mt-3 flex flex-col gap-2">
+        <ul className="mt-3 flex flex-col gap-3">
           {ids.map((id, i) => (
             <li key={id}>
-              <label className="flex items-start gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="mt-0.5 size-4"
-                  checked={marked.includes(id)}
-                  onChange={(ev) =>
-                    setMarked((m) =>
-                      ev.target.checked
-                        ? [...m, id]
-                        : m.filter((x) => x !== id),
-                    )
-                  }
-                />
-                <span>
-                  <span className="font-medium">{documentName(id)}</span>
-                  {i === 0 && !isGlobal(id) && id !== seo && (
-                    <span className="text-panel-gray"> · esta página</span>
-                  )}
-                  {isGlobal(id) && (
-                    <span className="block text-panel-gray">
-                      Se ve en todas las páginas
-                    </span>
-                  )}
-                </span>
-              </label>
+              <Checkbox
+                label={
+                  <>
+                    <span className="font-medium">{documentName(id)}</span>
+                    {i === 0 && !isGlobal(id) && id !== seo && (
+                      <span className="text-panel-gray"> · esta página</span>
+                    )}
+                  </>
+                }
+                help={isGlobal(id) ? "Se ve en todas las páginas" : undefined}
+                checked={marked.includes(id)}
+                onChange={(ev) =>
+                  setMarked((m) =>
+                    ev.target.checked ? [...m, id] : m.filter((x) => x !== id),
+                  )
+                }
+              />
             </li>
           ))}
         </ul>
@@ -95,24 +99,7 @@ export function PublishDialog({
           ? "El SEO actualiza el sitio completo: tarda 1 o 2 minutos."
           : "Se verá en el sitio en unos segundos."}
       </p>
-      <form method="dialog" className="mt-6 flex justify-end gap-2">
-        <button
-          type="submit"
-          className="h-9 rounded-md px-4 text-sm hover:bg-panel-sheet"
-        >
-          Cancelar
-        </button>
-        <button
-          type="submit"
-          autoFocus
-          disabled={!marked.length}
-          onClick={() => void publish(ids.filter((x) => marked.includes(x)))}
-          className="h-9 rounded-md bg-panel-ink px-4 text-sm font-medium text-white disabled:opacity-40"
-        >
-          Publicar
-        </button>
-      </form>
-    </dialog>
+    </Dialog>
   );
 }
 
@@ -126,25 +113,7 @@ export function UnpublishedChanges({
   publishOnly: (id: string) => void;
 }) {
   const e = useEditor();
-  const [open, setOpen] = useState(false);
   const [discarding, setDiscarding] = useState<string | null>(null);
-  const box = useRef<HTMLDivElement>(null);
-  /** Where the list starts on a phone: right below the button */
-  const [top, setTop] = useState(0);
-  useEffect(() => {
-    if (!open) return;
-    setTop((box.current?.getBoundingClientRect().bottom ?? 0) + 8);
-    const outside = (ev: MouseEvent) => {
-      if (!box.current?.contains(ev.target as Node)) setOpen(false);
-    };
-    const esc = (ev: KeyboardEvent) => ev.key === "Escape" && setOpen(false);
-    addEventListener("mousedown", outside);
-    addEventListener("keydown", esc);
-    return () => {
-      removeEventListener("mousedown", outside);
-      removeEventListener("keydown", esc);
-    };
-  }, [open]);
 
   if (e.unsaved)
     return (
@@ -153,7 +122,7 @@ export function UnpublishedChanges({
         title="No se pudo guardar en este navegador"
         className="flex items-center gap-1 truncate text-sm text-panel-error"
       >
-        <TriangleAlert aria-hidden className="size-4 shrink-0" />
+        <IconAlertTriangle aria-hidden className="size-4 shrink-0" />
         <span className="sr-only xl:not-sr-only">No se pudo guardar</span>
       </span>
     );
@@ -167,46 +136,39 @@ export function UnpublishedChanges({
         title="Sin cambios"
         className="flex items-center gap-1 text-sm text-panel-gray"
       >
-        <CircleCheck aria-hidden className="size-4 shrink-0 xl:hidden" />
+        <IconCircleCheck aria-hidden className="size-4 shrink-0 xl:hidden" />
         <span className="sr-only xl:not-sr-only">Sin cambios</span>
       </span>
     );
   return (
-    <div ref={box} className="relative">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((a) => !a)}
-        className="flex h-9 items-center gap-2 rounded-md px-2 text-sm hover:bg-panel-sheet"
-      >
-        <span
-          aria-hidden
-          className="size-2 rounded-full bg-panel-highlight ring-1 ring-panel-ink/30"
-        />
-        <span className="hidden xl:inline">
-          {ids.length === 1
-            ? "1 cambio sin publicar"
-            : `${ids.length} cambios sin publicar`}
-        </span>
-        <span className="xl:hidden">{ids.length}</span>
-      </button>
-      {open && (
-        <div
-          role="dialog"
-          aria-label="Cambios sin publicar"
-          // On a phone, edge to edge below the bar (the button sits in the middle of the screen and a 320 px
-          // box attached to it overflowed); on wider screens, hanging from the button
-          style={{ "--top": `${top}px` } as CSSProperties}
-          className="fixed inset-x-3 top-(--top) z-50 flex max-h-[min(70dvh,32rem)] flex-col rounded-lg border border-panel-line bg-white p-2 shadow-[0_8px_24px_rgb(28_36_48/0.16)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-80"
-        >
-          <ul className="flex min-h-0 flex-col overflow-y-auto">
+    <Popover
+      label="Cambios sin publicar"
+      align="end"
+      onOpenChange={() => setDiscarding(null)}
+      trigger={
+        <Button variant="ghost" className="px-2">
+          <span className="flex items-center gap-2">
+            <span
+              aria-hidden
+              className="size-2 rounded-full bg-panel-highlight"
+            />
+            <span className="hidden xl:inline">
+              {ids.length === 1
+                ? "1 cambio sin publicar"
+                : `${ids.length} cambios sin publicar`}
+            </span>
+            <span className="xl:hidden">{ids.length}</span>
+          </span>
+        </Button>
+      }
+    >
+      {({ close }) => (
+        <>
+          <ul className="flex flex-col gap-3">
             {ids.map((id) => {
               const errors = errorCount([id]);
               return (
-                <li
-                  key={id}
-                  className="rounded-md px-2 py-2 hover:bg-panel-sheet/60"
-                >
+                <li key={id}>
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="text-sm font-medium">
                       {documentName(id)}
@@ -222,60 +184,60 @@ export function UnpublishedChanges({
                         : `${errors} campos por corregir`}
                     </p>
                   )}
-                  <div className="mt-1 flex gap-1 text-sm">
-                    <button
-                      type="button"
+                  <div className="mt-1 -ml-3 flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() => {
-                        setOpen(false);
+                        close();
                         go(id);
                       }}
-                      className="rounded px-2 py-1 hover:bg-white"
                     >
                       Ir
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() => {
-                        setOpen(false);
+                        close();
                         if (errors) {
                           go(id);
                           goToError([id]);
                         } else publishOnly(id);
                       }}
-                      className="rounded px-2 py-1 hover:bg-white"
                     >
                       Publicar
-                    </button>
+                    </Button>
                     {discarding === id ? (
-                      <button
-                        type="button"
+                      <Button
+                        variant="danger"
+                        size="sm"
                         onClick={() => {
                           discard(id);
                           setDiscarding(null);
                         }}
-                        className="rounded px-2 py-1 font-medium text-panel-error hover:bg-white"
                       >
                         Sí, descartar
-                      </button>
+                      </Button>
                     ) : (
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => setDiscarding(id)}
-                        className={cn("rounded px-2 py-1 hover:bg-white")}
                       >
                         Descartar
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </li>
               );
             })}
           </ul>
-          <p className="border-t border-panel-line px-2 pt-2 text-xs text-panel-gray">
+          <p className="mt-3 border-t border-panel-line pt-3 text-xs text-panel-gray">
             Los cambios se guardan solo en este navegador hasta publicarlos.
           </p>
-        </div>
+        </>
       )}
-    </div>
+    </Popover>
   );
 }

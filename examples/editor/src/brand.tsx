@@ -16,4 +16,9 @@ function Logo({ className }: { className?: string }) {
   );
 }
 
-export const brand: EditorConfig["brand"] = { name: "Café de Ejemplo", Logo };
+export const brand: EditorConfig["brand"] = {
+  name: "Café de Ejemplo",
+  Logo,
+  // The logo is readable on dark backgrounds too: without it, it would go on a white plate
+  LogoDark: Logo,
+};

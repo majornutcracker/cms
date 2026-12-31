@@ -22,8 +22,15 @@ yarn add @majornutcracker/cms zod react react-dom
 yarn add @majornutcracker/cms-cloudflare   # the panel's and the site's Pages Functions
 ```
 
-The panel also needs the Plus Jakarta Sans font (400, 500, 600), for example from
-`@fontsource/plus-jakarta-sans`.
+The panel looks like Majornutcracker's design system, which comes with the package
+(`@majornutcracker/design-system-react`). It needs two fonts that the client loads: DM Sans (400, 500 and 600) and Sora (600), for example from `@fontsource/dm-sans` and `@fontsource/sora`.
+
+The panel shows a «Powered by Majornutcracker» logo from the organization's CDN. If your panel sends a
+Content-Security-Policy, allow it: `img-src 'self' https://cdn.majornutcracker.com`. Without it the logo is
+replaced by its text; nothing else changes.
+
+The panel has a light and a dark theme, chosen in the account menu. If your logo is not readable on a dark
+background, give a version of it in `brand.LogoDark`; without one, the panel puts `brand.Logo` on a white plate.
 
 ## 2. Define the documents
 
