@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-31
+
 ### Added
 
 - **Light and dark themes.** Each person chooses «Claro», «Oscuro» or «Sistema» in the account menu; it is
@@ -98,7 +100,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A minimal example site and its panel, and guides for integrating a site, configuration, Cloudflare
   and migrations.
 
-[unreleased]: https://github.com/majornutcracker/cms/compare/@majornutcracker/cms@0.2.1...HEAD
+[unreleased]: https://github.com/majornutcracker/cms/compare/@majornutcracker/cms@0.3.0...HEAD
+[0.3.0]: https://github.com/majornutcracker/cms/compare/@majornutcracker/cms@0.2.1...@majornutcracker/cms@0.3.0
 [0.2.1]: https://github.com/majornutcracker/cms/compare/@majornutcracker/cms@0.2.0...@majornutcracker/cms@0.2.1
 [0.2.0]: https://github.com/majornutcracker/cms/compare/v0.1.2...@majornutcracker/cms@0.2.0
 [0.1.2]: https://github.com/majornutcracker/cms/compare/v0.1.1...v0.1.2

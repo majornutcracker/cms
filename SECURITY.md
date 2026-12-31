@@ -3,13 +3,13 @@
 ## Supported versions
 
 Only the latest published minor release receives security fixes. Both packages share it:
-`@majornutcracker/cms-cloudflare` 0.2.x goes with `@majornutcracker/cms` 0.2.x, and each one releases
+`@majornutcracker/cms-cloudflare` 0.3.x goes with `@majornutcracker/cms` 0.3.x, and each one releases
 its own patches.
 
 | Version | Supported |
 | ------- | --------- |
-| 0.2.x   | ✅        |
-| < 0.2   | ❌        |
+| 0.3.x   | ✅        |
+| < 0.3   | ❌        |
 
 The packages' only runtime dependency is `lucide-react` (icons of the panel); alerts on
 development tooling do not reach the people who install them.
