@@ -11,8 +11,9 @@ its own patches.
 | 0.3.x   | ✅        |
 | < 0.3   | ❌        |
 
-The packages' only runtime dependency is `lucide-react` (icons of the panel); alerts on
-development tooling do not reach the people who install them.
+The packages' only runtime dependencies are `@majornutcracker/design-system-react` (the panel's
+components) and `@tabler/icons-react` (its icons); alerts on development tooling do not reach the people
+who install them.
 
 ## Verifying a release
 
