@@ -808,35 +808,35 @@
     "@tailwindcss/oxide-win32-arm64-msvc" "4.3.5"
     "@tailwindcss/oxide-win32-x64-msvc" "4.3.5"
 
-"@turbo/darwin-64@2.11.14":
-  version "2.11.14"
-  resolved "https://registry.yarnpkg.com/@turbo/darwin-64/-/darwin-64-2.11.14.tgz#b5ca84e2ba8cb66932eca550b7ab333968839bd2"
-  integrity sha512-ti7YYdhZf2RemBVwDAl1fp3GfpnmSX/mT6tfMzAroFhg6r/b4fB+bTUGLCH8sHDe4Bg2uy91mM4ASsrc84NDRg==
+"@turbo/darwin-64@2.11.18":
+  version "2.11.18"
+  resolved "https://registry.yarnpkg.com/@turbo/darwin-64/-/darwin-64-2.11.18.tgz#d8f45431b755063ba4675d5bd4349fece789aa52"
+  integrity sha512-BiZA5zR5CTvaRsRb0KsIVNKrAyGffCv6x041VPmv3daolZ0sSfndlm6L2Mcp/nvsmum+JxXjog7C77w+6n18Gw==
 
-"@turbo/darwin-arm64@2.11.14":
-  version "2.11.14"
-  resolved "https://registry.yarnpkg.com/@turbo/darwin-arm64/-/darwin-arm64-2.11.14.tgz#8b629aabc34a63005eb3c032c1b61e1b6e9b0fb7"
-  integrity sha512-4kT3JrXkyn9DHvBmwkFJBxN1uz83cXoHl/JSlwyi2QADpVhb63Wj8ItRFNssOQcIl5siU44EL0eiXz7JIBQrng==
+"@turbo/darwin-arm64@2.11.18":
+  version "2.11.18"
+  resolved "https://registry.yarnpkg.com/@turbo/darwin-arm64/-/darwin-arm64-2.11.18.tgz#5cec27579c17d75b9eb71dd195cbbeeb7575d315"
+  integrity sha512-Q/SFpoQmTu2RCuGUZPcmm/5iH58U/0yypf6/vHfKsDsuremwI4PaQCBxjZVqZ7rLt+U3mEg5PG1HkYuxWDBT7A==
 
-"@turbo/linux-64@2.11.14":
-  version "2.11.14"
-  resolved "https://registry.yarnpkg.com/@turbo/linux-64/-/linux-64-2.11.14.tgz#19f99618da54cca23780999e444706a45b60f1ac"
-  integrity sha512-AqmDeAQy8w4ABe4PQ9letFbE6OW/2VZu+O6yG9mxTPoXtc4kMR3sG6k4oJnzrt01bc7S5csVgxL80zqbp8NMOA==
+"@turbo/linux-64@2.11.18":
+  version "2.11.18"
+  resolved "https://registry.yarnpkg.com/@turbo/linux-64/-/linux-64-2.11.18.tgz#4d0d35bc00f12862cc2ee4c84dda1b6609a09eb7"
+  integrity sha512-/YdwQgGjJSLXFGxVPfk74sf1U/lClmDv3xuNIZHDkXFhcZqkYLjTgxvr8zKERRw/cPInoCm5w5Dx7Ec4ap+5lA==
 
-"@turbo/linux-arm64@2.11.14":
-  version "2.11.14"
-  resolved "https://registry.yarnpkg.com/@turbo/linux-arm64/-/linux-arm64-2.11.14.tgz#fc6743c1e99c469dc6d987c07df710cc102e56d5"
-  integrity sha512-iOWbqKASlqtE0hvOAgvdxZkAeC/oeZIzkGNpwjXFHZh+VpGo83PkB5e+LHY04f0/0xxOfCTD75fQ4QCKjGk6Mw==
+"@turbo/linux-arm64@2.11.18":
+  version "2.11.18"
+  resolved "https://registry.yarnpkg.com/@turbo/linux-arm64/-/linux-arm64-2.11.18.tgz#f7f508ea7724da897c52d5ced730aa5279f84feb"
+  integrity sha512-c55CKNoKiQ++gsQvO6Dh2MjJ9mCR5DK2bI3QLlkfoiygndlbFYQn0Q6w3cQ8zpqCxcMFPDXKFdYOSHHA4D1ZHg==
 
-"@turbo/windows-64@2.11.14":
-  version "2.11.14"
-  resolved "https://registry.yarnpkg.com/@turbo/windows-64/-/windows-64-2.11.14.tgz#3778e12d6477b65d6c830031f71d562711b22888"
-  integrity sha512-Yg1b0RZLzcahJiaJKkYdPkFzZjrNBoffe+3moSXsXlHQQD5SW7hrn6xLhwtRdUCjK3wmQbaM9Dt/vKoNun2O5Q==
+"@turbo/windows-64@2.11.18":
+  version "2.11.18"
+  resolved "https://registry.yarnpkg.com/@turbo/windows-64/-/windows-64-2.11.18.tgz#34ef0ef8c509f15b3f09f5ccbd7b5e881a9e5287"
+  integrity sha512-S+hbYjCEpziPeUnavfa7qejpa9FUBErrk1KIPhH1oTN8v72aCJlPToHGXNpiJhD3zcaPpeGjxIQGBR27R/wcDw==
 
-"@turbo/windows-arm64@2.11.14":
-  version "2.11.14"
-  resolved "https://registry.yarnpkg.com/@turbo/windows-arm64/-/windows-arm64-2.11.14.tgz#d5c3778ab34f0f631ad9908d48c16cb374c66b38"
-  integrity sha512-jPN+YTn5XkP7OY8Wh2qhdbF4XuBCFjIJDAwse2Vp3hHVCxGnosnKYr4bf7Mm1qECxWdeipFObb9WMhA3fvhEAA==
+"@turbo/windows-arm64@2.11.18":
+  version "2.11.18"
+  resolved "https://registry.yarnpkg.com/@turbo/windows-arm64/-/windows-arm64-2.11.18.tgz#752f34fd52d8aa69f96223c58965261897e9223e"
+  integrity sha512-p5/EvTfwxpdcD3ot0/cAK7DFFiopUFoUH6QcZm8JqsFuJ6oB1xNTSM84apljK0A2LrdimvjS3SCb7AHGy1R4IA==
 
 "@tybys/wasm-util@^0.10.3":
   version "0.10.5"
@@ -2091,17 +2091,17 @@ tslib@^2.4.0, tslib@^2.8.1:
   resolved "https://registry.yarnpkg.com/tslib/-/tslib-2.9.1.tgz#8986213ba2f17f38ba39a7c43d0e565a9134ff5f"
   integrity sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==
 
-turbo@^2.5.0:
-  version "2.11.14"
-  resolved "https://registry.yarnpkg.com/turbo/-/turbo-2.11.14.tgz#71c3568397531d860e3b2cbf3c7853238f145a94"
-  integrity sha512-Gbr1JioMrSQDTDOsDiyTslb5SHtmsoG51U9N10umeX/in6wvQL0Ph978WyMR1e4nc6L9j/xPFLdq/wMJRuEHbw==
+turbo@^2.11.18:
+  version "2.11.18"
+  resolved "https://registry.yarnpkg.com/turbo/-/turbo-2.11.18.tgz#33280d7777903ca1d09581fe3bca51862a12a07f"
+  integrity sha512-5TQbihhOQGZQDBHqXR082w27+IwgoNSnC2Xg0+FMIS7vIoMVbLSbw1idmBh4jyquCXh1c027yBfUNwNsEocBVA==
   optionalDependencies:
-    "@turbo/darwin-64" "2.11.14"
-    "@turbo/darwin-arm64" "2.11.14"
-    "@turbo/linux-64" "2.11.14"
-    "@turbo/linux-arm64" "2.11.14"
-    "@turbo/windows-64" "2.11.14"
-    "@turbo/windows-arm64" "2.11.14"
+    "@turbo/darwin-64" "2.11.18"
+    "@turbo/darwin-arm64" "2.11.18"
+    "@turbo/linux-64" "2.11.18"
+    "@turbo/linux-arm64" "2.11.18"
+    "@turbo/windows-64" "2.11.18"
+    "@turbo/windows-arm64" "2.11.18"
 
 type-check@^0.4.0, type-check@~0.4.0:
   version "0.4.0"
