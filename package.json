@@ -26,9 +26,9 @@
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.1",
+    "lint-staged": "^17.7.1",
     "prettier": "^3.10.3",
-    "turbo": "^2.5.0"
+    "turbo": "^2.11.18"
   },
   "engines": {
     "node": ">=22"
