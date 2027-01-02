@@ -129,9 +129,100 @@ export interface ImageStore {
   get(id: string): Promise<{ type: string; data: StoredImageData } | null>;
 }
 
+/**
+ * An entry of a collection. It always has a draft, something published, or both. `content` is its JSON
+ * text.
+ */
+export interface EntryRow {
+  id: string;
+  /** Last published version, even if it was withdrawn later. 0: never published */
+  version: number;
+  /** Changes with every write: a change only applies to the revision it started from */
+  revision: number;
+  createdAt: string;
+  /** Its address on the site. Null while it is not published */
+  address: string | null;
+  draft: (Signature & { content: string }) | null;
+  published: (Signature & { content: string }) | null;
+}
+
+/** An entry in the editor's list, with the title and the date of its draft or, without one, of what is published. */
+export interface EntrySummary extends EntryRow {
+  title: string | null;
+  date: string | null;
+}
+
+/** An entry as the site reads it. */
+export interface PublishedEntry {
+  id: string;
+  version: number;
+  at: string;
+  content: string;
+}
+
+/** Which entry to change, and the revision the change starts from. */
+export type EntryRevision = Pick<EntryRow, "id" | "revision">;
+
+/**
+ * Entries of the collections: drafts, what is published and its history. Every change is conditional on
+ * `EntryRevision`, in the same write: it returns the entry as it is left, or null if it was no longer in
+ * that revision (and then nothing changes).
+ */
+export interface EntryStore {
+  /** Every entry of a collection, the last one changed first. Their `content` can come empty. */
+  list(collection: string): Promise<EntrySummary[]>;
+  get(collection: string, id: string): Promise<EntryRow | null>;
+  create(
+    entry: Signature & { id: string; collection: string; draft: string },
+  ): Promise<EntryRow>;
+  saveDraft(
+    entry: EntryRevision,
+    draft: Signature & { content: string },
+  ): Promise<EntryRow | null>;
+  /**
+   * Publishes a new version and drops the draft. `"address"`: another published entry of the collection has
+   * that address, and nothing changes. An entry keeps the addresses it had, until another one takes them.
+   */
+  publish(
+    entry: EntryRevision,
+    version: Signature & {
+      schemaVersion: number;
+      address: string;
+      date: string;
+      content: string;
+      /** Versions to keep in the history of this entry */
+      keep: number;
+    },
+  ): Promise<EntryRow | "address" | null>;
+  /** Takes it off the site. What was published becomes the draft, unless it already had one. */
+  withdraw(entry: EntryRevision, by: Signature): Promise<EntryRow | null>;
+  /** Drops the draft of a published entry. */
+  discardDraft(entry: EntryRevision): Promise<EntryRow | null>;
+  /** Deletes an entry that is not published, with its history and its addresses. */
+  remove(entry: EntryRevision): Promise<boolean>;
+  /** Published versions of an entry, newest first. */
+  listHistory(id: string): Promise<(Signature & { version: number })[]>;
+  getVersion(id: string, version: number): Promise<StoredVersion | null>;
+
+  /**
+   * For the site: a page of the published entries, by date (newest first), with an empty `cuerpo`. Empty
+   * if nothing was ever published.
+   */
+  published(
+    collection: string,
+    page: { limit: number; offset: number },
+  ): Promise<{ total: number; entries: PublishedEntry[] }>;
+  /** For the site: the published entry that has this address, or had it and nobody else took it. */
+  publishedAt(
+    collection: string,
+    address: string,
+  ): Promise<PublishedEntry | null>;
+}
+
 /** Everything the API stores. */
 export interface Store {
   documents: DocumentStore;
   promotion: PromotionStore;
   images: ImageStore;
+  entries: EntryStore;
 }

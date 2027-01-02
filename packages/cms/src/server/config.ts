@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { Collection } from "../schema/collection-schema.ts";
 import type { PromotionSchemas } from "../schema/promotion-schema.ts";
 import type { ServerMessages } from "./messages.ts";
 
@@ -32,6 +33,8 @@ export interface CmsConfig {
    * (`createPromotionSchemas`). Without them, its routes answer 404
    */
   promotion?: PromotionSchemas;
+  /** The site's collections (news, a blog…), if it has any. Without them, their routes answer 404 */
+  collections?: readonly Collection[];
   messages?: Partial<ServerMessages>;
 }
 
@@ -39,4 +42,6 @@ export interface CmsConfig {
 export interface PublicConfig {
   /** Time zone of the site: a promotion element shows until the end of its last day there */
   timeZone: string;
+  /** The same collections as the editor's API, if the site has any */
+  collections?: readonly Collection[];
 }

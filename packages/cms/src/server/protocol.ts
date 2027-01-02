@@ -2,6 +2,7 @@
  * What the editor, the site and the API agree on: stamps, limits and response shapes. The JSON keys
  * (`versiones`, `sellos`…) are the API's contract and stay as they are.
  */
+import type { EntryContent } from "../schema/collection.ts";
 
 /** Versions kept per document; publishing deletes the oldest ones. */
 export const HISTORY_MAX = 100;
@@ -43,6 +44,28 @@ export type PublishedVersions = {
    * stamp tells one «version 1» from another.
    */
   sellos: Record<string, string>;
+};
+
+/** An entry in a list: its id and the fields its collection puts on a card. */
+export type EntryCard = Omit<EntryContent, "esquema" | "cuerpo"> & {
+  id: string;
+};
+
+/** Response of GET /api/entradas/<coleccion>. */
+export type EntriesPage<Card = EntryCard> = {
+  entradas: Card[];
+  pagina: number;
+  /** How many pages there are (0 with nothing published) */
+  paginas: number;
+  total: number;
+};
+
+/** Response of GET /api/entradas/<coleccion>/<direccion>. */
+export type PublicEntry<Entry = EntryContent> = Entry & {
+  id: string;
+  version: number;
+  /** When this version was published */
+  publicadoEn: string;
 };
 
 /** Actions written to the promotion log when it is removed from the site (stored data). */

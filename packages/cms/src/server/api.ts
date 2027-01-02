@@ -6,6 +6,7 @@
 import type { CmsConfig } from "./config.ts";
 import type { Handler } from "./context.ts";
 import { documentHandlers } from "./documents.ts";
+import { entryHandlers } from "./entries.ts";
 import { json } from "./http.ts";
 import { rejectCrossOrigin } from "./origin.ts";
 import type { Identity } from "./ports.ts";
@@ -33,6 +34,7 @@ export function createCmsApi(config: CmsConfig) {
     me,
     documents: documentHandlers(config),
     promotion: promotionHandlers(config),
+    entries: entryHandlers(config),
   };
 }
 

@@ -21,6 +21,7 @@ import {
   PREVIOUS_VERSION_GRACE_MS,
   type PublishedVersions,
 } from "./protocol.ts";
+import { publicEntryHandlers } from "./public-entries.ts";
 
 /** Versions: the browser does not keep them; the CDN, 30 s (a change takes at most that to show). */
 export const CACHE_VERSIONS = "public, max-age=0, s-maxage=30";
@@ -155,5 +156,11 @@ export function createPublicApi(config: PublicConfig) {
     }
   };
 
-  return { versions, document, promotion, image };
+  return {
+    versions,
+    document,
+    promotion,
+    image,
+    entries: publicEntryHandlers(config),
+  };
 }
