@@ -11,16 +11,16 @@ import { documentStamp, HISTORY_MAX } from "./protocol.ts";
 import type { DocumentStore } from "./ports.ts";
 
 /** Maximum size of a document (the biggest one of the first site is around 15 KB). */
-const MAX_BYTES = 256 * 1024;
+export const MAX_BYTES = 256 * 1024;
 
-/** Validation errors with their path («secciones.2.titulo»), or null if the value is valid. */
+/** The problems zod found, with their path («secciones.2.titulo»). */
+export const readErrors = (error: z.ZodError) =>
+  error.issues.map((e) => ({ ruta: e.path.join("."), mensaje: e.message }));
+
+/** Validation errors with their path, or null if the value is valid. */
 export function validationErrors(schema: z.ZodType, value: unknown) {
   const r = schema.safeParse(value);
-  if (r.success) return null;
-  return r.error.issues.map((e) => ({
-    ruta: e.path.join("."),
-    mensaje: e.message,
-  }));
+  return r.success ? null : readErrors(r.error);
 }
 
 /**

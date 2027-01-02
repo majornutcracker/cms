@@ -110,6 +110,7 @@ Definition: [`packages/cms/src/server/config.ts`](../packages/cms/src/server/con
 | `migrate`               | The same function as the panel's                                                                                           |
 | `beforePublish`         | Optional: changes a document right before it is stored (a date)                                                            |
 | `promotion`             | Optional: the schemas of the promotion module (`createPromotionSchemas(destination)`). Without them, its routes answer 404 |
+| `collections`           | Optional, in both: the site's [collections](./collections.md). Without them, their routes answer 404                       |
 | `messages`              | Optional: replaces the API's messages (Spanish by default)                                                                 |
 | `PublicConfig.timeZone` | The site's time zone: a promotion element shows until the end of its last day there                                        |
 

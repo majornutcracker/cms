@@ -37,7 +37,7 @@ database_id = "<the id printed by the command above>"
 ```
 
 The tables (`cms_documento`, `cms_historial`, and `cms_promocion*`, `cms_imagen` and `cms_registro`
-for the promotion module) create themselves on the panel's first request: there is nothing to run. Until
+for the promotion module, and `cms_entrada*` for the [collections](./collections.md)) create themselves on the panel's first request: there is nothing to run. Until
 a document is published, the site shows the copy of its content that came with its build. Their
 definition is in [`packages/cms-cloudflare/src/tables.ts`](../packages/cms-cloudflare/src/tables.ts);
 table and column names are stored data and never change.
@@ -82,15 +82,17 @@ import { createPagesPublicApi } from "@majornutcracker/cms-cloudflare";
 export const content = createPagesPublicApi({ timeZone: "America/Lima" });
 ```
 
-| File                                        | Export                                                              |
-| ------------------------------------------- | ------------------------------------------------------------------- |
-| `functions/api/contenido/versiones.ts`      | `onRequestGet = content.versions`                                   |
-| `functions/api/contenido/[id]/[version].ts` | `onRequestGet = content.document`                                   |
-| `functions/api/promocion/index.ts`          | `onRequestGet = content.promotion` (only with the promotion module) |
-| `functions/api/promocion/imagen/[id].ts`    | `onRequestGet = content.image` (only with the promotion module)     |
+| File                                                | Export                                                              |
+| --------------------------------------------------- | ------------------------------------------------------------------- |
+| `functions/api/contenido/versiones.ts`              | `onRequestGet = content.versions`                                   |
+| `functions/api/contenido/[id]/[version].ts`         | `onRequestGet = content.document`                                   |
+| `functions/api/promocion/index.ts`                  | `onRequestGet = content.promotion` (only with the promotion module) |
+| `functions/api/promocion/imagen/[id].ts`            | `onRequestGet = content.image` (only with the promotion module)     |
+| `functions/api/entradas/[coleccion]/index.ts`       | `onRequestGet = content.entries.list` (only with collections)       |
+| `functions/api/entradas/[coleccion]/[direccion].ts` | `onRequestGet = content.entries.entry` (only with collections)      |
 
 Responses go through the CDN cache (Cache API) for as long as each `Cache-Control` says: the list of
-versions for 30 s, each document version for 5 minutes at the edge (and for good in the browser: a
+versions and the entries of the collections for 30 s, each document version for 5 minutes at the edge (and for good in the browser: a
 version never changes), images for good.
 
 ## 3. The panel's project
@@ -114,6 +116,18 @@ export const cms = createPagesCms(config);
 | `functions/api/documentos/[id]/historial.ts`           | `onRequestGet = cms.documents.history`                                                                                                             |
 | `functions/api/documentos/[id]/historial/[version].ts` | `onRequestGet = cms.documents.version`                                                                                                             |
 | `functions/api/promocion.ts`                           | `onRequestGet = cms.promotion.get`, `onRequestPut = cms.promotion.save`, `onRequestDelete = cms.promotion.remove` (only with the promotion module) |
+
+With [collections](./collections.md), also these, in `functions/api/entradas/[coleccion]/`:
+
+| File                          | Export                                                                                                      |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `index.ts`                    | `onRequestGet = cms.entries.list`, `onRequestPost = cms.entries.create`                                     |
+| `[id]/index.ts`               | `onRequestGet = cms.entries.get`, `onRequestPut = cms.entries.save`, `onRequestDelete = cms.entries.remove` |
+| `[id]/publicar.ts`            | `onRequestPost = cms.entries.publish`                                                                       |
+| `[id]/retirar.ts`             | `onRequestPost = cms.entries.withdraw`                                                                      |
+| `[id]/borrador.ts`            | `onRequestDelete = cms.entries.discard`                                                                     |
+| `[id]/historial.ts`           | `onRequestGet = cms.entries.history`                                                                        |
+| `[id]/historial/[version].ts` | `onRequestGet = cms.entries.version`                                                                        |
 
 The middleware asks the identity port who is calling and rejects the request if nobody is signed in;
 writes must also come from the panel itself (`Sec-Fetch-Site: same-origin`, or a matching `Origin`).

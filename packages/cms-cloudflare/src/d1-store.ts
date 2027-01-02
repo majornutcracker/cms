@@ -4,6 +4,8 @@
  * the bytes of the images go to R2 (r2-images.ts); those already in D1 stay there and keep working.
  */
 import type { Store } from "@majornutcracker/cms/server";
+import { d1Entries } from "./d1-entries.ts";
+import { noTables } from "./errors.ts";
 import { IN_BUCKET, r2Images } from "./r2-images.ts";
 import {
   SQL_IMAGE,
@@ -14,9 +16,6 @@ import {
   SQL_VERSIONS,
   TABLES,
 } from "./tables.ts";
-
-/** A database where nothing was ever published has no tables yet. */
-const noTables = (e: unknown) => String(e).includes("no such table");
 
 /** `?1, ?2…` for a list of values. */
 const placeholders = (values: unknown[]) =>
@@ -30,6 +29,8 @@ export function d1Store(db: D1Database, bucket?: R2Bucket): Store {
     (ready ??= db.batch(TABLES.map((sql) => db.prepare(sql))));
 
   return {
+    entries: d1Entries(db, ensure),
+
     documents: {
       async listPublished() {
         await ensure();

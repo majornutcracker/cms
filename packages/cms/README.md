@@ -4,24 +4,24 @@ Core of the content panel, with no platform in it. A site defines its sections a
 building blocks, and mounts the API on its platform through an adapter (for Cloudflare,
 `@majornutcracker/cms-cloudflare`).
 
-| Subpath            | What it has                                                                                                                                                                                                          |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/schema`          | zod building blocks (`line`, `body`, `key`, `icon`, `photo`, `sectionFields`, `destination`, `button`, `whatsappMessage`), text with highlights and limited Markdown, variables, migrations, dates and the promotion |
-| `/server`          | The editor's API (`createCmsApi`) and the site's read API (`createPublicApi`) as `Request → Response` handlers over ports                                                                                            |
-| `/site`            | What makes a site editable: `<EditablePage>`, `<E>`, `EditableRegion`, `useItems`, `useWidget`, the editing contexts and `createContentStore` (`pinDocuments` and sync with `/api/contenido/versiones`)              |
-| `/editor`          | The whole content panel (`startPanel`), configured by the site with an `EditorConfig`, plus its logic modules                                                                                                        |
-| `/editor/canvas`   | The canvas shell (`startCanvas`): the iframe that paints the site's pages inside the panel                                                                                                                           |
-| `/editor/panel`    | Building blocks for a site's own settings: `SidePanel`, `TextField`, `ButtonEditor`, `CollapsibleCard`, `showSharedInfo` and `useEditor` (a read-only view: documents, errors, selection and route)                  |
-| `/editor/tutorial` | The parser and search of the panel's guide (Markdown)                                                                                                                                                                |
-| `/styles.css`      | The panel's styles, precompiled: `panel-*` tokens, page base, the phone type scale and the editor's utilities                                                                                                        |
-| `/theme.css`       | The `panel-*` tokens and base as Tailwind 4 source, for a site's own settings components                                                                                                                             |
+| Subpath            | What it has                                                                                                                                                                                                                                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/schema`          | zod building blocks (`line`, `body`, `key`, `icon`, `photo`, `sectionFields`, `destination`, `button`, `whatsappMessage`), text with highlights and limited Markdown, variables, migrations, dates, the promotion, and collections (`collection`, `addressFrom`, `markdownBlocks`) |
+| `/server`          | The editor's API (`createCmsApi`) and the site's read API (`createPublicApi`) as `Request → Response` handlers over ports                                                                                                                                                          |
+| `/site`            | What makes a site editable: `<EditablePage>`, `<E>`, `EditableRegion`, `useItems`, `useWidget`, the editing contexts and `createContentStore` (`pinDocuments` and sync with `/api/contenido/versiones`)                                                                            |
+| `/editor`          | The whole content panel (`startPanel`), configured by the site with an `EditorConfig`, plus its logic modules                                                                                                                                                                      |
+| `/editor/canvas`   | The canvas shell (`startCanvas`): the iframe that paints the site's pages inside the panel                                                                                                                                                                                         |
+| `/editor/panel`    | Building blocks for a site's own settings: `SidePanel`, `TextField`, `ButtonEditor`, `CollapsibleCard`, `showSharedInfo` and `useEditor` (a read-only view: documents, errors, selection and route)                                                                                |
+| `/editor/tutorial` | The parser and search of the panel's guide (Markdown)                                                                                                                                                                                                                              |
+| `/styles.css`      | The panel's styles, precompiled: `panel-*` tokens, page base, the phone type scale and the editor's utilities                                                                                                                                                                      |
+| `/theme.css`       | The `panel-*` tokens and base as Tailwind 4 source, for a site's own settings components                                                                                                                                                                                           |
 
 ## Ports
 
 The handlers only see these interfaces (`src/server/ports.ts`):
 
-- `Store`: documents, promotion and images (`images`: base64, or bytes from
-  object storage).
+- `Store`: documents, promotion, images (`images`: base64, or bytes from
+  object storage) and the entries of the collections (`entries`).
 - `Identity`: `whoIs(request) → email | null`.
 - `Deployer`: `deploy()`, to rebuild the site after a publication.
 - `Background`: keeps a task running after the response (`waitUntil` on Workers).
@@ -31,7 +31,8 @@ The handlers only see these interfaces (`src/server/ports.ts`):
 `createCmsApi(config: CmsConfig)` takes the site's documents (id, name, kind, route, zod schema and initial
 content), its schema version, its `migrate` function, an optional `beforePublish` and, if it uses the promotion module, its
 schemas built with the site's destinations (`createPromotionSchemas`). `createPublicApi({ timeZone })`
-only needs the site's time zone.
+only needs the site's time zone. Both take the site's `collections`, if it has any
+(see [Collections](https://github.com/majornutcracker/cms/blob/main/docs/collections.md)).
 
 ## Data contract
 

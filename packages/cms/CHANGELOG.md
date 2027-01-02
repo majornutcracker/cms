@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Collections**: sets of entries with their own page (news, a blog, events…), with the fields each site
+  defines (`collection`, in `/schema`). Entries have their draft on the server, a history, and addresses
+  that redirect when they change. `createCmsApi` has their handlers in `entries`, and `createPublicApi` the
+  ones the site reads. Optional: without `collections` nothing changes. The panel has no tab for them yet.
+- `markdownBlocks`: the body of an entry (Markdown with a closed set of formats) as blocks for the site to
+  paint, never as HTML. It adds the dependency `mdast-util-from-markdown`.
+
+### Changed
+
+- The `Store` port has `entries`: an adapter of your own must implement it.
+
 ## [0.3.1] - 2026-12-31
 
 ### Fixed

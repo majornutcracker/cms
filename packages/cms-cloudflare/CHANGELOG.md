@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The entries of the collections on D1 (`cms_entrada`, `cms_entrada_historial` and `cms_entrada_ruta`, which
+  create themselves) and their handlers in `createPagesCms` and `createPagesPublicApi` (`entries`).
+- `withEdgeCache` and `cacheKey` accept the query parameters a route uses, with their valid values.
+
+### Changed
+
+- The function `withEdgeCache` receives gets the address its answer is stored under.
+
 ## [0.3.0] - 2026-12-31
 
 No changes: released with `@majornutcracker/cms` 0.3.0.

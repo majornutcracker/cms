@@ -45,6 +45,7 @@ export default tseslint.config(
     ignores: [
       "**/*.test.ts",
       "src/schema/index.ts",
+      "src/schema/collection-schema.ts",
       "src/schema/fields.ts",
       "src/schema/promotion-schema.ts",
     ],
@@ -54,7 +55,12 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ["zod", "**/fields.ts", "**/promotion-schema.ts"],
+              group: [
+                "zod",
+                "**/fields.ts",
+                "**/collection-schema.ts",
+                "**/promotion-schema.ts",
+              ],
               allowTypeImports: true,
               message: "This module reaches the site's bundle: no zod.",
             },

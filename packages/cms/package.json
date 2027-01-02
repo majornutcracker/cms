@@ -90,7 +90,8 @@
   },
   "dependencies": {
     "@majornutcracker/design-system-react": "^0.4.0",
-    "@tabler/icons-react": "^3.64.0"
+    "@tabler/icons-react": "^3.64.0",
+    "mdast-util-from-markdown": "^2.0.2"
   },
   "peerDependencies": {
     "react": "^19.1.0",
@@ -108,6 +109,7 @@
   "devDependencies": {
     "@eslint/js": "^9.25.0",
     "@tailwindcss/cli": "^4.1.11",
+    "@types/mdast": "^4.0.4",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "eslint": "^9.25.0",

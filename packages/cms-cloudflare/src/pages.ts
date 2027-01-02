@@ -12,7 +12,7 @@ import {
   type PublicHandler,
 } from "@majornutcracker/cms/server";
 import { accessIdentity, type AccessEnv } from "./access.ts";
-import { withEdgeCache } from "./cache.ts";
+import { withEdgeCache, type CachedParams } from "./cache.ts";
 import { d1Store } from "./d1-store.ts";
 import { deployHook } from "./deploy-hook.ts";
 
@@ -92,6 +92,18 @@ export function createPagesCms(config: CmsConfig) {
       save: mount(api.promotion.save),
       remove: mount(api.promotion.remove),
     },
+    entries: {
+      list: mount(api.entries.list),
+      create: mount(api.entries.create),
+      get: mount(api.entries.get),
+      save: mount(api.entries.save),
+      publish: mount(api.entries.publish),
+      withdraw: mount(api.entries.withdraw),
+      discard: mount(api.entries.discard),
+      remove: mount(api.entries.remove),
+      history: mount(api.entries.history),
+      version: mount(api.entries.version),
+    },
   };
 }
 
@@ -100,13 +112,17 @@ export function createPagesPublicApi(config: PublicConfig) {
   const api = createPublicApi(config);
 
   const mount =
-    (handler: PublicHandler): PagesFunction<PublicEnv> =>
+    (handler: PublicHandler, cached?: CachedParams): PagesFunction<PublicEnv> =>
     ({ request, env, params, waitUntil }) =>
-      withEdgeCache(request, waitUntil, () =>
-        handler(request, {
-          store: env.DB ? d1Store(env.DB, env.BUCKET) : null,
-          params: paramsOf(params),
-        }),
+      withEdgeCache(
+        request,
+        waitUntil,
+        (address) =>
+          handler(new Request(address), {
+            store: env.DB ? d1Store(env.DB, env.BUCKET) : null,
+            params: paramsOf(params),
+          }),
+        cached,
       );
 
   return {
@@ -114,5 +130,9 @@ export function createPagesPublicApi(config: PublicConfig) {
     document: mount(api.document),
     promotion: mount(api.promotion),
     image: mount(api.image),
+    entries: {
+      list: mount(api.entries.list, { pagina: /^[1-9]\d{0,3}$/ }),
+      entry: mount(api.entries.entry),
+    },
   };
 }

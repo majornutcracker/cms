@@ -16,6 +16,7 @@ export interface SchemaMessages {
   invalidImage: string;
   missingImageFormat: string;
   maxElements: (max: number) => string;
+  invalidAddress: string;
 }
 
 export const SPANISH_SCHEMA_MESSAGES: SchemaMessages = {
@@ -32,6 +33,7 @@ export const SPANISH_SCHEMA_MESSAGES: SchemaMessages = {
   invalidImage: "Imagen no válida",
   missingImageFormat: "Falta el formato de la imagen",
   maxElements: (max) => `Máximo ${max} elementos`,
+  invalidAddress: "Solo minúsculas, números y guiones entre palabras",
 };
 
 let current = SPANISH_SCHEMA_MESSAGES;

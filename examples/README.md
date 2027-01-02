@@ -24,6 +24,8 @@ In production the editor sits behind Cloudflare Access; locally its API lets you
   widgets (`useWidget`).
 - `site/src/sections/`: three section types, with `<E>` on every editable text and `useItems` on the
   cards of the list.
+- `site/src/content/collections.ts`: the news, a collection with two fields of its own. Its API is in
+  `functions/api/entradas/` of each project.
 - `editor/src/cms.config.ts`: the whole `EditorConfig`. `editor/src/canvas/main.tsx`: the canvas entry.
 - `editor/functions/` and `site/functions/`: one file per route, each exporting one handler.
 

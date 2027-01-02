@@ -9,8 +9,11 @@
  *   in the editor (the site does not read it) and the images of both, without history. The data of an
  *   image is base64 text, or empty when its bytes are in R2 (r2-images.ts).
  * - cms_registro: who changed the promotion and when.
+ * - cms_entrada: the entries of the collections, each one with what is published and its draft.
+ * - cms_entrada_historial: the published versions of each entry, up to HISTORY_MAX.
+ * - cms_entrada_ruta: every address an entry has had, to send the old ones to the current one.
  *
- * Drafts are not in D1: the editor keeps them in the browser, per document. The cms_borrador table
+ * The drafts of the documents are not in D1: the editor keeps them in the browser, per document. The cms_borrador table
  * (until 2026-11-27) is no longer used nor created.
  */
 
@@ -61,6 +64,42 @@ export const TABLES = [
     en TEXT NOT NULL,
     por TEXT NOT NULL,
     accion TEXT NOT NULL
+  )`,
+  // direccion, fecha, contenido and publicado_*: what is on the site (NULL if it is not). borrador and
+  // guardado_*: the changes that are not published (NULL without them). revision: +1 with every write
+  `CREATE TABLE IF NOT EXISTS cms_entrada (
+    id TEXT PRIMARY KEY,
+    coleccion TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    revision INTEGER NOT NULL,
+    creado_en TEXT NOT NULL,
+    direccion TEXT,
+    fecha TEXT,
+    contenido TEXT,
+    publicado_en TEXT,
+    publicado_por TEXT,
+    borrador TEXT,
+    guardado_en TEXT,
+    guardado_por TEXT,
+    UNIQUE (coleccion, direccion)
+  )`,
+  // The public list, newest first
+  `CREATE INDEX IF NOT EXISTS cms_entrada_lista
+    ON cms_entrada (coleccion, fecha DESC, creado_en DESC) WHERE contenido IS NOT NULL`,
+  `CREATE TABLE IF NOT EXISTS cms_entrada_historial (
+    id TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    esquema INTEGER NOT NULL,
+    contenido TEXT NOT NULL,
+    publicado_en TEXT NOT NULL,
+    publicado_por TEXT NOT NULL,
+    PRIMARY KEY (id, version)
+  )`,
+  `CREATE TABLE IF NOT EXISTS cms_entrada_ruta (
+    coleccion TEXT NOT NULL,
+    direccion TEXT NOT NULL,
+    entrada TEXT NOT NULL,
+    PRIMARY KEY (coleccion, direccion)
   )`,
 ];
 

@@ -7,6 +7,7 @@
  */
 import type { CmsConfig } from "@majornutcracker/cms/server";
 import { createPagesCms } from "@majornutcracker/cms-cloudflare";
+import { COLLECTIONS } from "../../../site/src/content/collections.ts";
 import {
   DOCUMENTS,
   INITIAL,
@@ -23,6 +24,7 @@ export const config: CmsConfig = {
   })),
   schemaVersion: SCHEMA_VERSION,
   migrate,
+  collections: COLLECTIONS,
 };
 
 export const cms = createPagesCms(config);

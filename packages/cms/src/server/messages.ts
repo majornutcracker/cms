@@ -4,6 +4,7 @@ export interface ServerMessages {
   invalidImage: string;
   imageTooLarge: string;
   notAnImage: string;
+  addressTaken: string;
 }
 
 export const SPANISH_SERVER_MESSAGES: ServerMessages = {
@@ -11,4 +12,5 @@ export const SPANISH_SERVER_MESSAGES: ServerMessages = {
   invalidImage: "Imagen no válida",
   imageTooLarge: "La imagen pesa más de 1 MB",
   notAnImage: "El archivo no es una imagen WebP, JPEG o PNG",
+  addressTaken: "Ya hay otra con esta dirección",
 };
