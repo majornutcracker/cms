@@ -52,6 +52,14 @@ schemas.
 
 Changes that old documents still satisfy (a new optional field, a longer limit) need no migration.
 
+### Entries of collections
+
+The entries of a [collection](./collections.md) have their own version: raise the `version` of the
+collection and give it a `migrate` made with `createMigration`, with the steps of its entries. Both APIs
+apply it when they read, so the site and the panel always get the current structure; what is stored changes
+when the entry is saved or published again. In the public lists an entry comes with an empty `cuerpo`: a
+step must not fail because of it.
+
 ## Tables
 
 The adapter creates its tables with `CREATE TABLE IF NOT EXISTS` on the panel's first request (see

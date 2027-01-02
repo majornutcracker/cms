@@ -33,6 +33,7 @@ control of the design, because every section is a component of the site with a t
 
 - [Getting started](./docs/getting-started.md): integrate a site, step by step.
 - [Configuration](./docs/configuration.md): `EditorConfig`, `CmsConfig` and the canvas entry.
+- [Collections](./docs/collections.md): news, a blog or any other set of entries with their own pages.
 - [Cloudflare](./docs/cloudflare.md): D1, Access, deploy hook and local development.
 - [Migrations](./docs/migrations.md): changing the structure of documents that are already published.
 - [Example](./examples): a minimal site and its panel, wired as in production.
